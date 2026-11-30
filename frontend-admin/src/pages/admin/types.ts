@@ -147,3 +147,48 @@ export type StudentLeadStats = {
   toldLater?: number;
 };
 
+export type BatchStatus = "Upcoming" | "Running" | "Completed";
+export type BatchMode = "Online" | "Offline";
+
+export type BatchStudent = {
+  _id?: string;
+  student_id: string;
+  student_name: string;
+  phone?: string;
+  email?: string;
+  course_enrolled?: string;
+  enrolled_at?: string;
+  status?: "Active" | "Completed" | "Dropped";
+};
+
+export type Batch = {
+  _id: string;
+  batch_id: string;
+  batch_name: string;
+  course_name: string;
+  mode: BatchMode;
+  status: BatchStatus;
+  timing?: string;
+  days?: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  trainer_name?: string;
+  location_or_link?: string;
+  max_students?: number;
+  students: BatchStudent[];
+  description?: string;
+  created_at: string;
+  updated_at?: string;
+};
+
+export type BatchStats = {
+  totalBatches: number;
+  runningBatches: number;
+  upcomingBatches: number;
+  completedBatches: number;
+  onlineBatches: number;
+  offlineBatches: number;
+  totalStudentsInBatches: number;
+};
+
+

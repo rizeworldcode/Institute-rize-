@@ -3,7 +3,7 @@ import {
   X, Plus, Edit2, Trash2, ShieldCheck, Mail, Lock, User, 
   Check, CheckSquare, Square, AlertCircle, LayoutDashboard, 
   UserPlus, Target, MessagesSquare, UserCircle, UserX, UserMinus, 
-  Key, RefreshCw
+  Key, RefreshCw, Layers
 } from "lucide-react";
 import { apiRequest } from "../../../utils/api";
 
@@ -32,6 +32,12 @@ export const BOTTOM_BAR_FEATURES: StaffPermission[] = [
     label: "Student Leads CRM", 
     description: "Manage leads, calling responses, followups & directory", 
     icon: Target 
+  },
+  { 
+    id: "batches", 
+    label: "Batches", 
+    description: "Manage running, upcoming & completed online/offline batches", 
+    icon: Layers 
   },
   { 
     id: "inquiry", 
