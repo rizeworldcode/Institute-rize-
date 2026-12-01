@@ -1,6 +1,18 @@
 import { useState, useEffect } from "react";
-import { X, Calendar, Clock, MapPin, Video, Users, BookOpen, Layers, CheckCircle2 } from "lucide-react";
-import { Batch, BatchMode, BatchStatus } from "../types";
+import {
+  X,
+  Calendar,
+  Clock,
+  MapPin,
+  Video,
+  Users,
+  BookOpen,
+  Layers,
+  CheckCircle2,
+  Sparkles,
+  UserCheck,
+} from "lucide-react";
+import { Batch, BatchMode, BatchModule, BatchModuleStatus, BatchStatus } from "../types";
 import { getApiUrl } from "../../../utils/api";
 
 interface BatchModalProps {
@@ -19,6 +31,22 @@ const COMMON_COURSES = [
   "SEO & Content Mastery",
 ];
 
+export const MASTER_COURSE_MODULES = [
+  "Web Development",
+  "Graphic Design",
+  "Video Editing",
+  "SEO",
+  "SMM",
+  "Portfolio & AI Tools",
+];
+
+const createDefaultModules = (): BatchModule[] =>
+  MASTER_COURSE_MODULES.map((m) => ({
+    module_name: m,
+    status: "Pending",
+    trainer_name: "",
+  }));
+
 export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModalProps) {
   const [batchName, setBatchName] = useState("");
   const [courseName, setCourseName] = useState("");
@@ -29,6 +57,10 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [trainerName, setTrainerName] = useState("");
+  const [currentModule, setCurrentModule] = useState("");
+  const [currentModuleStatus, setCurrentModuleStatus] = useState<"Running" | "Upcoming" | "Completed" | "">("Running");
+  const [modules, setModules] = useState<BatchModule[]>(createDefaultModules());
+  const [showModulesSection, setShowModulesSection] = useState(false);
   const [locationOrLink, setLocationOrLink] = useState("");
   const [maxStudents, setMaxStudents] = useState(20);
   const [description, setDescription] = useState("");
@@ -46,6 +78,28 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
       setStartDate(editingBatch.start_date ? new Date(editingBatch.start_date).toISOString().split("T")[0] : "");
       setEndDate(editingBatch.end_date ? new Date(editingBatch.end_date).toISOString().split("T")[0] : "");
       setTrainerName(editingBatch.trainer_name || "");
+      setCurrentModule(editingBatch.current_module || "");
+      setCurrentModuleStatus(editingBatch.current_module_status || "Running");
+
+      const existingModules = Array.isArray(editingBatch.modules) && editingBatch.modules.length > 0
+        ? MASTER_COURSE_MODULES.map((modName) => {
+            const found = editingBatch.modules?.find(
+              (em) => em.module_name.toLowerCase() === modName.toLowerCase()
+            );
+            return found
+              ? { ...found, module_name: modName }
+              : { module_name: modName, status: "Pending" as BatchModuleStatus, trainer_name: "" };
+          })
+        : createDefaultModules();
+
+      setModules(existingModules);
+
+      const isMaster =
+        (editingBatch.course_name || "").toLowerCase().includes("master") ||
+        Boolean(editingBatch.current_module) ||
+        existingModules.some((m) => m.status !== "Pending" || m.trainer_name.trim() !== "");
+      setShowModulesSection(isMaster);
+
       setLocationOrLink(editingBatch.location_or_link || "");
       setMaxStudents(editingBatch.max_students || 20);
       setDescription(editingBatch.description || "");
@@ -59,12 +113,85 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
       setStartDate("");
       setEndDate("");
       setTrainerName("");
+      setCurrentModule("");
+      setCurrentModuleStatus("Running");
+      setModules(createDefaultModules());
+      setShowModulesSection(false);
       setLocationOrLink("");
       setMaxStudents(20);
       setDescription("");
     }
     setError("");
   }, [editingBatch, isOpen]);
+
+  // Auto-open modules section when "Master" course is typed/selected
+  const handleCourseChange = (val: string) => {
+    setCourseName(val);
+    if (val.toLowerCase().includes("master")) {
+      setShowModulesSection(true);
+    }
+  };
+
+  // Update individual module row and keep active/upcoming module synced
+  const handleModuleChange = (
+    index: number,
+    field: "status" | "trainer_name",
+    value: string
+  ) => {
+    setModules((prev) => {
+      const updated = [...prev];
+      updated[index] = {
+        ...updated[index],
+        [field]: value,
+      };
+
+      // If user marks a module as Running or Upcoming, sync currentModule & trainer if helpful
+      if (field === "status" && (value === "Running" || value === "Upcoming")) {
+        setCurrentModule(updated[index].module_name);
+        setCurrentModuleStatus(value);
+        if (updated[index].trainer_name.trim()) {
+          setTrainerName(updated[index].trainer_name.trim());
+        }
+      }
+
+      if (
+        field === "trainer_name" &&
+        currentModule === updated[index].module_name &&
+        value.trim()
+      ) {
+        setTrainerName(value.trim());
+      }
+
+      return updated;
+    });
+  };
+
+  // When user picks current module from quick selector, sync into modules array too
+  const handleSelectCurrentModule = (modName: string) => {
+    if (currentModule === modName) {
+      setCurrentModule("");
+      return;
+    }
+    setCurrentModule(modName);
+    const activeStatus = currentModuleStatus || (status === "Upcoming" ? "Upcoming" : "Running");
+    setCurrentModuleStatus(activeStatus);
+
+    setModules((prev) =>
+      prev.map((m) => {
+        if (m.module_name === modName) {
+          if (m.trainer_name.trim()) {
+            setTrainerName(m.trainer_name.trim());
+          }
+          return {
+            ...m,
+            status: (activeStatus as BatchModuleStatus) || "Running",
+            trainer_name: m.trainer_name || trainerName,
+          };
+        }
+        return m;
+      })
+    );
+  };
 
   if (!isOpen) return null;
 
@@ -81,6 +208,23 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
 
     setLoading(true);
     setError("");
+
+    // Keep current module trainer synced inside modules list if selected
+    const finalModules = showModulesSection
+      ? modules.map((m) =>
+          m.module_name === currentModule
+            ? {
+                ...m,
+                status: (currentModuleStatus || m.status || "Running") as BatchModuleStatus,
+                trainer_name: m.trainer_name.trim() || trainerName.trim(),
+              }
+            : m
+        )
+      : [];
+
+    const activeModObj = finalModules.find((m) => m.module_name === currentModule);
+    const effectiveTrainer =
+      (activeModObj?.trainer_name && activeModObj.trainer_name.trim()) || trainerName.trim();
 
     try {
       const token = localStorage.getItem("adminAuthToken");
@@ -105,7 +249,10 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
           days: days.trim(),
           start_date: startDate || null,
           end_date: endDate || null,
-          trainer_name: trainerName.trim(),
+          trainer_name: effectiveTrainer,
+          current_module: showModulesSection ? currentModule : "",
+          current_module_status: showModulesSection && currentModule ? currentModuleStatus || "Running" : "",
+          modules: finalModules,
           location_or_link: locationOrLink.trim(),
           max_students: Number(maxStudents) || 20,
           description: description.trim(),
@@ -141,7 +288,7 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                 {editingBatch ? "Edit Batch Details" : "Create New Batch"}
               </h2>
               <p className="text-xs text-neutral-400">
-                Manage batch schedules, enrolled course, timings & capacity
+                Manage batch schedules, course modules, trainers & capacity
               </p>
             </div>
           </div>
@@ -191,7 +338,7 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                 required
                 placeholder="Type course name (e.g. Master in AI & Digital Marketing)..."
                 value={courseName}
-                onChange={(e) => setCourseName(e.target.value)}
+                onChange={(e) => handleCourseChange(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-neutral-200 focus:border-[#ee591e] focus:ring-2 focus:ring-[#ee591e]/20 outline-none transition-all text-sm font-semibold"
               />
               <BookOpen size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
@@ -203,7 +350,7 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                 <button
                   key={c}
                   type="button"
-                  onClick={() => setCourseName(c)}
+                  onClick={() => handleCourseChange(c)}
                   className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer font-medium ${
                     courseName === c
                       ? "bg-orange-50 border-[#ee591e] text-[#c2410c] font-bold"
@@ -215,6 +362,168 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Course Modules & Module Trainer Section (6 Master Course Modules) */}
+          <div className="rounded-2xl border border-orange-200/80 bg-gradient-to-br from-orange-50/60 via-white to-amber-50/40 p-4 space-y-3.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-[#ee591e]/15 text-[#ee591e] flex items-center justify-center">
+                  <Sparkles size={15} />
+                </div>
+                <div>
+                  <h3 className="text-xs font-black text-neutral-900 uppercase tracking-wider">
+                    Course Modules & Trainer Schedule (6 Modules)
+                  </h3>
+                  <p className="text-[11px] text-neutral-500">
+                    Select konsa module abhi chal raha hai / start hone wala hai aur konsa trainer lega
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowModulesSection(!showModulesSection)}
+                className={`px-3 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                  showModulesSection
+                    ? "bg-[#ee591e] text-white border-[#ee591e]"
+                    : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50"
+                }`}
+              >
+                {showModulesSection ? "Active ✓" : "Enable Modules"}
+              </button>
+            </div>
+
+            {showModulesSection && (
+              <div className="space-y-4 pt-1 border-t border-orange-200/50">
+                {/* Current / Starting Module Quick Selector */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <label className="text-[11px] font-bold text-neutral-700 uppercase tracking-wider">
+                      1. Select Current / Starting Module
+                    </label>
+                    {currentModule && (
+                      <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-neutral-200">
+                        {(["Running", "Upcoming", "Completed"] as const).map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => {
+                              setCurrentModuleStatus(st);
+                              setModules((prev) =>
+                                prev.map((m) =>
+                                  m.module_name === currentModule ? { ...m, status: st } : m
+                                )
+                              );
+                            }}
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all cursor-pointer ${
+                              currentModuleStatus === st
+                                ? st === "Running"
+                                  ? "bg-emerald-600 text-white"
+                                  : st === "Upcoming"
+                                  ? "bg-blue-600 text-white"
+                                  : "bg-neutral-700 text-white"
+                                : "text-neutral-500 hover:text-neutral-800"
+                            }`}
+                          >
+                            {st === "Running" ? "🟢 Running Now" : st === "Upcoming" ? "🔵 Starting Next" : "✓ Completed"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {MASTER_COURSE_MODULES.map((modName) => {
+                      const isSelected = currentModule === modName;
+                      const modItem = modules.find((m) => m.module_name === modName);
+                      return (
+                        <button
+                          key={modName}
+                          type="button"
+                          onClick={() => handleSelectCurrentModule(modName)}
+                          className={`px-3 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
+                            isSelected
+                              ? "bg-[#ee591e] text-white border-[#ee591e] shadow-sm"
+                              : modItem?.status === "Completed"
+                              ? "bg-emerald-50/80 text-emerald-800 border-emerald-200"
+                              : "bg-white text-neutral-700 border-neutral-200 hover:border-orange-300"
+                          }`}
+                        >
+                          <span className="text-xs font-bold truncate">{modName}</span>
+                          {isSelected ? (
+                            <CheckCircle2 size={13} className="shrink-0 text-white" />
+                          ) : modItem?.status === "Completed" ? (
+                            <CheckCircle2 size={13} className="shrink-0 text-emerald-600" />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* All 6 Modules Status + Trainer Assignment Table */}
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider">
+                    2. Module-wise Status & Trainer Assignment
+                  </label>
+                  <div className="bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden">
+                    {modules.map((mod, idx) => {
+                      const isCurrent = currentModule === mod.module_name;
+                      return (
+                        <div
+                          key={mod.module_name}
+                          className={`p-2.5 sm:px-3 flex flex-col sm:flex-row sm:items-center gap-2 transition-colors ${
+                            isCurrent ? "bg-orange-50/70" : "hover:bg-neutral-50/70"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 sm:w-44 shrink-0">
+                            <span className="w-5 h-5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-black flex items-center justify-center shrink-0">
+                              {idx + 1}
+                            </span>
+                            <span className="text-xs font-bold text-neutral-800 truncate">
+                              {mod.module_name}
+                            </span>
+                          </div>
+
+                          <select
+                            value={mod.status}
+                            onChange={(e) => handleModuleChange(idx, "status", e.target.value)}
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold outline-none cursor-pointer sm:w-36 shrink-0 ${
+                              mod.status === "Running"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                                : mod.status === "Upcoming"
+                                ? "bg-blue-50 text-blue-700 border-blue-300"
+                                : mod.status === "Completed"
+                                ? "bg-neutral-100 text-neutral-700 border-neutral-300"
+                                : "bg-white text-neutral-500 border-neutral-200"
+                            }`}
+                          >
+                            <option value="Pending">⏳ Pending</option>
+                            <option value="Upcoming">🔵 Starting Soon</option>
+                            <option value="Running">🟢 Running</option>
+                            <option value="Completed">✅ Completed</option>
+                          </select>
+
+                          <div className="relative grow">
+                            <input
+                              type="text"
+                              placeholder={`Trainer for ${mod.module_name}...`}
+                              value={mod.trainer_name}
+                              onChange={(e) => handleModuleChange(idx, "trainer_name", e.target.value)}
+                              className="w-full pl-7 pr-3 py-1.5 rounded-lg border border-neutral-200 focus:border-[#ee591e] outline-none text-xs font-semibold bg-white"
+                            />
+                            <UserCheck
+                              size={13}
+                              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Mode & Status Row */}
@@ -336,13 +645,25 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1.5">
-                Faculty / Trainer Name
+                {showModulesSection && currentModule
+                  ? `Current Module Trainer (${currentModule})`
+                  : "Faculty / Trainer Name"}
               </label>
               <input
                 type="text"
-                placeholder="e.g. Aman Sir / Bhavik Sir"
+                placeholder="e.g. Devesh / Aman Sir / Bhavik Sir"
                 value={trainerName}
-                onChange={(e) => setTrainerName(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setTrainerName(val);
+                  if (showModulesSection && currentModule) {
+                    setModules((prev) =>
+                      prev.map((m) =>
+                        m.module_name === currentModule ? { ...m, trainer_name: val } : m
+                      )
+                    );
+                  }
+                }}
                 className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 focus:border-[#ee591e] outline-none text-sm font-semibold"
               />
             </div>

@@ -40,6 +40,27 @@ const BatchStudentSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const BatchModuleSchema = new mongoose.Schema(
+  {
+    module_name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    status: {
+      type: String,
+      enum: ["Pending", "Upcoming", "Running", "Completed"],
+      default: "Pending",
+    },
+    trainer_name: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+  },
+  { _id: true }
+);
+
 const BatchSchema = new mongoose.Schema(
   {
     batch_id: {
@@ -90,6 +111,20 @@ const BatchSchema = new mongoose.Schema(
       type: String,
       default: "",
       trim: true,
+    },
+    current_module: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    current_module_status: {
+      type: String,
+      enum: ["Running", "Upcoming", "Completed", ""],
+      default: "",
+    },
+    modules: {
+      type: [BatchModuleSchema],
+      default: [],
     },
     location_or_link: {
       type: String,

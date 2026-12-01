@@ -43,6 +43,11 @@ exports.createBatch = async (data) => {
       start_date: data.start_date ? new Date(data.start_date) : null,
       end_date: data.end_date ? new Date(data.end_date) : null,
       trainer_name: data.trainer_name || "",
+      current_module: data.current_module || "",
+      current_module_status: ["Running", "Upcoming", "Completed", ""].includes(data.current_module_status)
+        ? data.current_module_status
+        : "",
+      modules: Array.isArray(data.modules) ? data.modules : [],
       location_or_link: data.location_or_link || "",
       max_students: Number(data.max_students) || 20,
       students: Array.isArray(data.students) ? data.students : [],
@@ -80,6 +85,7 @@ exports.getAllBatches = async (query = {}) => {
         { batch_id: { $regex: q, $options: "i" } },
         { course_name: { $regex: q, $options: "i" } },
         { trainer_name: { $regex: q, $options: "i" } },
+        { current_module: { $regex: q, $options: "i" } },
       ];
     }
 

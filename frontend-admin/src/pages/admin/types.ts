@@ -161,6 +161,15 @@ export type BatchStudent = {
   status?: "Active" | "Completed" | "Dropped";
 };
 
+export type BatchModuleStatus = "Pending" | "Upcoming" | "Running" | "Completed";
+
+export type BatchModule = {
+  _id?: string;
+  module_name: string;
+  status: BatchModuleStatus;
+  trainer_name: string;
+};
+
 export type Batch = {
   _id: string;
   batch_id: string;
@@ -173,6 +182,9 @@ export type Batch = {
   start_date?: string | null;
   end_date?: string | null;
   trainer_name?: string;
+  current_module?: string;
+  current_module_status?: "Running" | "Upcoming" | "Completed" | "";
+  modules?: BatchModule[];
   location_or_link?: string;
   max_students?: number;
   students: BatchStudent[];

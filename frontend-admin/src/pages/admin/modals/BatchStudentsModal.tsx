@@ -237,6 +237,12 @@ export function BatchStudentsModal({
                   })}
                 </span>
               )}
+              {batch.current_module && (
+                <span className="px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-300 border border-orange-500/30 font-bold">
+                  Module: {batch.current_module}
+                  {batch.current_module_status ? ` (${batch.current_module_status})` : ""}
+                </span>
+              )}
               {batch.trainer_name && <span>• Faculty: {batch.trainer_name}</span>}
             </div>
           </div>

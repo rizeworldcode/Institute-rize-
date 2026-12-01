@@ -81,7 +81,16 @@ export function BatchesTab({ allStudents = [] }: BatchesTabProps) {
         const matchCourse = (b.course_name || "").toLowerCase().includes(q);
         const matchId = (b.batch_id || "").toLowerCase().includes(q);
         const matchTrainer = (b.trainer_name || "").toLowerCase().includes(q);
-        if (!matchName && !matchCourse && !matchId && !matchTrainer) return false;
+        const matchModule =
+          (b.current_module || "").toLowerCase().includes(q) ||
+          Boolean(
+            b.modules?.some(
+              (m) =>
+                m.module_name.toLowerCase().includes(q) ||
+                (m.trainer_name || "").toLowerCase().includes(q)
+            )
+          );
+        if (!matchName && !matchCourse && !matchId && !matchTrainer && !matchModule) return false;
       }
 
       // Status Filter
@@ -527,6 +536,77 @@ export function BatchesTab({ allStudents = [] }: BatchesTabProps) {
                         </span>
                       </div>
                     )}
+                    {/* Current / Upcoming Module & Module Trainer */}
+                    {(() => {
+                      const activeMod =
+                        batch.modules?.find((m) => m.module_name === batch.current_module) ||
+                        batch.modules?.find((m) => m.status === "Running") ||
+                        batch.modules?.find((m) => m.status === "Upcoming");
+                      const modName = batch.current_module || activeMod?.module_name || "";
+                      const modStatus =
+                        batch.current_module_status ||
+                        (activeMod?.status && activeMod.status !== "Pending" ? activeMod.status : "Running");
+                      const modTrainer = activeMod?.trainer_name || batch.trainer_name || "";
+
+                      if (!modName) return null;
+
+                      return (
+                        <div className="mt-1 pt-2 border-t border-neutral-200/70 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] font-bold text-neutral-700 flex items-center gap-1.5">
+                              <Layers size={12} className="text-[#ee591e] shrink-0" />
+                              <span>
+                                Module: <strong className="text-neutral-900">{modName}</strong>
+                              </span>
+                            </span>
+                            <span
+                              className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                                modStatus === "Running"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : modStatus === "Upcoming"
+                                  ? "bg-blue-50 text-blue-700 border-blue-200"
+                                  : "bg-neutral-100 text-neutral-600 border-neutral-200"
+                              }`}
+                            >
+                              {modStatus === "Running"
+                                ? "🟢 Running"
+                                : modStatus === "Upcoming"
+                                ? "🔵 Starting Soon"
+                                : "✓ Completed"}
+                            </span>
+                          </div>
+                          {modTrainer && (
+                            <div className="text-[11px] text-neutral-600 flex items-center gap-1.5">
+                              <Users size={12} className="text-neutral-400 shrink-0" />
+                              <span>
+                                Module Trainer: <strong className="text-neutral-800">{modTrainer}</strong>
+                              </span>
+                            </div>
+                          )}
+                          {Array.isArray(batch.modules) && batch.modules.length > 0 && (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {batch.modules.map((m) => (
+                                <span
+                                  key={m.module_name}
+                                  title={`${m.module_name} — ${m.status}${m.trainer_name ? ` (${m.trainer_name})` : ""}`}
+                                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border ${
+                                    m.module_name === modName || m.status === "Running"
+                                      ? "bg-orange-100 text-[#c2410c] border-orange-300"
+                                      : m.status === "Completed"
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      : m.status === "Upcoming"
+                                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                                      : "bg-white text-neutral-400 border-neutral-200"
+                                  }`}
+                                >
+                                  {m.module_name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Capacity & Enrolled Students */}
