@@ -168,6 +168,8 @@ export type BatchModule = {
   module_name: string;
   status: BatchModuleStatus;
   trainer_name: string;
+  start_date?: string | null;
+  end_date?: string | null;
 };
 
 export type Batch = {

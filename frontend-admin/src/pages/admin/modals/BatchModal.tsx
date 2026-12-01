@@ -45,7 +45,16 @@ const createDefaultModules = (): BatchModule[] =>
     module_name: m,
     status: "Pending",
     trainer_name: "",
+    start_date: "",
+    end_date: "",
   }));
+
+const toInputDate = (d?: string | null) => {
+  if (!d) return "";
+  const parsed = new Date(d);
+  if (isNaN(parsed.getTime())) return "";
+  return parsed.toISOString().split("T")[0];
+};
 
 export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModalProps) {
   const [batchName, setBatchName] = useState("");
@@ -87,8 +96,19 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
               (em) => em.module_name.toLowerCase() === modName.toLowerCase()
             );
             return found
-              ? { ...found, module_name: modName }
-              : { module_name: modName, status: "Pending" as BatchModuleStatus, trainer_name: "" };
+              ? {
+                  ...found,
+                  module_name: modName,
+                  start_date: toInputDate(found.start_date),
+                  end_date: toInputDate(found.end_date),
+                }
+              : {
+                  module_name: modName,
+                  status: "Pending" as BatchModuleStatus,
+                  trainer_name: "",
+                  start_date: "",
+                  end_date: "",
+                };
           })
         : createDefaultModules();
 
@@ -97,7 +117,13 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
       const isMaster =
         (editingBatch.course_name || "").toLowerCase().includes("master") ||
         Boolean(editingBatch.current_module) ||
-        existingModules.some((m) => m.status !== "Pending" || m.trainer_name.trim() !== "");
+        existingModules.some(
+          (m) =>
+            m.status !== "Pending" ||
+            m.trainer_name.trim() !== "" ||
+            Boolean(m.start_date) ||
+            Boolean(m.end_date)
+        );
       setShowModulesSection(isMaster);
 
       setLocationOrLink(editingBatch.location_or_link || "");
@@ -135,7 +161,7 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
   // Update individual module row and keep active/upcoming module synced
   const handleModuleChange = (
     index: number,
-    field: "status" | "trainer_name",
+    field: "status" | "trainer_name" | "start_date" | "end_date",
     value: string
   ) => {
     setModules((prev) => {
@@ -461,10 +487,10 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                   </div>
                 </div>
 
-                {/* All 6 Modules Status + Trainer Assignment Table */}
+                {/* All 6 Modules Status + Trainer + Start/End Date Table */}
                 <div className="space-y-2">
                   <label className="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider">
-                    2. Module-wise Status & Trainer Assignment
+                    2. Module-wise Status, Trainer & Schedule (Start / End Date)
                   </label>
                   <div className="bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden">
                     {modules.map((mod, idx) => {
@@ -472,50 +498,79 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                       return (
                         <div
                           key={mod.module_name}
-                          className={`p-2.5 sm:px-3 flex flex-col sm:flex-row sm:items-center gap-2 transition-colors ${
+                          className={`p-3 space-y-2 transition-colors ${
                             isCurrent ? "bg-orange-50/70" : "hover:bg-neutral-50/70"
                           }`}
                         >
-                          <div className="flex items-center gap-2 sm:w-44 shrink-0">
-                            <span className="w-5 h-5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-black flex items-center justify-center shrink-0">
-                              {idx + 1}
-                            </span>
-                            <span className="text-xs font-bold text-neutral-800 truncate">
-                              {mod.module_name}
-                            </span>
+                          {/* Row 1: Module Name + Status + Trainer */}
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <div className="flex items-center gap-2 sm:w-44 shrink-0">
+                              <span className="w-5 h-5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-black flex items-center justify-center shrink-0">
+                                {idx + 1}
+                              </span>
+                              <span className="text-xs font-bold text-neutral-800 truncate">
+                                {mod.module_name}
+                              </span>
+                            </div>
+
+                            <select
+                              value={mod.status}
+                              onChange={(e) => handleModuleChange(idx, "status", e.target.value)}
+                              className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold outline-none cursor-pointer sm:w-36 shrink-0 ${
+                                mod.status === "Running"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                                  : mod.status === "Upcoming"
+                                  ? "bg-blue-50 text-blue-700 border-blue-300"
+                                  : mod.status === "Completed"
+                                  ? "bg-neutral-100 text-neutral-700 border-neutral-300"
+                                  : "bg-white text-neutral-500 border-neutral-200"
+                              }`}
+                            >
+                              <option value="Pending">⏳ Pending</option>
+                              <option value="Upcoming">🔵 Starting Soon</option>
+                              <option value="Running">🟢 Running</option>
+                              <option value="Completed">✅ Completed</option>
+                            </select>
+
+                            <div className="relative grow">
+                              <input
+                                type="text"
+                                placeholder={`Trainer for ${mod.module_name}...`}
+                                value={mod.trainer_name}
+                                onChange={(e) => handleModuleChange(idx, "trainer_name", e.target.value)}
+                                className="w-full pl-7 pr-3 py-1.5 rounded-lg border border-neutral-200 focus:border-[#ee591e] outline-none text-xs font-semibold bg-white"
+                              />
+                              <UserCheck
+                                size={13}
+                                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
+                              />
+                            </div>
                           </div>
 
-                          <select
-                            value={mod.status}
-                            onChange={(e) => handleModuleChange(idx, "status", e.target.value)}
-                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold outline-none cursor-pointer sm:w-36 shrink-0 ${
-                              mod.status === "Running"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                                : mod.status === "Upcoming"
-                                ? "bg-blue-50 text-blue-700 border-blue-300"
-                                : mod.status === "Completed"
-                                ? "bg-neutral-100 text-neutral-700 border-neutral-300"
-                                : "bg-white text-neutral-500 border-neutral-200"
-                            }`}
-                          >
-                            <option value="Pending">⏳ Pending</option>
-                            <option value="Upcoming">🔵 Starting Soon</option>
-                            <option value="Running">🟢 Running</option>
-                            <option value="Completed">✅ Completed</option>
-                          </select>
-
-                          <div className="relative grow">
-                            <input
-                              type="text"
-                              placeholder={`Trainer for ${mod.module_name}...`}
-                              value={mod.trainer_name}
-                              onChange={(e) => handleModuleChange(idx, "trainer_name", e.target.value)}
-                              className="w-full pl-7 pr-3 py-1.5 rounded-lg border border-neutral-200 focus:border-[#ee591e] outline-none text-xs font-semibold bg-white"
-                            />
-                            <UserCheck
-                              size={13}
-                              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
-                            />
+                          {/* Row 2: Module Start Date & End Date */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:pl-7">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider w-16 shrink-0">
+                                Start Date
+                              </span>
+                              <input
+                                type="date"
+                                value={mod.start_date || ""}
+                                onChange={(e) => handleModuleChange(idx, "start_date", e.target.value)}
+                                className="w-full px-2.5 py-1 rounded-lg border border-neutral-200 focus:border-[#ee591e] outline-none text-xs font-semibold bg-white"
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider w-16 shrink-0">
+                                End Date
+                              </span>
+                              <input
+                                type="date"
+                                value={mod.end_date || ""}
+                                onChange={(e) => handleModuleChange(idx, "end_date", e.target.value)}
+                                className="w-full px-2.5 py-1 rounded-lg border border-neutral-200 focus:border-[#ee591e] outline-none text-xs font-semibold bg-white"
+                              />
+                            </div>
                           </div>
                         </div>
                       );

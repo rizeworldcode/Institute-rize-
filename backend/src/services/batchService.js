@@ -47,7 +47,15 @@ exports.createBatch = async (data) => {
       current_module_status: ["Running", "Upcoming", "Completed", ""].includes(data.current_module_status)
         ? data.current_module_status
         : "",
-      modules: Array.isArray(data.modules) ? data.modules : [],
+      modules: Array.isArray(data.modules)
+        ? data.modules.map((m) => ({
+            module_name: m.module_name,
+            status: m.status || "Pending",
+            trainer_name: m.trainer_name || "",
+            start_date: m.start_date ? new Date(m.start_date) : null,
+            end_date: m.end_date ? new Date(m.end_date) : null,
+          }))
+        : [],
       location_or_link: data.location_or_link || "",
       max_students: Number(data.max_students) || 20,
       students: Array.isArray(data.students) ? data.students : [],
@@ -156,8 +164,21 @@ exports.updateBatch = async (id, data) => {
       updated_at: new Date(),
     };
 
-    if (data.start_date) updatePayload.start_date = new Date(data.start_date);
-    if (data.end_date) updatePayload.end_date = new Date(data.end_date);
+    if (data.start_date !== undefined) {
+      updatePayload.start_date = data.start_date ? new Date(data.start_date) : null;
+    }
+    if (data.end_date !== undefined) {
+      updatePayload.end_date = data.end_date ? new Date(data.end_date) : null;
+    }
+    if (Array.isArray(data.modules)) {
+      updatePayload.modules = data.modules.map((m) => ({
+        module_name: m.module_name,
+        status: m.status || "Pending",
+        trainer_name: m.trainer_name || "",
+        start_date: m.start_date ? new Date(m.start_date) : null,
+        end_date: m.end_date ? new Date(m.end_date) : null,
+      }));
+    }
     if (data.max_students) updatePayload.max_students = Number(data.max_students);
 
     const batch = await Batch.findOneAndUpdate(

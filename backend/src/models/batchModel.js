@@ -57,6 +57,14 @@ const BatchModuleSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    start_date: {
+      type: Date,
+      default: null,
+    },
+    end_date: {
+      type: Date,
+      default: null,
+    },
   },
   { _id: true }
 );

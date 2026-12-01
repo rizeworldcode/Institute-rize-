@@ -536,7 +536,7 @@ export function BatchesTab({ allStudents = [] }: BatchesTabProps) {
                         </span>
                       </div>
                     )}
-                    {/* Current / Upcoming Module & Module Trainer */}
+                    {/* Current / Upcoming Module & Module Trainer + Dates & Countdown */}
                     {(() => {
                       const activeMod =
                         batch.modules?.find((m) => m.module_name === batch.current_module) ||
@@ -547,34 +547,113 @@ export function BatchesTab({ allStudents = [] }: BatchesTabProps) {
                         batch.current_module_status ||
                         (activeMod?.status && activeMod.status !== "Pending" ? activeMod.status : "Running");
                       const modTrainer = activeMod?.trainer_name || batch.trainer_name || "";
+                      const modStart = activeMod?.start_date ? new Date(activeMod.start_date) : null;
+                      const modEnd = activeMod?.end_date ? new Date(activeMod.end_date) : null;
 
                       if (!modName) return null;
 
+                      // Compute days left to complete this module (or days until start)
+                      let daysBadge: { label: string; className: string } | null = null;
+                      const today = new Date();
+                      today.setHours(0, 0, 0, 0);
+
+                      if (modStatus === "Completed") {
+                        daysBadge = {
+                          label: "Completed ✓",
+                          className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                        };
+                      } else if (modEnd && !isNaN(modEnd.getTime())) {
+                        const endMidnight = new Date(modEnd);
+                        endMidnight.setHours(0, 0, 0, 0);
+                        const diffDays = Math.round(
+                          (endMidnight.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+                        );
+                        if (diffDays > 1) {
+                          daysBadge = {
+                            label: `⏳ ${diffDays} days left`,
+                            className:
+                              diffDays <= 5
+                                ? "bg-amber-50 text-amber-700 border-amber-300"
+                                : "bg-orange-50 text-[#c2410c] border-orange-200",
+                          };
+                        } else if (diffDays === 1) {
+                          daysBadge = {
+                            label: "⏳ 1 day left",
+                            className: "bg-amber-50 text-amber-700 border-amber-300",
+                          };
+                        } else if (diffDays === 0) {
+                          daysBadge = {
+                            label: "🔥 Ends Today",
+                            className: "bg-rose-50 text-rose-700 border-rose-200",
+                          };
+                        } else {
+                          daysBadge = {
+                            label: `⚠️ Overdue by ${Math.abs(diffDays)}d`,
+                            className: "bg-rose-50 text-rose-700 border-rose-200",
+                          };
+                        }
+                      }
+
                       return (
                         <div className="mt-1 pt-2 border-t border-neutral-200/70 space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center justify-between gap-1.5 flex-wrap">
                             <span className="text-[11px] font-bold text-neutral-700 flex items-center gap-1.5">
                               <Layers size={12} className="text-[#ee591e] shrink-0" />
                               <span>
                                 Module: <strong className="text-neutral-900">{modName}</strong>
                               </span>
                             </span>
-                            <span
-                              className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
-                                modStatus === "Running"
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            <div className="flex items-center gap-1 flex-wrap">
+                              {daysBadge && (
+                                <span
+                                  className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${daysBadge.className}`}
+                                >
+                                  {daysBadge.label}
+                                </span>
+                              )}
+                              <span
+                                className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                                  modStatus === "Running"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : modStatus === "Upcoming"
+                                    ? "bg-blue-50 text-blue-700 border-blue-200"
+                                    : "bg-neutral-100 text-neutral-600 border-neutral-200"
+                                }`}
+                              >
+                                {modStatus === "Running"
+                                  ? "🟢 Running"
                                   : modStatus === "Upcoming"
-                                  ? "bg-blue-50 text-blue-700 border-blue-200"
-                                  : "bg-neutral-100 text-neutral-600 border-neutral-200"
-                              }`}
-                            >
-                              {modStatus === "Running"
-                                ? "🟢 Running"
-                                : modStatus === "Upcoming"
-                                ? "🔵 Starting Soon"
-                                : "✓ Completed"}
-                            </span>
+                                  ? "🔵 Starting Soon"
+                                  : "✓ Completed"}
+                              </span>
+                            </div>
                           </div>
+
+                          {(modStart || modEnd) && (
+                            <div className="text-[11px] text-neutral-600 flex items-center gap-1.5 flex-wrap">
+                              <Calendar size={12} className="text-neutral-400 shrink-0" />
+                              <span>
+                                {modStart && !isNaN(modStart.getTime())
+                                  ? modStart.toLocaleDateString("en-US", {
+                                      month: "short",
+                                      day: "numeric",
+                                      year: "numeric",
+                                    })
+                                  : "Start TBA"}{" "}
+                                →{" "}
+                                <strong className="text-neutral-800">
+                                  {modEnd && !isNaN(modEnd.getTime())
+                                    ? modEnd.toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                        year: "numeric",
+                                      })
+                                    : "End TBA"}
+                                </strong>
+                              </span>
+                            </div>
+                          )}
+
                           {modTrainer && (
                             <div className="text-[11px] text-neutral-600 flex items-center gap-1.5">
                               <Users size={12} className="text-neutral-400 shrink-0" />
@@ -585,23 +664,32 @@ export function BatchesTab({ allStudents = [] }: BatchesTabProps) {
                           )}
                           {Array.isArray(batch.modules) && batch.modules.length > 0 && (
                             <div className="flex flex-wrap gap-1 pt-0.5">
-                              {batch.modules.map((m) => (
-                                <span
-                                  key={m.module_name}
-                                  title={`${m.module_name} — ${m.status}${m.trainer_name ? ` (${m.trainer_name})` : ""}`}
-                                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border ${
-                                    m.module_name === modName || m.status === "Running"
-                                      ? "bg-orange-100 text-[#c2410c] border-orange-300"
-                                      : m.status === "Completed"
-                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                      : m.status === "Upcoming"
-                                      ? "bg-blue-50 text-blue-700 border-blue-200"
-                                      : "bg-white text-neutral-400 border-neutral-200"
-                                  }`}
-                                >
-                                  {m.module_name}
-                                </span>
-                              ))}
+                              {batch.modules.map((m) => {
+                                const mStart = m.start_date
+                                  ? new Date(m.start_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                                  : "";
+                                const mEnd = m.end_date
+                                  ? new Date(m.end_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                                  : "";
+                                const dateRange = mStart || mEnd ? ` [${mStart || "?"} - ${mEnd || "?"}]` : "";
+                                return (
+                                  <span
+                                    key={m.module_name}
+                                    title={`${m.module_name} — ${m.status}${m.trainer_name ? ` (${m.trainer_name})` : ""}${dateRange}`}
+                                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border ${
+                                      m.module_name === modName || m.status === "Running"
+                                        ? "bg-orange-100 text-[#c2410c] border-orange-300"
+                                        : m.status === "Completed"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : m.status === "Upcoming"
+                                        ? "bg-blue-50 text-blue-700 border-blue-200"
+                                        : "bg-white text-neutral-400 border-neutral-200"
+                                    }`}
+                                  >
+                                    {m.module_name}
+                                  </span>
+                                );
+                              })}
                             </div>
                           )}
                         </div>
