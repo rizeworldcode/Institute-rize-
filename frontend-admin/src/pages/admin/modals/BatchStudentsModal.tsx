@@ -217,6 +217,26 @@ export function BatchStudentsModal({
                 <BookOpen size={13} className="text-[#ee591e]" /> {batch.course_name}
               </span>
               {batch.timing && <span>• {batch.timing}</span>}
+              {batch.start_date && (
+                <span>
+                  • Starts:{" "}
+                  {new Date(batch.start_date).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </span>
+              )}
+              {batch.end_date && (
+                <span>
+                  • Ends:{" "}
+                  {new Date(batch.end_date).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </span>
+              )}
               {batch.trainer_name && <span>• Faculty: {batch.trainer_name}</span>}
             </div>
           </div>

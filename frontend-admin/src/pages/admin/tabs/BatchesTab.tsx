@@ -473,19 +473,38 @@ export function BatchesTab({ allStudents = [] }: BatchesTabProps) {
                         {batch.days && <span className="text-neutral-400">• {batch.days}</span>}
                       </div>
                     )}
-                    {batch.start_date && (
-                      <div className="flex items-center gap-2">
+                    {(batch.start_date || batch.end_date) && (
+                      <div className="flex items-center gap-2 flex-wrap">
                         <Calendar size={13} className="text-neutral-400 shrink-0" />
-                        <span>
-                          Starts:{" "}
-                          <strong className="text-neutral-800">
-                            {new Date(batch.start_date).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </strong>
-                        </span>
+                        {batch.start_date && (
+                          <span>
+                            Starts:{" "}
+                            <strong className="text-neutral-800">
+                              {new Date(batch.start_date).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
+                            </strong>
+                          </span>
+                        )}
+                        {batch.start_date && batch.end_date && (
+                          <span className="text-neutral-300">•</span>
+                        )}
+                        {batch.end_date ? (
+                          <span>
+                            Ends:{" "}
+                            <strong className="text-neutral-800">
+                              {new Date(batch.end_date).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
+                            </strong>
+                          </span>
+                        ) : (
+                          <span className="text-neutral-400 italic">• Ends: Not set</span>
+                        )}
                       </div>
                     )}
                     {batch.trainer_name && (
