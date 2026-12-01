@@ -21,9 +21,10 @@ import { BatchStudentsModal } from "../modals/BatchStudentsModal";
 
 interface BatchesTabProps {
   allStudents?: Student[];
+  onRefreshStudents?: () => void;
 }
 
-export function BatchesTab({ allStudents = [] }: BatchesTabProps) {
+export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabProps) {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [stats, setStats] = useState<BatchStats>({
     totalBatches: 0,
@@ -837,10 +838,18 @@ export function BatchesTab({ allStudents = [] }: BatchesTabProps) {
           isOpen={Boolean(selectedBatchForStudents)}
           onClose={() => setSelectedBatchForStudents(null)}
           batch={selectedBatchForStudents}
+          allBatches={batches}
           allRegisteredStudents={allStudents}
-          onBatchUpdated={(updated) => {
+          onBatchUpdated={(updated, alsoRefreshAll) => {
             setSelectedBatchForStudents(updated);
             handleBatchSaved(updated);
+            if (alsoRefreshAll) {
+              fetchBatches();
+            }
+          }}
+          onStudentModulesChanged={() => {
+            fetchBatches();
+            onRefreshStudents?.();
           }}
         />
       )}

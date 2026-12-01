@@ -54,6 +54,7 @@ export type Student = {
     paymentMethod?: string;
   }[];
   admissions: Admission[];
+  completed_modules?: string[];
 };
 
 export type Certificate = {
@@ -157,6 +158,7 @@ export type BatchStudent = {
   phone?: string;
   email?: string;
   course_enrolled?: string;
+  completed_modules?: string[];
   enrolled_at?: string;
   status?: "Active" | "Completed" | "Dropped";
 };

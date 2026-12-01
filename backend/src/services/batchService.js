@@ -1,4 +1,6 @@
 const Batch = require("../models/batchModel");
+const Student = require("../models/studentModel");
+const memoryCache = require("../utils/cache");
 
 /**
  * Generate unique Batch ID like BAT-101, BAT-102, etc.
@@ -235,18 +237,34 @@ exports.assignStudents = async (id, newStudents = []) => {
       return { success: false, message: "No students provided to assign" };
     }
 
+    // Fetch latest completed_modules from Student documents so batch roster starts synced
+    const studentIdList = newStudents.map((s) => s.student_id).filter(Boolean);
+    const studentDocs = await Student.find({ student_ID: { $in: studentIdList } })
+      .select("student_ID completed_modules")
+      .lean();
+    const studentModsMap = new Map(
+      studentDocs.map((doc) => [
+        doc.student_ID,
+        Array.isArray(doc.completed_modules) ? doc.completed_modules : [],
+      ])
+    );
+
     // Filter out students already in batch by student_id
     const existingIds = new Set(batch.students.map((s) => s.student_id));
     let addedCount = 0;
 
     newStudents.forEach((st) => {
       if (st.student_id && !existingIds.has(st.student_id)) {
+        const syncedModules = Array.isArray(st.completed_modules)
+          ? st.completed_modules
+          : studentModsMap.get(st.student_id) || [];
         batch.students.push({
           student_id: st.student_id,
           student_name: st.student_name || "Unknown",
           phone: st.phone || "",
           email: st.email || "",
           course_enrolled: st.course_enrolled || batch.course_name,
+          completed_modules: syncedModules,
           enrolled_at: new Date(),
           status: "Active",
         });
@@ -322,5 +340,122 @@ exports.updateBatchStatus = async (id, status) => {
   } catch (error) {
     console.error("Batch Service Update Status Error:", error);
     return { success: false, message: error.message || "Failed to update status" };
+  }
+};
+
+exports.updateStudentModules = async (student_id, completed_modules = []) => {
+  try {
+    if (!student_id) {
+      return { success: false, message: "Student ID is required" };
+    }
+
+    const cleanModules = Array.isArray(completed_modules)
+      ? [...new Set(completed_modules.map((m) => String(m).trim()).filter(Boolean))]
+      : [];
+
+    // 1. Update Student document
+    await Student.findOneAndUpdate(
+      { student_ID: student_id },
+      { $set: { completed_modules: cleanModules, updatedAt: new Date() } }
+    );
+
+    // 2. Sync across all Batches where this student is enrolled
+    await Batch.updateMany(
+      { "students.student_id": student_id },
+      { $set: { "students.$[elem].completed_modules": cleanModules, updated_at: new Date() } },
+      { arrayFilters: [{ "elem.student_id": student_id }] }
+    );
+
+    // Clear student caches so dashboard & directory immediately reflect changes
+    memoryCache.del("all_students");
+    memoryCache.del("admin_dashboard");
+
+    return {
+      success: true,
+      message: "Student module progress updated",
+      data: { student_id, completed_modules: cleanModules },
+    };
+  } catch (error) {
+    console.error("Update Student Modules Error:", error);
+    return { success: false, message: error.message || "Failed to update student modules" };
+  }
+};
+
+exports.transferStudent = async (fromBatchId, toBatchId, studentData) => {
+  try {
+    if (!fromBatchId || !toBatchId || !studentData?.student_id) {
+      return { success: false, message: "Source batch, target batch, and student ID are required" };
+    }
+
+    const sourceBatch = await Batch.findOne({
+      $or: [{ _id: fromBatchId.match(/^[0-9a-fA-F]{24}$/) ? fromBatchId : null }, { batch_id: fromBatchId }],
+    });
+
+    const targetBatch = await Batch.findOne({
+      $or: [{ _id: toBatchId.match(/^[0-9a-fA-F]{24}$/) ? toBatchId : null }, { batch_id: toBatchId }],
+    });
+
+    if (!sourceBatch) {
+      return { success: false, message: "Source batch not found" };
+    }
+    if (!targetBatch) {
+      return { success: false, message: "Target batch not found" };
+    }
+    if (String(sourceBatch._id) === String(targetBatch._id)) {
+      return { success: false, message: "Cannot transfer to the same batch" };
+    }
+
+    const existingStudentEntry = sourceBatch.students.find(
+      (s) => s.student_id === studentData.student_id
+    );
+
+    // Remove from source batch
+    sourceBatch.students = sourceBatch.students.filter(
+      (s) => s.student_id !== studentData.student_id
+    );
+    sourceBatch.updated_at = new Date();
+    await sourceBatch.save();
+
+    // Add to target batch if not already present
+    const alreadyInTarget = targetBatch.students.some(
+      (s) => s.student_id === studentData.student_id
+    );
+
+    if (!alreadyInTarget) {
+      const studentDoc = await Student.findOne({ student_ID: studentData.student_id })
+        .select("completed_modules")
+        .lean();
+
+      const completedMods =
+        Array.isArray(studentDoc?.completed_modules) && studentDoc.completed_modules.length > 0
+          ? studentDoc.completed_modules
+          : existingStudentEntry?.completed_modules || studentData.completed_modules || [];
+
+      targetBatch.students.push({
+        student_id: studentData.student_id,
+        student_name: existingStudentEntry?.student_name || studentData.student_name || "Unknown",
+        phone: existingStudentEntry?.phone || studentData.phone || "",
+        email: existingStudentEntry?.email || studentData.email || "",
+        course_enrolled:
+          existingStudentEntry?.course_enrolled ||
+          studentData.course_enrolled ||
+          targetBatch.course_name,
+        completed_modules: completedMods,
+        enrolled_at: new Date(),
+        status: "Active",
+      });
+      targetBatch.updated_at = new Date();
+      await targetBatch.save();
+    }
+
+    return {
+      success: true,
+      message: `Student transferred to ${targetBatch.batch_name}`,
+      sourceBatch,
+      targetBatch,
+    };
+  } catch (error) {
+    console.error("Transfer Student Error:", error);
+    return { success: false, message: error.message || "Failed to transfer student" };
   }
 };

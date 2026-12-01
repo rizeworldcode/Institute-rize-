@@ -122,3 +122,33 @@ exports.updateBatchStatus = async (req, res) => {
     return res.status(500).json({ success: false, message: "Internal server error" });
   }
 };
+
+exports.updateStudentModules = async (req, res) => {
+  try {
+    const student_id = req.params.student_id || req.body.student_id;
+    const { completed_modules } = req.body;
+    const result = await batchService.updateStudentModules(student_id, completed_modules);
+    if (result.success) {
+      return res.status(200).json(result);
+    }
+    return res.status(400).json(result);
+  } catch (error) {
+    console.error("Update Student Modules Controller Error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
+exports.transferStudent = async (req, res) => {
+  try {
+    const fromBatchId = req.params.id || req.body.from_batch_id;
+    const { to_batch_id, student } = req.body;
+    const result = await batchService.transferStudent(fromBatchId, to_batch_id, student);
+    if (result.success) {
+      return res.status(200).json(result);
+    }
+    return res.status(400).json(result);
+  } catch (error) {
+    console.error("Transfer Student Controller Error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};

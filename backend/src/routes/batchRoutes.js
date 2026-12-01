@@ -10,6 +10,8 @@ const {
   assignStudents,
   removeStudent,
   updateBatchStatus,
+  updateStudentModules,
+  transferStudent,
 } = require("../controllers/batchController");
 
 // Batch CRUD
@@ -30,6 +32,11 @@ router.post("/delete-batch/:id", user_auth, deleteBatch);
 // Batch Student Assignment & Roster Management
 router.post("/batches/:id/assign-students", user_auth, assignStudents);
 router.post("/batches/:id/remove-student", user_auth, removeStudent);
+router.post("/batches/:id/transfer-student", user_auth, transferStudent);
+
+// Student Module Progress Tracking (Completed vs Pending Modules)
+router.put("/student-modules/:student_id", user_auth, updateStudentModules);
+router.post("/student-modules/:student_id", user_auth, updateStudentModules);
 
 // Fast Status Update
 router.put("/batches/:id/status", user_auth, updateBatchStatus);

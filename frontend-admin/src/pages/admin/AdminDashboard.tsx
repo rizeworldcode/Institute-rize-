@@ -1002,6 +1002,7 @@ export default function AdminDashboard() {
             fee: allPaymentsList,
             certificates: allCertificates,
             admissions,
+            completed_modules: Array.isArray(item.completed_modules) ? item.completed_modules : [],
             referredByName: item.referredByName,
             referredByPhone: item.referredByPhone,
             referredByEmail: item.referredByEmail,
@@ -1622,6 +1623,7 @@ export default function AdminDashboard() {
             fee: allPaymentsList,
             certificates: allCertificates,
             admissions,
+            completed_modules: Array.isArray(item.completed_modules) ? item.completed_modules : [],
             referredByName: item.referredByName,
             referredByPhone: item.referredByPhone,
             referredByEmail: item.referredByEmail,
@@ -4682,7 +4684,13 @@ export default function AdminDashboard() {
 
           {/* BATCHES MANAGEMENT PAGE */}
           {activeTab === "batches" && hasAccess("batches") && (
-             <BatchesTab allStudents={allStudentsData.length > 0 ? allStudentsData : students} />
+             <BatchesTab
+                allStudents={allStudentsData.length > 0 ? allStudentsData : students}
+                onRefreshStudents={() => {
+                  fetchAllStudents();
+                  fetchDashboardData();
+                }}
+             />
           )}
 
           {/* ACCESS RESTRICTED NOTICE (IF CURRENT TAB NOT PERMITTED) */}
@@ -4734,6 +4742,11 @@ export default function AdminDashboard() {
          <StudentDetailsModal 
             student={viewingStudent} 
             onClose={() => setViewingStudent(null)} 
+            onModulesUpdated={(studentId: string, mods: string[]) => {
+               setViewingStudent((prev) => (prev && prev.id === studentId ? { ...prev, completed_modules: mods } : prev));
+               setStudents((prev) => prev.map((s) => (s.id === studentId ? { ...s, completed_modules: mods } : s)));
+               setAllStudentsData((prev) => prev.map((s) => (s.id === studentId ? { ...s, completed_modules: mods } : s)));
+            }}
             onDelete={() => {
                const st = viewingStudent;
                setViewingStudent(null);

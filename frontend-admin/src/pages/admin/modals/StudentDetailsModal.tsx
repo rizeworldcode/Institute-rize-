@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
-import { UserCircle, X, Banknote, IndianRupee, Wallet, CreditCard, CheckCircle2, Calendar, BookOpen, Contact, Phone, Mail, MapPin, Activity, Trash2, FileText, Award, Download, ExternalLink, Eye, Loader2 } from "lucide-react";
+import { UserCircle, X, Banknote, IndianRupee, Wallet, CreditCard, CheckCircle2, Calendar, BookOpen, Contact, Phone, Mail, MapPin, Activity, Trash2, FileText, Award, Download, ExternalLink, Eye, Loader2, Layers, Clock } from "lucide-react";
 import { StudentInvoiceModal } from "./StudentInvoiceModal";
+import { MASTER_COURSE_MODULES } from "./BatchModal";
 import { API_BASE_URL, getApiUrl } from "../../../utils/api";
 
 const getOrdinal = (n: number) => {
@@ -9,7 +10,7 @@ const getOrdinal = (n: number) => {
    return s[(v - 20) % 10] || s[v] || s[0];
 };
 
-export function StudentDetailsModal({ student, onClose, onDelete }: any) {
+export function StudentDetailsModal({ student, onClose, onDelete, onModulesUpdated }: any) {
    // Extract and normalize all payments from student.fee and student.admissions
    const allPayments = useMemo(() => {
       const list: {
@@ -95,6 +96,37 @@ export function StudentDetailsModal({ student, onClose, onDelete }: any) {
    const [previewModalOpen, setPreviewModalOpen] = useState(false);
    const [selectedCertUrl, setSelectedCertUrl] = useState<string | null>(null);
    const [selectedCertTitle, setSelectedCertTitle] = useState<string>("");
+   const [completedModules, setCompletedModules] = useState<string[]>(
+      Array.isArray(student?.completed_modules) ? student.completed_modules : []
+   );
+   const [savingModule, setSavingModule] = useState(false);
+
+   const handleToggleModule = async (modName: string) => {
+      const next = completedModules.includes(modName)
+         ? completedModules.filter((m) => m !== modName)
+         : [...completedModules, modName];
+      setCompletedModules(next);
+      setSavingModule(true);
+      try {
+         const token = localStorage.getItem("adminAuthToken");
+         const res = await fetch(getApiUrl(`/student-modules/${encodeURIComponent(student.id)}`), {
+            method: "PUT",
+            headers: {
+               "Content-Type": "application/json",
+               Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ completed_modules: next }),
+         });
+         const data = await res.json();
+         if (res.ok && data.success) {
+            onModulesUpdated?.(student.id, next);
+         }
+      } catch (err) {
+         console.error("Failed to update student modules:", err);
+      } finally {
+         setSavingModule(false);
+      }
+   };
 
    // Calculate percentages for chart
    const total = Number(student.totalFees) || 0;
@@ -600,6 +632,70 @@ export function StudentDetailsModal({ student, onClose, onDelete }: any) {
                               <Calendar size={14} className="text-indigo-500"/> 
                               {student.endDate ? new Date(student.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : "N/A"}
                            </div>
+                        </div>
+                     </div>
+
+                     {/* Student Module Progress Section (Completed vs Pending) */}
+                     <div className="mt-5 pt-5 border-t border-neutral-100 relative z-10 space-y-3">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                           <span className="text-xs font-bold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
+                              <Layers size={14} className="text-[#ee591e]" /> Course Modules Progress
+                           </span>
+                           <span className="text-[10px] font-bold text-neutral-400">
+                              {savingModule ? "Saving..." : "Click module to toggle status"}
+                           </span>
+                        </div>
+
+                        {/* Completed Modules */}
+                        <div className="space-y-1.5">
+                           <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+                              <CheckCircle2 size={11} className="text-emerald-600" />
+                              Completed Modules ({completedModules.length}/{MASTER_COURSE_MODULES.length})
+                           </div>
+                           {completedModules.length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                 {MASTER_COURSE_MODULES.filter((m) => completedModules.includes(m)).map((mod) => (
+                                    <button
+                                       key={mod}
+                                       type="button"
+                                       onClick={() => handleToggleModule(mod)}
+                                       title="Click to mark as Pending"
+                                       className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer inline-flex items-center gap-1"
+                                    >
+                                       <CheckCircle2 size={11} className="text-emerald-600" />
+                                       {mod}
+                                    </button>
+                                 ))}
+                              </div>
+                           ) : (
+                              <p className="text-[11px] text-neutral-400 italic">No modules marked completed yet</p>
+                           )}
+                        </div>
+
+                        {/* Pending Modules */}
+                        <div className="space-y-1.5 pt-2 border-t border-dashed border-neutral-200">
+                           <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 flex items-center gap-1">
+                              <Clock size={11} className="text-amber-600" />
+                              Pending Modules ({MASTER_COURSE_MODULES.length - completedModules.length}/{MASTER_COURSE_MODULES.length})
+                           </div>
+                           {MASTER_COURSE_MODULES.filter((m) => !completedModules.includes(m)).length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                 {MASTER_COURSE_MODULES.filter((m) => !completedModules.includes(m)).map((mod) => (
+                                    <button
+                                       key={mod}
+                                       type="button"
+                                       onClick={() => handleToggleModule(mod)}
+                                       title="Click to mark as Completed"
+                                       className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50/80 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer inline-flex items-center gap-1"
+                                    >
+                                       <Clock size={11} className="text-amber-600" />
+                                       {mod}
+                                    </button>
+                                 ))}
+                              </div>
+                           ) : (
+                              <p className="text-[11px] text-emerald-600 font-bold">All 6 modules completed!</p>
+                           )}
                         </div>
                      </div>
 

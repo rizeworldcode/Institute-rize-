@@ -134,6 +134,7 @@ exports.allStudents = async (req,res) => {
                 created_at: student.created_at,
                 admissions: processedAdmissions,
                 certificates: student.certificates || [],
+                completed_modules: Array.isArray(student.completed_modules) ? student.completed_modules : [],
                 referredByName: student.referredByName || "",
                 referredByPhone: student.referredByPhone || "",
                 referredByEmail: student.referredByEmail || "",

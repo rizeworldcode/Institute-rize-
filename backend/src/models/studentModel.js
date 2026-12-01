@@ -190,6 +190,10 @@ const StudentSchema = new mongoose.Schema({
     },
     // New structure: multiple admissions
     admissions: [AdmissionSchema],
+    completed_modules: {
+        type: [String],
+        default: []
+    },
     createdAt: {
         type: Date,
         default: Date.now

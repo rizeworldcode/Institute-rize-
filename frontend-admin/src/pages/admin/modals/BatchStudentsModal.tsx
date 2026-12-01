@@ -1,36 +1,152 @@
-import { useState, useMemo } from "react";
-import { X, Search, UserPlus, Trash2, Phone, MessageSquare, CheckCircle2, AlertCircle, Users, BookOpen } from "lucide-react";
-import { Batch, Student } from "../types";
+import { useState, useMemo, useEffect } from "react";
+import {
+  X,
+  Search,
+  UserPlus,
+  Trash2,
+  Phone,
+  MessageSquare,
+  CheckCircle2,
+  AlertCircle,
+  Users,
+  BookOpen,
+  ArrowRightLeft,
+  Layers,
+  Clock,
+} from "lucide-react";
+import { Batch, BatchStudent, Student } from "../types";
 import { getApiUrl } from "../../../utils/api";
+import { MASTER_COURSE_MODULES } from "./BatchModal";
 
 interface BatchStudentsModalProps {
   isOpen: boolean;
   onClose: () => void;
   batch: Batch;
+  allBatches?: Batch[];
   allRegisteredStudents: Student[];
-  onBatchUpdated: (updatedBatch: Batch) => void;
+  onBatchUpdated: (updatedBatch: Batch, alsoRefreshAll?: boolean) => void;
+  onStudentModulesChanged?: (studentId: string, completedModules: string[]) => void;
 }
 
 export function BatchStudentsModal({
   isOpen,
   onClose,
   batch,
+  allBatches = [],
   allRegisteredStudents,
   onBatchUpdated,
+  onStudentModulesChanged,
 }: BatchStudentsModalProps) {
   const [activeSubTab, setActiveSubTab] = useState<"roster" | "assign">("roster");
   const [rosterSearch, setRosterSearch] = useState("");
   const [assignSearch, setAssignSearch] = useState("");
   const [onlyCourseMatch, setOnlyCourseMatch] = useState(false);
+  const [pendingModuleFilter, setPendingModuleFilter] = useState<string>("All");
   const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
+  const [savingStudentId, setSavingStudentId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+
+  // Local map of student_id -> completed_modules so edits update instantly across tabs
+  const [localModulesMap, setLocalModulesMap] = useState<Record<string, string[]>>({});
+
+  // Transfer Student modal state
+  const [transferTargetStudent, setTransferTargetStudent] = useState<BatchStudent | null>(null);
+  const [selectedTargetBatchId, setSelectedTargetBatchId] = useState<string>("");
+
+  useEffect(() => {
+    const initialMap: Record<string, string[]> = {};
+    allRegisteredStudents.forEach((s) => {
+      if (Array.isArray(s.completed_modules)) {
+        initialMap[s.id] = s.completed_modules;
+      }
+    });
+    (batch.students || []).forEach((bs) => {
+      if (
+        Array.isArray(bs.completed_modules) &&
+        bs.completed_modules.length > 0 &&
+        (!initialMap[bs.student_id] || initialMap[bs.student_id].length === 0)
+      ) {
+        initialMap[bs.student_id] = bs.completed_modules;
+      }
+    });
+    setLocalModulesMap(initialMap);
+
+    // If this batch has a current_module, offer convenient default when user enters Assign tab
+    setTransferTargetStudent(null);
+    setSelectedTargetBatchId("");
+  }, [batch, allRegisteredStudents, isOpen]);
 
   if (!isOpen) return null;
 
   const currentEnrolled = batch.students || [];
   const enrolledStudentIds = new Set(currentEnrolled.map((s) => s.student_id));
+
+  const getCompletedModulesForStudent = (studentId: string, fallback?: string[]): string[] => {
+    if (localModulesMap[studentId]) return localModulesMap[studentId];
+    return Array.isArray(fallback) ? fallback : [];
+  };
+
+  // Map student_id -> list of other batches they are currently in
+  const studentOtherBatchesMap = useMemo(() => {
+    const map: Record<string, Batch[]> = {};
+    allBatches.forEach((b) => {
+      if (b._id === batch._id || b.batch_id === batch.batch_id) return;
+      (b.students || []).forEach((s) => {
+        if (!map[s.student_id]) map[s.student_id] = [];
+        map[s.student_id].push(b);
+      });
+    });
+    return map;
+  }, [allBatches, batch._id, batch.batch_id]);
+
+  // Toggle a module as Completed / Pending for a student
+  const handleToggleStudentModule = async (
+    studentId: string,
+    moduleName: string,
+    currentFallback?: string[]
+  ) => {
+    const currentList = getCompletedModulesForStudent(studentId, currentFallback);
+    const exists = currentList.includes(moduleName);
+    const nextList = exists
+      ? currentList.filter((m) => m !== moduleName)
+      : [...currentList, moduleName];
+
+    // Optimistic update
+    setLocalModulesMap((prev) => ({ ...prev, [studentId]: nextList }));
+    setSavingStudentId(studentId);
+    setError("");
+
+    try {
+      const token = localStorage.getItem("adminAuthToken");
+      const res = await fetch(getApiUrl(`/student-modules/${encodeURIComponent(studentId)}`), {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ completed_modules: nextList }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        onStudentModulesChanged?.(studentId, nextList);
+        // Update batch student entry locally too
+        const updatedStudents = (batch.students || []).map((s) =>
+          s.student_id === studentId ? { ...s, completed_modules: nextList } : s
+        );
+        onBatchUpdated({ ...batch, students: updatedStudents });
+      } else {
+        setError(data.message || "Failed to update module status");
+      }
+    } catch (err) {
+      console.error("Update student modules error:", err);
+      setError("Network error updating module status");
+    } finally {
+      setSavingStudentId(null);
+    }
+  };
 
   // Filtered Roster
   const filteredRoster = currentEnrolled.filter((st) => {
@@ -61,6 +177,14 @@ export function BatchStudentsModal({
         if (!match) return false;
       }
 
+      // Pending module filter (e.g., show students whose "Web Development" module is still Pending)
+      if (pendingModuleFilter !== "All") {
+        const completed = getCompletedModulesForStudent(st.id, st.completed_modules);
+        if (completed.includes(pendingModuleFilter)) {
+          return false;
+        }
+      }
+
       // Search filter
       if (assignSearch.trim()) {
         const q = assignSearch.toLowerCase();
@@ -72,7 +196,14 @@ export function BatchStudentsModal({
 
       return true;
     });
-  }, [allRegisteredStudents, onlyCourseMatch, assignSearch, batch.course_name]);
+  }, [
+    allRegisteredStudents,
+    onlyCourseMatch,
+    pendingModuleFilter,
+    assignSearch,
+    batch.course_name,
+    localModulesMap,
+  ]);
 
   // Toggle selection
   const handleToggleSelect = (studentId: string) => {
@@ -112,6 +243,7 @@ export function BatchStudentsModal({
           phone: st.phone || "",
           email: st.email || "",
           course_enrolled: Array.isArray(st.course) ? st.course.join(", ") : st.course || batch.course_name,
+          completed_modules: getCompletedModulesForStudent(st.id, st.completed_modules),
         }));
 
       const token = localStorage.getItem("adminAuthToken");
@@ -126,7 +258,7 @@ export function BatchStudentsModal({
 
       const data = await res.json();
       if (res.ok && data.success) {
-        onBatchUpdated(data.data);
+        onBatchUpdated(data.data, true);
         setSuccessMsg(`Successfully added ${selectedStudentIds.size} student(s) to this batch!`);
         setSelectedStudentIds(new Set());
         setTimeout(() => {
@@ -166,7 +298,7 @@ export function BatchStudentsModal({
 
       const data = await res.json();
       if (res.ok && data.success) {
-        onBatchUpdated(data.data);
+        onBatchUpdated(data.data, true);
       } else {
         setError(data.message || "Failed to remove student");
       }
@@ -178,11 +310,70 @@ export function BatchStudentsModal({
     }
   };
 
-  const capacityPercent = Math.min(100, Math.round(((batch.students?.length || 0) / (batch.max_students || 20)) * 100));
+  // Transfer student from current batch -> another Running/Upcoming batch
+  const handleConfirmTransfer = async () => {
+    if (!transferTargetStudent || !selectedTargetBatchId) return;
+
+    setLoading(true);
+    setError("");
+    setSuccessMsg("");
+
+    try {
+      const token = localStorage.getItem("adminAuthToken");
+      const res = await fetch(getApiUrl(`/batches/${batch._id || batch.batch_id}/transfer-student`), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          to_batch_id: selectedTargetBatchId,
+          student: {
+            ...transferTargetStudent,
+            completed_modules: getCompletedModulesForStudent(
+              transferTargetStudent.student_id,
+              transferTargetStudent.completed_modules
+            ),
+          },
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSuccessMsg(data.message || "Student transferred successfully!");
+        setTransferTargetStudent(null);
+        setSelectedTargetBatchId("");
+        onBatchUpdated(data.sourceBatch, true);
+        setTimeout(() => setSuccessMsg(""), 2500);
+      } else {
+        setError(data.message || "Failed to transfer student");
+      }
+    } catch (err) {
+      console.error("Transfer student error:", err);
+      setError("Network error transferring student");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Other Running / Upcoming batches eligible for transfer
+  const transferableBatches = useMemo(() => {
+    return allBatches.filter(
+      (b) =>
+        b._id !== batch._id &&
+        b.batch_id !== batch.batch_id &&
+        (b.status === "Running" || b.status === "Upcoming")
+    );
+  }, [allBatches, batch._id, batch.batch_id]);
+
+  const capacityPercent = Math.min(
+    100,
+    Math.round(((batch.students?.length || 0) / (batch.max_students || 20)) * 100)
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
-      <div className="bg-white rounded-3xl w-full max-w-4xl border border-neutral-100 shadow-2xl overflow-hidden my-6 flex flex-col max-h-[85vh]">
+      <div className="bg-white rounded-3xl w-full max-w-5xl border border-neutral-100 shadow-2xl overflow-hidden my-6 flex flex-col max-h-[88vh]">
         {/* Header */}
         <div className="p-5 sm:p-6 bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 text-white flex items-center justify-between shrink-0">
           <div className="space-y-1">
@@ -325,11 +516,107 @@ export function BatchStudentsModal({
             </div>
           )}
 
+          {/* TRANSFER STUDENT INLINE PANEL */}
+          {transferTargetStudent && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50/60 to-white border border-blue-200 shadow-xs space-y-3 animate-in fade-in duration-200">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h4 className="text-xs sm:text-sm font-black text-neutral-900 flex items-center gap-1.5">
+                    <ArrowRightLeft size={15} className="text-blue-600" />
+                    Transfer {transferTargetStudent.student_name} ({transferTargetStudent.student_id}) to Another Batch
+                  </h4>
+                  <p className="text-[11px] text-neutral-600 mt-0.5">
+                    Student ko is batch se remove karke selected Running / Upcoming batch me move kar diya jayega (module progress safe rahega).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTransferTargetStudent(null);
+                    setSelectedTargetBatchId("");
+                  }}
+                  className="p-1 text-neutral-400 hover:text-neutral-700 rounded-lg cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              {(() => {
+                const doneMods = getCompletedModulesForStudent(
+                  transferTargetStudent.student_id,
+                  transferTargetStudent.completed_modules
+                );
+                const pendingMods = MASTER_COURSE_MODULES.filter((m) => !doneMods.includes(m));
+                return (
+                  <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                    <span className="font-bold text-amber-700">Pending Modules:</span>
+                    {pendingMods.length > 0 ? (
+                      pendingMods.map((pm) => (
+                        <span
+                          key={pm}
+                          className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]"
+                        >
+                          ⏳ {pm}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-emerald-700 font-bold">All 6 modules completed ✓</span>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {transferableBatches.length === 0 ? (
+                <div className="text-xs text-amber-700 font-semibold bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+                  No other Running or Upcoming batches found. Create another batch first to transfer students.
+                </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                  <select
+                    value={selectedTargetBatchId}
+                    onChange={(e) => setSelectedTargetBatchId(e.target.value)}
+                    className="grow px-3 py-2 rounded-xl border border-blue-200 bg-white text-xs font-bold text-neutral-800 focus:border-blue-500 outline-none cursor-pointer"
+                  >
+                    <option value="">-- Select Target Batch (Running / Upcoming) --</option>
+                    {transferableBatches.map((tb) => {
+                      const tbActiveMod =
+                        tb.current_module ||
+                        tb.modules?.find((m) => m.status === "Running")?.module_name ||
+                        tb.modules?.find((m) => m.status === "Upcoming")?.module_name ||
+                        "";
+                      const tbModStatus =
+                        tb.current_module_status ||
+                        tb.modules?.find((m) => m.module_name === tbActiveMod)?.status ||
+                        "";
+                      return (
+                        <option key={tb._id || tb.batch_id} value={tb._id || tb.batch_id}>
+                          {tb.batch_name} ({tb.batch_id}) • {tb.status} • {tb.mode}
+                          {tbActiveMod ? ` • Module: ${tbActiveMod} (${tbModStatus || "Active"})` : ` • ${tb.course_name}`}
+                          {tb.timing ? ` • ${tb.timing}` : ""}
+                        </option>
+                      );
+                    })}
+                  </select>
+
+                  <button
+                    type="button"
+                    disabled={!selectedTargetBatchId || loading}
+                    onClick={handleConfirmTransfer}
+                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 flex items-center justify-center gap-1.5"
+                  >
+                    <ArrowRightLeft size={13} />
+                    <span>Move to Batch</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* TAB 1: BATCH ROSTER */}
           {activeSubTab === "roster" && (
             <div className="space-y-3">
-              {/* Search Inside Roster */}
-              <div className="flex items-center justify-between gap-3">
+              {/* Search & Helper Tip Inside Roster */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative grow max-w-md">
                   <input
                     type="text"
@@ -340,13 +627,18 @@ export function BatchStudentsModal({
                   />
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab("assign")}
-                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#ee591e] to-[#ea580c] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer hover:shadow-md transition-all shrink-0"
-                >
-                  <UserPlus size={14} /> Add Students
-                </button>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-neutral-500 font-medium hidden md:inline">
+                    Click any module badge to mark Completed ✓ / Pending ⏳
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSubTab("assign")}
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#ee591e] to-[#ea580c] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer hover:shadow-md transition-all shrink-0"
+                  >
+                    <UserPlus size={14} /> Add Students
+                  </button>
+                </div>
               </div>
 
               {filteredRoster.length === 0 ? (
@@ -369,67 +661,150 @@ export function BatchStudentsModal({
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="bg-neutral-100/70 border-b border-neutral-200 text-neutral-600 font-bold uppercase tracking-wider text-[10px]">
-                          <th className="py-2.5 px-3">Student Name</th>
-                          <th className="py-2.5 px-3">Student ID</th>
-                          <th className="py-2.5 px-3">Phone / WhatsApp</th>
-                          <th className="py-2.5 px-3">Enrolled Course</th>
+                          <th className="py-2.5 px-3">Student</th>
+                          <th className="py-2.5 px-3">Phone / Course</th>
+                          <th className="py-2.5 px-3">Module Status (Completed ✓ vs Pending ⏳)</th>
                           <th className="py-2.5 px-3 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-100">
-                        {filteredRoster.map((st) => (
-                          <tr key={st.student_id} className="hover:bg-neutral-50 transition-colors">
-                            <td className="py-3 px-3 font-bold text-neutral-900">
-                              <div className="flex items-center gap-2">
-                                <div className="w-7 h-7 rounded-full bg-orange-100 text-[#ee591e] font-black text-xs flex items-center justify-center">
-                                  {st.student_name.charAt(0).toUpperCase()}
+                        {filteredRoster.map((st) => {
+                          const completedMods = getCompletedModulesForStudent(
+                            st.student_id,
+                            st.completed_modules
+                          );
+                          const pendingMods = MASTER_COURSE_MODULES.filter(
+                            (m) => !completedMods.includes(m)
+                          );
+
+                          return (
+                            <tr key={st.student_id} className="hover:bg-neutral-50/70 transition-colors align-top">
+                              <td className="py-3 px-3 font-bold text-neutral-900 whitespace-nowrap">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-7 h-7 rounded-full bg-orange-100 text-[#ee591e] font-black text-xs flex items-center justify-center shrink-0">
+                                    {st.student_name.charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <div>{st.student_name}</div>
+                                    <div className="font-mono text-[10px] font-semibold text-neutral-400">
+                                      {st.student_id}
+                                    </div>
+                                  </div>
                                 </div>
-                                <span>{st.student_name}</span>
-                              </div>
-                            </td>
-                            <td className="py-3 px-3 font-mono font-semibold text-neutral-500">
-                              {st.student_id}
-                            </td>
-                            <td className="py-3 px-3">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-semibold text-neutral-700">{st.phone || "—"}</span>
-                                {st.phone && (
-                                  <>
-                                    <a
-                                      href={`https://wa.me/${st.phone.replace(/\D/g, "")}`}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      title="Chat on WhatsApp"
-                                      className="p-1 text-emerald-600 hover:bg-emerald-50 rounded-md transition-colors"
-                                    >
-                                      <MessageSquare size={13} />
-                                    </a>
-                                    <a
-                                      href={`tel:${st.phone}`}
-                                      title="Call Student"
-                                      className="p-1 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                                    >
-                                      <Phone size={13} />
-                                    </a>
-                                  </>
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3 px-3 text-neutral-600 font-medium">
-                              {st.course_enrolled || batch.course_name}
-                            </td>
-                            <td className="py-3 px-3 text-right">
-                              <button
-                                onClick={() => handleRemoveStudent(st.student_id, st.student_name)}
-                                disabled={loading}
-                                title="Remove from this batch"
-                                className="px-2.5 py-1 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-bold transition-colors cursor-pointer border border-rose-200/60 inline-flex items-center gap-1"
-                              >
-                                <Trash2 size={12} /> Remove
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+
+                              <td className="py-3 px-3">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-semibold text-neutral-700">{st.phone || "—"}</span>
+                                  {st.phone && (
+                                    <>
+                                      <a
+                                        href={`https://wa.me/${st.phone.replace(/\D/g, "")}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        title="Chat on WhatsApp"
+                                        className="p-1 text-emerald-600 hover:bg-emerald-50 rounded-md transition-colors"
+                                      >
+                                        <MessageSquare size={12} />
+                                      </a>
+                                      <a
+                                        href={`tel:${st.phone}`}
+                                        title="Call Student"
+                                        className="p-1 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                                      >
+                                        <Phone size={12} />
+                                      </a>
+                                    </>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-neutral-500 font-medium mt-0.5 max-w-[190px] truncate">
+                                  {st.course_enrolled || batch.course_name}
+                                </div>
+                              </td>
+
+                              {/* Per-Student Completed & Pending Modules Interactive Section */}
+                              <td className="py-3 px-3 min-w-[290px]">
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center gap-2 text-[10px] font-bold">
+                                    <span className="text-emerald-700">
+                                      ✓ Completed: {completedMods.length}/6
+                                    </span>
+                                    <span className="text-neutral-300">•</span>
+                                    <span className="text-amber-700">
+                                      ⏳ Pending: {pendingMods.length}/6
+                                    </span>
+                                    {savingStudentId === st.student_id && (
+                                      <span className="text-[10px] text-orange-600 animate-pulse">
+                                        Saving...
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {MASTER_COURSE_MODULES.map((mod) => {
+                                      const isDone = completedMods.includes(mod);
+                                      return (
+                                        <button
+                                          key={mod}
+                                          type="button"
+                                          onClick={() =>
+                                            handleToggleStudentModule(
+                                              st.student_id,
+                                              mod,
+                                              st.completed_modules
+                                            )
+                                          }
+                                          title={
+                                            isDone
+                                              ? `${mod}: Completed (Click to mark Pending)`
+                                              : `${mod}: Pending (Click to mark Completed)`
+                                          }
+                                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-all cursor-pointer inline-flex items-center gap-1 ${
+                                            isDone
+                                              ? "bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100"
+                                              : "bg-amber-50/70 text-amber-800 border-amber-200 hover:bg-amber-100"
+                                          }`}
+                                        >
+                                          {isDone ? (
+                                            <CheckCircle2 size={10} className="text-emerald-600 shrink-0" />
+                                          ) : (
+                                            <Clock size={10} className="text-amber-600 shrink-0" />
+                                          )}
+                                          <span>{mod}</span>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="py-3 px-3 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setTransferTargetStudent(st);
+                                      setSelectedTargetBatchId("");
+                                    }}
+                                    disabled={loading}
+                                    title="Remove from this batch & move to another Running/Upcoming batch"
+                                    className="px-2.5 py-1 text-blue-700 bg-blue-50/70 hover:bg-blue-100 rounded-lg text-xs font-bold transition-colors cursor-pointer border border-blue-200 inline-flex items-center gap-1"
+                                  >
+                                    <ArrowRightLeft size={12} /> Transfer
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveStudent(st.student_id, st.student_name)}
+                                    disabled={loading}
+                                    title="Remove from this batch"
+                                    className="px-2.5 py-1 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-bold transition-colors cursor-pointer border border-rose-200/60 inline-flex items-center gap-1"
+                                  >
+                                    <Trash2 size={12} /> Remove
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -441,9 +816,9 @@ export function BatchStudentsModal({
           {/* TAB 2: ASSIGN STUDENTS */}
           {activeSubTab === "assign" && (
             <div className="space-y-3">
-              {/* Search & Course Filter Controls */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative grow max-w-md">
+              {/* Search, Pending Module Filter & Course Filter Controls */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                <div className="relative grow max-w-sm">
                   <input
                     type="text"
                     placeholder="Search by student name, ID or phone..."
@@ -455,6 +830,34 @@ export function BatchStudentsModal({
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
+                  {/* Pending Module Filter Dropdown */}
+                  <div className="flex items-center gap-1.5 bg-amber-50/80 border border-amber-200 rounded-xl px-2.5 py-1">
+                    <Layers size={13} className="text-amber-700 shrink-0" />
+                    <span className="text-[11px] font-bold text-amber-800">Pending Module:</span>
+                    <select
+                      value={pendingModuleFilter}
+                      onChange={(e) => setPendingModuleFilter(e.target.value)}
+                      className="bg-transparent text-xs font-black text-neutral-900 outline-none cursor-pointer"
+                    >
+                      <option value="All">All Modules</option>
+                      {MASTER_COURSE_MODULES.map((mod) => (
+                        <option key={mod} value={mod}>
+                          {mod} Pending
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {batch.current_module && pendingModuleFilter !== batch.current_module && (
+                    <button
+                      type="button"
+                      onClick={() => setPendingModuleFilter(batch.current_module || "All")}
+                      className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-orange-50 text-[#c2410c] border border-orange-200 hover:bg-orange-100 transition-colors cursor-pointer"
+                    >
+                      Filter "{batch.current_module}" Pending
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => setOnlyCourseMatch(!onlyCourseMatch)}
@@ -465,7 +868,7 @@ export function BatchStudentsModal({
                     }`}
                   >
                     <BookOpen size={13} />
-                    <span>Match Course Only</span>
+                    <span>Match Course</span>
                   </button>
 
                   <button
@@ -482,17 +885,16 @@ export function BatchStudentsModal({
               <div className="border border-neutral-200 rounded-2xl overflow-hidden shadow-2xs max-h-[45vh] overflow-y-auto">
                 {availableStudents.length === 0 ? (
                   <div className="text-center py-10 text-neutral-400 text-xs">
-                    No registered students found matching search/filter.
+                    No registered students found matching search/module filter.
                   </div>
                 ) : (
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-neutral-100/70 border-b border-neutral-200 text-neutral-600 font-bold uppercase tracking-wider text-[10px] sticky top-0 bg-neutral-100 z-10">
                         <th className="py-2.5 px-3 w-10 text-center">Select</th>
-                        <th className="py-2.5 px-3">Student Name</th>
-                        <th className="py-2.5 px-3">Student ID</th>
-                        <th className="py-2.5 px-3">Enrolled Courses</th>
-                        <th className="py-2.5 px-3">Phone</th>
+                        <th className="py-2.5 px-3">Student</th>
+                        <th className="py-2.5 px-3">Course / Current Batch</th>
+                        <th className="py-2.5 px-3">Completed vs Pending Modules</th>
                         <th className="py-2.5 px-3 text-right">Status</th>
                       </tr>
                     </thead>
@@ -500,12 +902,20 @@ export function BatchStudentsModal({
                       {availableStudents.map((st) => {
                         const isAlreadyIn = enrolledStudentIds.has(st.id);
                         const isSelected = selectedStudentIds.has(st.id);
+                        const completedMods = getCompletedModulesForStudent(
+                          st.id,
+                          st.completed_modules
+                        );
+                        const pendingMods = MASTER_COURSE_MODULES.filter(
+                          (m) => !completedMods.includes(m)
+                        );
+                        const otherBatches = studentOtherBatchesMap[st.id] || [];
 
                         return (
                           <tr
                             key={st.id}
                             onClick={() => !isAlreadyIn && handleToggleSelect(st.id)}
-                            className={`transition-colors cursor-pointer ${
+                            className={`transition-colors cursor-pointer align-top ${
                               isAlreadyIn
                                 ? "bg-neutral-50/70 opacity-60 cursor-not-allowed"
                                 : isSelected
@@ -519,27 +929,81 @@ export function BatchStudentsModal({
                                 disabled={isAlreadyIn}
                                 checked={isSelected || isAlreadyIn}
                                 onChange={() => handleToggleSelect(st.id)}
-                                className="w-4 h-4 rounded text-[#ee591e] focus:ring-[#ee591e] cursor-pointer"
+                                className="w-4 h-4 rounded text-[#ee591e] focus:ring-[#ee591e] cursor-pointer mt-1"
                               />
                             </td>
-                            <td className="py-2.5 px-3 font-bold text-neutral-900">
+                            <td className="py-2.5 px-3 font-bold text-neutral-900 whitespace-nowrap">
                               <div className="flex items-center gap-2">
-                                <div className="w-6 h-6 rounded-full bg-neutral-100 text-neutral-700 text-[10px] font-black flex items-center justify-center">
+                                <div className="w-6 h-6 rounded-full bg-neutral-100 text-neutral-700 text-[10px] font-black flex items-center justify-center shrink-0">
                                   {st.name?.charAt(0).toUpperCase() || "S"}
                                 </div>
-                                <span>{st.name}</span>
+                                <div>
+                                  <div>{st.name}</div>
+                                  <div className="font-mono text-[10px] text-neutral-400">
+                                    {st.id} {st.phone ? `• ${st.phone}` : ""}
+                                  </div>
+                                </div>
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-medium text-neutral-500">
-                              {st.id}
-                            </td>
                             <td className="py-2.5 px-3 text-neutral-600 font-medium">
-                              {Array.isArray(st.course) ? st.course.join(", ") : st.course || "—"}
+                              <div className="max-w-[180px] truncate">
+                                {Array.isArray(st.course) ? st.course.join(", ") : st.course || "—"}
+                              </div>
+                              {otherBatches.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {otherBatches.map((ob) => (
+                                    <span
+                                      key={ob._id || ob.batch_id}
+                                      className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200"
+                                    >
+                                      In: {ob.batch_name} ({ob.batch_id})
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </td>
-                            <td className="py-2.5 px-3 text-neutral-600 font-mono text-[11px]">
-                              {st.phone || "—"}
+                            <td className="py-2.5 px-3 min-w-[250px]" onClick={(e) => e.stopPropagation()}>
+                              <div className="space-y-1">
+                                {completedMods.length > 0 && (
+                                  <div className="flex flex-wrap gap-1">
+                                    {completedMods.map((cm) => (
+                                      <span
+                                        key={cm}
+                                        onClick={() =>
+                                          handleToggleStudentModule(st.id, cm, st.completed_modules)
+                                        }
+                                        title="Click to mark Pending"
+                                        className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-0.5 cursor-pointer"
+                                      >
+                                        ✓ {cm}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                                <div className="flex flex-wrap gap-1">
+                                  {pendingMods.map((pm) => {
+                                    const isBatchCurrentMod = batch.current_module === pm;
+                                    return (
+                                      <span
+                                        key={pm}
+                                        onClick={() =>
+                                          handleToggleStudentModule(st.id, pm, st.completed_modules)
+                                        }
+                                        title="Pending — click to mark Completed"
+                                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded border inline-flex items-center gap-0.5 cursor-pointer ${
+                                          isBatchCurrentMod
+                                            ? "bg-orange-100 text-[#c2410c] border-orange-300 ring-1 ring-orange-300"
+                                            : "bg-amber-50/70 text-amber-800 border-amber-200"
+                                        }`}
+                                      >
+                                        ⏳ {pm}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              </div>
                             </td>
-                            <td className="py-2.5 px-3 text-right">
+                            <td className="py-2.5 px-3 text-right whitespace-nowrap">
                               {isAlreadyIn ? (
                                 <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                                   Already in Batch
