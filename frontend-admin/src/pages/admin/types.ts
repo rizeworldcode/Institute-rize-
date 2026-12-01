@@ -159,6 +159,7 @@ export type BatchStudent = {
   email?: string;
   course_enrolled?: string;
   completed_modules?: string[];
+  joining_date?: string | null;
   enrolled_at?: string;
   status?: "Active" | "Completed" | "Dropped";
 };

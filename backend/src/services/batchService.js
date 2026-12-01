@@ -258,6 +258,7 @@ exports.assignStudents = async (id, newStudents = []) => {
         const syncedModules = Array.isArray(st.completed_modules)
           ? st.completed_modules
           : studentModsMap.get(st.student_id) || [];
+        const joinDate = st.joining_date ? new Date(st.joining_date) : new Date();
         batch.students.push({
           student_id: st.student_id,
           student_name: st.student_name || "Unknown",
@@ -265,6 +266,7 @@ exports.assignStudents = async (id, newStudents = []) => {
           email: st.email || "",
           course_enrolled: st.course_enrolled || batch.course_name,
           completed_modules: syncedModules,
+          joining_date: joinDate,
           enrolled_at: new Date(),
           status: "Active",
         });
@@ -431,6 +433,8 @@ exports.transferStudent = async (fromBatchId, toBatchId, studentData) => {
           ? studentDoc.completed_modules
           : existingStudentEntry?.completed_modules || studentData.completed_modules || [];
 
+      const joinDate = studentData.joining_date ? new Date(studentData.joining_date) : new Date();
+
       targetBatch.students.push({
         student_id: studentData.student_id,
         student_name: existingStudentEntry?.student_name || studentData.student_name || "Unknown",
@@ -441,6 +445,7 @@ exports.transferStudent = async (fromBatchId, toBatchId, studentData) => {
           studentData.course_enrolled ||
           targetBatch.course_name,
         completed_modules: completedMods,
+        joining_date: joinDate,
         enrolled_at: new Date(),
         status: "Active",
       });

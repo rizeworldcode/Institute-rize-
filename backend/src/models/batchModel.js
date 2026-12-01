@@ -31,6 +31,10 @@ const BatchStudentSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    joining_date: {
+      type: Date,
+      default: Date.now,
+    },
     enrolled_at: {
       type: Date,
       default: Date.now,

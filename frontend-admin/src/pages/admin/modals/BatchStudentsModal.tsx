@@ -13,6 +13,7 @@ import {
   ArrowRightLeft,
   Layers,
   Clock,
+  Calendar,
 } from "lucide-react";
 import { Batch, BatchStudent, Student } from "../types";
 import { getApiUrl } from "../../../utils/api";
@@ -54,6 +55,14 @@ export function BatchStudentsModal({
   // Transfer Student modal state
   const [transferTargetStudent, setTransferTargetStudent] = useState<BatchStudent | null>(null);
   const [selectedTargetBatchId, setSelectedTargetBatchId] = useState<string>("");
+  const [transferJoiningDate, setTransferJoiningDate] = useState<string>(
+    () => new Date().toISOString().split("T")[0]
+  );
+
+  // Joining date when assigning students to this batch
+  const [assignJoiningDate, setAssignJoiningDate] = useState<string>(
+    () => new Date().toISOString().split("T")[0]
+  );
 
   useEffect(() => {
     const initialMap: Record<string, string[]> = {};
@@ -72,6 +81,14 @@ export function BatchStudentsModal({
       }
     });
     setLocalModulesMap(initialMap);
+
+    // Default joining date to batch start_date (if future) or today
+    const todayStr = new Date().toISOString().split("T")[0];
+    const batchStartStr = batch.start_date
+      ? new Date(batch.start_date).toISOString().split("T")[0]
+      : "";
+    setAssignJoiningDate(batchStartStr && batchStartStr > todayStr ? batchStartStr : todayStr);
+    setTransferJoiningDate(todayStr);
 
     // If this batch has a current_module, offer convenient default when user enters Assign tab
     setTransferTargetStudent(null);
@@ -230,6 +247,10 @@ export function BatchStudentsModal({
   // Assign selected students API call
   const handleAssignStudents = async () => {
     if (selectedStudentIds.size === 0) return;
+    if (!assignJoiningDate) {
+      setError("Please select the Joining Date (kab se student join hoga / hua tha).");
+      return;
+    }
     setLoading(true);
     setError("");
     setSuccessMsg("");
@@ -244,6 +265,7 @@ export function BatchStudentsModal({
           email: st.email || "",
           course_enrolled: Array.isArray(st.course) ? st.course.join(", ") : st.course || batch.course_name,
           completed_modules: getCompletedModulesForStudent(st.id, st.completed_modules),
+          joining_date: assignJoiningDate,
         }));
 
       const token = localStorage.getItem("adminAuthToken");
@@ -313,6 +335,10 @@ export function BatchStudentsModal({
   // Transfer student from current batch -> another Running/Upcoming batch
   const handleConfirmTransfer = async () => {
     if (!transferTargetStudent || !selectedTargetBatchId) return;
+    if (!transferJoiningDate) {
+      setError("Please select the Joining Date for the new batch.");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -334,6 +360,7 @@ export function BatchStudentsModal({
               transferTargetStudent.student_id,
               transferTargetStudent.completed_modules
             ),
+            joining_date: transferJoiningDate,
           },
         }),
       });
@@ -571,42 +598,85 @@ export function BatchStudentsModal({
                   No other Running or Upcoming batches found. Create another batch first to transfer students.
                 </div>
               ) : (
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-                  <select
-                    value={selectedTargetBatchId}
-                    onChange={(e) => setSelectedTargetBatchId(e.target.value)}
-                    className="grow px-3 py-2 rounded-xl border border-blue-200 bg-white text-xs font-bold text-neutral-800 focus:border-blue-500 outline-none cursor-pointer"
-                  >
-                    <option value="">-- Select Target Batch (Running / Upcoming) --</option>
-                    {transferableBatches.map((tb) => {
-                      const tbActiveMod =
-                        tb.current_module ||
-                        tb.modules?.find((m) => m.status === "Running")?.module_name ||
-                        tb.modules?.find((m) => m.status === "Upcoming")?.module_name ||
-                        "";
-                      const tbModStatus =
-                        tb.current_module_status ||
-                        tb.modules?.find((m) => m.module_name === tbActiveMod)?.status ||
-                        "";
-                      return (
-                        <option key={tb._id || tb.batch_id} value={tb._id || tb.batch_id}>
-                          {tb.batch_name} ({tb.batch_id}) • {tb.status} • {tb.mode}
-                          {tbActiveMod ? ` • Module: ${tbActiveMod} (${tbModStatus || "Active"})` : ` • ${tb.course_name}`}
-                          {tb.timing ? ` • ${tb.timing}` : ""}
-                        </option>
-                      );
-                    })}
-                  </select>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                  <div className="md:col-span-6 space-y-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-blue-800">
+                      1. Select Target Batch *
+                    </label>
+                    <select
+                      value={selectedTargetBatchId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setSelectedTargetBatchId(nextId);
+                        const chosen = transferableBatches.find(
+                          (b) => (b._id || b.batch_id) === nextId
+                        );
+                        if (chosen) {
+                          const todayStr = new Date().toISOString().split("T")[0];
+                          const activeModObj = chosen.modules?.find(
+                            (m) => m.module_name === chosen.current_module
+                          );
+                          const candidateDate = activeModObj?.start_date || chosen.start_date;
+                          if (candidateDate) {
+                            const dStr = new Date(candidateDate).toISOString().split("T")[0];
+                            setTransferJoiningDate(dStr > todayStr ? dStr : todayStr);
+                          }
+                        }
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-blue-200 bg-white text-xs font-bold text-neutral-800 focus:border-blue-500 outline-none cursor-pointer"
+                    >
+                      <option value="">-- Select Target Batch (Running / Upcoming) --</option>
+                      {transferableBatches.map((tb) => {
+                        const tbActiveMod =
+                          tb.current_module ||
+                          tb.modules?.find((m) => m.status === "Running")?.module_name ||
+                          tb.modules?.find((m) => m.status === "Upcoming")?.module_name ||
+                          "";
+                        const tbModStatus =
+                          tb.current_module_status ||
+                          tb.modules?.find((m) => m.module_name === tbActiveMod)?.status ||
+                          "";
+                        return (
+                          <option key={tb._id || tb.batch_id} value={tb._id || tb.batch_id}>
+                            {tb.batch_name} ({tb.batch_id}) • {tb.status} • {tb.mode}
+                            {tbActiveMod ? ` • Module: ${tbActiveMod} (${tbModStatus || "Active"})` : ` • ${tb.course_name}`}
+                            {tb.timing ? ` • ${tb.timing}` : ""}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
 
-                  <button
-                    type="button"
-                    disabled={!selectedTargetBatchId || loading}
-                    onClick={handleConfirmTransfer}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 flex items-center justify-center gap-1.5"
-                  >
-                    <ArrowRightLeft size={13} />
-                    <span>Move to Batch</span>
-                  </button>
+                  <div className="md:col-span-4 space-y-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-blue-800">
+                      2. Joining Date (Kab se join hoga / hua tha) *
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="date"
+                        required
+                        value={transferJoiningDate}
+                        onChange={(e) => setTransferJoiningDate(e.target.value)}
+                        className="w-full pl-8 pr-3 py-2 rounded-xl border border-blue-200 bg-white text-xs font-bold text-neutral-800 focus:border-blue-500 outline-none cursor-pointer"
+                      />
+                      <Calendar
+                        size={13}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-blue-600 pointer-events-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <button
+                      type="button"
+                      disabled={!selectedTargetBatchId || !transferJoiningDate || loading}
+                      onClick={handleConfirmTransfer}
+                      className="w-full px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                    >
+                      <ArrowRightLeft size={13} />
+                      <span>Move</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -689,6 +759,21 @@ export function BatchStudentsModal({
                                     <div className="font-mono text-[10px] font-semibold text-neutral-400">
                                       {st.student_id}
                                     </div>
+                                    {(st.joining_date || st.enrolled_at) && (
+                                      <div className="text-[10px] font-semibold text-blue-700 flex items-center gap-1 mt-0.5">
+                                        <Calendar size={10} className="text-blue-500 shrink-0" />
+                                        <span>
+                                          Joined:{" "}
+                                          {new Date(
+                                            (st.joining_date || st.enrolled_at) as string
+                                          ).toLocaleDateString("en-US", {
+                                            month: "short",
+                                            day: "numeric",
+                                            year: "numeric",
+                                          })}
+                                        </span>
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </td>
@@ -784,6 +869,7 @@ export function BatchStudentsModal({
                                     onClick={() => {
                                       setTransferTargetStudent(st);
                                       setSelectedTargetBatchId("");
+                                      setTransferJoiningDate(new Date().toISOString().split("T")[0]);
                                     }}
                                     disabled={loading}
                                     title="Remove from this batch & move to another Running/Upcoming batch"
@@ -1024,16 +1110,32 @@ export function BatchStudentsModal({
                 )}
               </div>
 
-              {/* Bottom Assign Bar */}
-              <div className="flex items-center justify-between pt-2 border-t border-neutral-100">
-                <div className="text-xs font-semibold text-neutral-600">
-                  Selected: <strong className="text-[#ee591e]">{selectedStudentIds.size}</strong> student(s)
+              {/* Bottom Assign Bar with Joining Date Prompt */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-neutral-200 bg-orange-50/40 p-3 rounded-2xl">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="text-xs font-semibold text-neutral-700">
+                    Selected: <strong className="text-[#ee591e]">{selectedStudentIds.size}</strong> student(s)
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-[11px] font-extrabold text-neutral-700 flex items-center gap-1 whitespace-nowrap">
+                      <Calendar size={13} className="text-[#ee591e]" />
+                      <span>Joining Date (Kab se join hoga / hua tha) *:</span>
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={assignJoiningDate}
+                      onChange={(e) => setAssignJoiningDate(e.target.value)}
+                      className="px-3 py-1.5 rounded-xl border border-orange-300 bg-white text-xs font-bold text-neutral-900 focus:border-[#ee591e] focus:ring-2 focus:ring-[#ee591e]/20 outline-none cursor-pointer"
+                    />
+                  </div>
                 </div>
+
                 <button
                   type="button"
                   onClick={handleAssignStudents}
-                  disabled={selectedStudentIds.size === 0 || loading}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#ee591e] to-[#ea580c] hover:from-[#ea580c] hover:to-[#c2410c] text-white font-bold text-xs shadow-md shadow-[#ee591e]/20 transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={selectedStudentIds.size === 0 || !assignJoiningDate || loading}
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#ee591e] to-[#ea580c] hover:from-[#ea580c] hover:to-[#c2410c] text-white font-bold text-xs shadow-md shadow-[#ee591e]/20 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                 >
                   {loading && <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
                   <span>Assign {selectedStudentIds.size} Selected Students</span>
