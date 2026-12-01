@@ -694,7 +694,7 @@ export function StudentDetailsModal({ student, onClose, onDelete, onModulesUpdat
                                  ))}
                               </div>
                            ) : (
-                              <p className="text-[11px] text-emerald-600 font-bold">All 6 modules completed!</p>
+                              <p className="text-[11px] text-emerald-600 font-bold">All {MASTER_COURSE_MODULES.length} modules completed!</p>
                            )}
                         </div>
                      </div>

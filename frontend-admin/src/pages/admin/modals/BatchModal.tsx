@@ -38,6 +38,7 @@ export const MASTER_COURSE_MODULES = [
   "Video Editing",
   "SEO",
   "SMM",
+  "Performance Marketing",
   "Portfolio & AI Tools",
 ];
 
@@ -477,7 +478,7 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                 </div>
                 <div>
                   <h3 className="text-xs font-black text-neutral-900 uppercase tracking-wider">
-                    Course Modules & Trainer Schedule (6 Modules)
+                    Course Modules & Trainer Schedule ({MASTER_COURSE_MODULES.length} Modules)
                   </h3>
                   <p className="text-[11px] text-neutral-500">
                     Select konsa module abhi chal raha hai / start hone wala hai aur konsa trainer lega
