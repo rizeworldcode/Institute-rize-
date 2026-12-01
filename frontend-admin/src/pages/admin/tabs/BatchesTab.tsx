@@ -13,8 +13,10 @@ import {
   Trash2,
   BookOpen,
   CheckCircle2,
+  ArrowRight,
+  RotateCcw,
 } from "lucide-react";
-import { Batch, BatchStatus, BatchStats, Student } from "../types";
+import { Batch, BatchModuleStatus, BatchStatus, BatchStats, Student } from "../types";
 import { getApiUrl } from "../../../utils/api";
 import { BatchModal } from "../modals/BatchModal";
 import { BatchStudentsModal } from "../modals/BatchStudentsModal";
@@ -44,6 +46,10 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingBatch, setEditingBatch] = useState<Batch | null>(null);
   const [selectedBatchForStudents, setSelectedBatchForStudents] = useState<Batch | null>(null);
+  const [activeModuleEditor, setActiveModuleEditor] = useState<{
+    batchId: string;
+    moduleName: string;
+  } | null>(null);
 
   // Fetch batches from API
   const fetchBatches = async () => {
@@ -168,6 +174,34 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
       }
     } catch (err) {
       console.error("Update status error:", err);
+    }
+  };
+
+  // Manual or Auto (Date-wise) Single Module Status Update directly from Card
+  const handleModuleStatusChange = async (
+    batchId: string,
+    moduleName: string,
+    newStatus: BatchModuleStatus | "auto"
+  ) => {
+    try {
+      const token = localStorage.getItem("adminAuthToken");
+      const res = await fetch(getApiUrl(`/batches/${batchId}/module-status`), {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ module_name: moduleName, status: newStatus }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        handleBatchSaved(data.data);
+        setActiveModuleEditor(null);
+      } else {
+        alert(data.message || "Failed to update module status");
+      }
+    } catch (err) {
+      console.error("Update module status error:", err);
     }
   };
 
@@ -538,16 +572,32 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                         </span>
                       </div>
                     )}
-                    {/* Current / Upcoming Module & Module Trainer + Dates & Countdown */}
+                    {/* Current / Upcoming Module, Next Scheduled Module, Completed & Pending Sections */}
                     {(() => {
+                      const batchKey = batch._id || batch.batch_id;
+                      const byStartDate = (
+                        a: NonNullable<Batch["modules"]>[number],
+                        b: NonNullable<Batch["modules"]>[number]
+                      ) => {
+                        const aTime = a.start_date
+                          ? new Date(a.start_date).getTime()
+                          : Number.MAX_SAFE_INTEGER;
+                        const bTime = b.start_date
+                          ? new Date(b.start_date).getTime()
+                          : Number.MAX_SAFE_INTEGER;
+                        return aTime - bTime;
+                      };
+
                       const activeMod =
-                        batch.modules?.find((m) => m.module_name === batch.current_module) ||
                         batch.modules?.find((m) => m.status === "Running") ||
-                        batch.modules?.find((m) => m.status === "Upcoming");
-                      const modName = batch.current_module || activeMod?.module_name || "";
+                        batch.modules?.find((m) => m.module_name === batch.current_module) ||
+                        batch.modules?.filter((m) => m.status === "Upcoming").sort(byStartDate)[0];
+
+                      const modName = activeMod?.module_name || batch.current_module || "";
                       const modStatus =
-                        batch.current_module_status ||
-                        (activeMod?.status && activeMod.status !== "Pending" ? activeMod.status : "Running");
+                        (activeMod?.status && activeMod.status !== "Pending"
+                          ? activeMod.status
+                          : batch.current_module_status) || "Running";
                       const modTrainer = activeMod?.trainer_name || batch.trainer_name || "";
                       const modStart = activeMod?.start_date ? new Date(activeMod.start_date) : null;
                       const modEnd = activeMod?.end_date ? new Date(activeMod.end_date) : null;
@@ -555,17 +605,44 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                       const hasModulesList = Array.isArray(batch.modules) && batch.modules.length > 0;
                       if (!modName && !hasModulesList) return null;
 
-                      // Compute days left to complete this module (or days until start)
-                      let daysBadge: { label: string; className: string } | null = null;
                       const today = new Date();
                       today.setHours(0, 0, 0, 0);
+                      const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
+                      // Compute days left (or days until start if Upcoming)
+                      let daysBadge: { label: string; className: string } | null = null;
                       if (modName) {
                         if (modStatus === "Completed") {
                           daysBadge = {
                             label: "Completed ✓",
                             className: "bg-emerald-50 text-emerald-700 border-emerald-200",
                           };
+                        } else if (
+                          modStatus === "Upcoming" &&
+                          modStart &&
+                          !isNaN(modStart.getTime())
+                        ) {
+                          const startMidnight = new Date(modStart);
+                          startMidnight.setHours(0, 0, 0, 0);
+                          const diffStart = Math.round(
+                            (startMidnight.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+                          );
+                          if (diffStart > 1) {
+                            daysBadge = {
+                              label: `Starts in ${diffStart}d`,
+                              className: "bg-blue-50 text-blue-700 border-blue-200",
+                            };
+                          } else if (diffStart === 1) {
+                            daysBadge = {
+                              label: "Starts Tomorrow",
+                              className: "bg-blue-50 text-blue-700 border-blue-200",
+                            };
+                          } else if (diffStart === 0) {
+                            daysBadge = {
+                              label: "Starts Today",
+                              className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                            };
+                          }
                         } else if (modEnd && !isNaN(modEnd.getTime())) {
                           const endMidnight = new Date(modEnd);
                           endMidnight.setHours(0, 0, 0, 0);
@@ -599,8 +676,47 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                         }
                       }
 
+                      // Determine NEXT module to start according to dates
+                      const remainingNonDone = (batch.modules || []).filter(
+                        (m) =>
+                          m.module_name !== modName &&
+                          m.status !== "Completed" &&
+                          m.status !== "Running"
+                      );
+                      const datedRemaining = remainingNonDone
+                        .filter((m) => Boolean(m.start_date))
+                        .sort(byStartDate);
+                      const futureDated = datedRemaining.filter((m) => {
+                        const sStr = m.start_date
+                          ? new Date(m.start_date).toISOString().slice(0, 10)
+                          : "";
+                        return sStr >= todayStr;
+                      });
+                      const nextModule =
+                        futureDated[0] ||
+                        datedRemaining[0] ||
+                        remainingNonDone.find((m) => m.status === "Upcoming") ||
+                        null;
+
+                      const nextModStart = nextModule?.start_date
+                        ? new Date(nextModule.start_date)
+                        : null;
+                      const nextModEnd = nextModule?.end_date ? new Date(nextModule.end_date) : null;
+                      let nextStartsLabel = "";
+                      if (nextModStart && !isNaN(nextModStart.getTime())) {
+                        const nsMid = new Date(nextModStart);
+                        nsMid.setHours(0, 0, 0, 0);
+                        const dDiff = Math.round(
+                          (nsMid.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+                        );
+                        if (dDiff > 1) nextStartsLabel = `in ${dDiff} days`;
+                        else if (dDiff === 1) nextStartsLabel = "Tomorrow";
+                        else if (dDiff === 0) nextStartsLabel = "Today";
+                        else nextStartsLabel = `${Math.abs(dDiff)}d ago`;
+                      }
+
                       return (
-                        <div className="mt-1 pt-2 border-t border-neutral-200/70 space-y-1.5">
+                        <div className="mt-1 pt-2 border-t border-neutral-200/70 space-y-2">
                           {modName && (
                             <>
                               <div className="flex items-center justify-between gap-1.5 flex-wrap">
@@ -618,46 +734,93 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                       {daysBadge.label}
                                     </span>
                                   )}
-                                  <span
-                                    className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
-                                      modStatus === "Running"
-                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  {/* Interactive Status Selector (Manual + Auto by Date) */}
+                                  {activeMod ? (
+                                    <select
+                                      value={modStatus}
+                                      onChange={(e) =>
+                                        handleModuleStatusChange(
+                                          batchKey,
+                                          modName,
+                                          e.target.value as BatchModuleStatus | "auto"
+                                        )
+                                      }
+                                      title={
+                                        activeMod.manual_status_override
+                                          ? "Manual status (select Auto to follow dates)"
+                                          : "Auto-updated by dates (change anytime manually)"
+                                      }
+                                      className={`text-[10px] font-black px-2 py-0.5 rounded-full border cursor-pointer outline-none ${
+                                        modStatus === "Running"
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                          : modStatus === "Upcoming"
+                                          ? "bg-blue-50 text-blue-700 border-blue-200"
+                                          : "bg-neutral-100 text-neutral-600 border-neutral-200"
+                                      }`}
+                                    >
+                                      <option value="Running">🟢 Running</option>
+                                      <option value="Upcoming">🔵 Starting Soon</option>
+                                      <option value="Completed">✓ Completed</option>
+                                      <option value="Pending">⏳ Pending</option>
+                                      {(activeMod.start_date || activeMod.end_date) && (
+                                        <option value="auto">↺ Auto (by Date)</option>
+                                      )}
+                                    </select>
+                                  ) : (
+                                    <span
+                                      className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                                        modStatus === "Running"
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                          : modStatus === "Upcoming"
+                                          ? "bg-blue-50 text-blue-700 border-blue-200"
+                                          : "bg-neutral-100 text-neutral-600 border-neutral-200"
+                                      }`}
+                                    >
+                                      {modStatus === "Running"
+                                        ? "🟢 Running"
                                         : modStatus === "Upcoming"
-                                        ? "bg-blue-50 text-blue-700 border-blue-200"
-                                        : "bg-neutral-100 text-neutral-600 border-neutral-200"
-                                    }`}
-                                  >
-                                    {modStatus === "Running"
-                                      ? "🟢 Running"
-                                      : modStatus === "Upcoming"
-                                      ? "🔵 Starting Soon"
-                                      : "✓ Completed"}
-                                  </span>
+                                        ? "🔵 Starting Soon"
+                                        : "✓ Completed"}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
 
                               {(modStart || modEnd) && (
-                                <div className="text-[11px] text-neutral-600 flex items-center gap-1.5 flex-wrap">
-                                  <Calendar size={12} className="text-neutral-400 shrink-0" />
-                                  <span>
-                                    {modStart && !isNaN(modStart.getTime())
-                                      ? modStart.toLocaleDateString("en-US", {
-                                          month: "short",
-                                          day: "numeric",
-                                          year: "numeric",
-                                        })
-                                      : "Start TBA"}{" "}
-                                    →{" "}
-                                    <strong className="text-neutral-800">
-                                      {modEnd && !isNaN(modEnd.getTime())
-                                        ? modEnd.toLocaleDateString("en-US", {
+                                <div className="text-[11px] text-neutral-600 flex items-center justify-between gap-1.5 flex-wrap">
+                                  <span className="flex items-center gap-1.5">
+                                    <Calendar size={12} className="text-neutral-400 shrink-0" />
+                                    <span>
+                                      {modStart && !isNaN(modStart.getTime())
+                                        ? modStart.toLocaleDateString("en-US", {
                                             month: "short",
                                             day: "numeric",
                                             year: "numeric",
                                           })
-                                        : "End TBA"}
-                                    </strong>
+                                        : "Start TBA"}{" "}
+                                      →{" "}
+                                      <strong className="text-neutral-800">
+                                        {modEnd && !isNaN(modEnd.getTime())
+                                          ? modEnd.toLocaleDateString("en-US", {
+                                              month: "short",
+                                              day: "numeric",
+                                              year: "numeric",
+                                            })
+                                          : "End TBA"}
+                                      </strong>
+                                    </span>
                                   </span>
+                                  {activeMod && (activeMod.start_date || activeMod.end_date) && (
+                                    <span
+                                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+                                        activeMod.manual_status_override
+                                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                                          : "bg-emerald-50/70 text-emerald-700 border-emerald-200"
+                                      }`}
+                                    >
+                                      {activeMod.manual_status_override ? "Manual" : "Auto (Date)"}
+                                    </span>
+                                  )}
                                 </div>
                               )}
 
@@ -671,14 +834,85 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                               )}
                             </>
                           )}
+
+                          {/* Next Module Starting According to Dates */}
+                          {nextModule && (
+                            <div className="rounded-xl bg-blue-50/70 border border-blue-200/80 px-2.5 py-2 space-y-1">
+                              <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                                <span className="text-[11px] font-bold text-blue-900 flex items-center gap-1">
+                                  <ArrowRight size={12} className="text-blue-600 shrink-0" />
+                                  <span>
+                                    Next Module: <strong>{nextModule.module_name}</strong>
+                                  </span>
+                                </span>
+                                <div className="flex items-center gap-1">
+                                  {nextStartsLabel && (
+                                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-white text-blue-700 border border-blue-200">
+                                      Starts {nextStartsLabel}
+                                    </span>
+                                  )}
+                                  <select
+                                    value={nextModule.status}
+                                    onChange={(e) =>
+                                      handleModuleStatusChange(
+                                        batchKey,
+                                        nextModule.module_name,
+                                        e.target.value as BatchModuleStatus | "auto"
+                                      )
+                                    }
+                                    title="Change Next Module status manually or use Auto (Date)"
+                                    className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100/80 text-blue-800 border border-blue-200 cursor-pointer outline-none"
+                                  >
+                                    <option value="Upcoming">🔵 Starting Soon</option>
+                                    <option value="Running">🟢 Start Now</option>
+                                    <option value="Pending">⏳ Pending</option>
+                                    <option value="Completed">✓ Completed</option>
+                                    {(nextModule.start_date || nextModule.end_date) && (
+                                      <option value="auto">↺ Auto (Date)</option>
+                                    )}
+                                  </select>
+                                </div>
+                              </div>
+                              {(nextModStart || nextModEnd || nextModule.trainer_name) && (
+                                <div className="flex items-center gap-2 flex-wrap text-[10px] text-blue-800/90 pl-4">
+                                  {(nextModStart || nextModEnd) && (
+                                    <span>
+                                      {nextModStart && !isNaN(nextModStart.getTime())
+                                        ? nextModStart.toLocaleDateString("en-US", {
+                                            month: "short",
+                                            day: "numeric",
+                                            year: "numeric",
+                                          })
+                                        : "TBA"}
+                                      {nextModEnd && !isNaN(nextModEnd.getTime())
+                                        ? ` → ${nextModEnd.toLocaleDateString("en-US", {
+                                            month: "short",
+                                            day: "numeric",
+                                            year: "numeric",
+                                          })}`
+                                        : ""}
+                                    </span>
+                                  )}
+                                  {nextModule.trainer_name && (
+                                    <span>
+                                      • Trainer: <strong>{nextModule.trainer_name}</strong>
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
                           {Array.isArray(batch.modules) && batch.modules.length > 0 && (() => {
                             const completedMods = batch.modules.filter((m) => m.status === "Completed");
-                            const pendingMods = batch.modules.filter(
-                              (m) =>
-                                m.status !== "Completed" &&
-                                m.module_name !== modName &&
-                                m.status !== "Running"
-                            );
+                            const pendingMods = batch.modules
+                              .filter(
+                                (m) =>
+                                  m.status !== "Completed" &&
+                                  m.module_name !== modName &&
+                                  m.status !== "Running"
+                              )
+                              .sort(byStartDate);
 
                             const renderTooltip = (m: (typeof batch.modules)[number]) => {
                               const mStart = m.start_date
@@ -688,8 +922,14 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                 ? new Date(m.end_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
                                 : "";
                               const dateRange = mStart || mEnd ? ` [${mStart || "?"} - ${mEnd || "?"}]` : "";
-                              return `${m.module_name} — ${m.status}${m.trainer_name ? ` (${m.trainer_name})` : ""}${dateRange}`;
+                              const modeTag = m.manual_status_override ? " [Manual]" : mStart || mEnd ? " [Auto]" : "";
+                              return `${m.module_name} — ${m.status}${m.trainer_name ? ` (${m.trainer_name})` : ""}${dateRange}${modeTag} • Click to change status`;
                             };
+
+                            const isEditorInThisBatch = activeModuleEditor?.batchId === batchKey;
+                            const editingTargetMod = isEditorInThisBatch
+                              ? batch.modules.find((m) => m.module_name === activeModuleEditor.moduleName)
+                              : null;
 
                             return (
                               <div className="pt-2 mt-1 border-t border-neutral-200/60 space-y-2">
@@ -700,18 +940,33 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                       <CheckCircle2 size={11} className="text-emerald-600 shrink-0" />
                                       Completed Modules ({completedMods.length})
                                     </span>
+                                    <span className="text-[9px] text-neutral-400">Click module to change status</span>
                                   </div>
                                   {completedMods.length > 0 ? (
                                     <div className="flex flex-wrap gap-1">
                                       {completedMods.map((m) => (
-                                        <span
+                                        <button
                                           key={m.module_name}
+                                          type="button"
+                                          onClick={() =>
+                                            setActiveModuleEditor(
+                                              isEditorInThisBatch &&
+                                                activeModuleEditor?.moduleName === m.module_name
+                                                ? null
+                                                : { batchId: batchKey, moduleName: m.module_name }
+                                            )
+                                          }
                                           title={renderTooltip(m)}
-                                          className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1"
+                                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border inline-flex items-center gap-1 cursor-pointer transition-all hover:bg-emerald-100 ${
+                                            isEditorInThisBatch &&
+                                            activeModuleEditor?.moduleName === m.module_name
+                                              ? "border-emerald-500 ring-1 ring-emerald-400"
+                                              : "border-emerald-200"
+                                          }`}
                                         >
                                           <CheckCircle2 size={10} className="text-emerald-600 shrink-0" />
                                           {m.module_name}
-                                        </span>
+                                        </button>
                                       ))}
                                     </div>
                                   ) : (
@@ -729,25 +984,120 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                   </div>
                                   {pendingMods.length > 0 ? (
                                     <div className="flex flex-wrap gap-1">
-                                      {pendingMods.map((m) => (
-                                        <span
-                                          key={m.module_name}
-                                          title={renderTooltip(m)}
-                                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                                            m.status === "Upcoming"
-                                              ? "bg-blue-50 text-blue-700 border-blue-200"
-                                              : "bg-white text-neutral-600 border-neutral-200"
-                                          }`}
-                                        >
-                                          {m.status === "Upcoming" ? "🔵 " : ""}
-                                          {m.module_name}
-                                        </span>
-                                      ))}
+                                      {pendingMods.map((m) => {
+                                        const mStartLabel = m.start_date
+                                          ? new Date(m.start_date).toLocaleDateString("en-US", {
+                                              month: "short",
+                                              day: "numeric",
+                                            })
+                                          : "";
+                                        const isNext = nextModule?.module_name === m.module_name;
+                                        return (
+                                          <button
+                                            key={m.module_name}
+                                            type="button"
+                                            onClick={() =>
+                                              setActiveModuleEditor(
+                                                isEditorInThisBatch &&
+                                                  activeModuleEditor?.moduleName === m.module_name
+                                                  ? null
+                                                  : { batchId: batchKey, moduleName: m.module_name }
+                                              )
+                                            }
+                                            title={renderTooltip(m)}
+                                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border cursor-pointer transition-all inline-flex items-center gap-1 ${
+                                              isEditorInThisBatch &&
+                                              activeModuleEditor?.moduleName === m.module_name
+                                                ? "border-orange-500 ring-1 ring-orange-400 bg-orange-50 text-[#c2410c]"
+                                                : isNext || m.status === "Upcoming"
+                                                ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                                                : "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300"
+                                            }`}
+                                          >
+                                            <span>{m.status === "Upcoming" || isNext ? "🔵" : ""}</span>
+                                            <span>{m.module_name}</span>
+                                            {mStartLabel && (
+                                              <span className="text-[9px] opacity-75 font-semibold">
+                                                • {mStartLabel}
+                                              </span>
+                                            )}
+                                          </button>
+                                        );
+                                      })}
                                     </div>
                                   ) : (
                                     <p className="text-[10px] text-emerald-600 font-semibold">All remaining modules covered!</p>
                                   )}
                                 </div>
+
+                                {/* Inline Quick Module Status Editor (Auto / Manual) */}
+                                {editingTargetMod && (
+                                  <div className="p-2.5 rounded-xl bg-neutral-900 text-white space-y-2 animate-in fade-in duration-150">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-[11px] font-bold truncate">
+                                        {editingTargetMod.module_name}{" "}
+                                        <span className="text-neutral-400 font-normal">
+                                          ({editingTargetMod.manual_status_override ? "Manual" : "Auto"})
+                                        </span>
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveModuleEditor(null)}
+                                        className="text-[10px] text-neutral-400 hover:text-white cursor-pointer"
+                                      >
+                                        Close
+                                      </button>
+                                    </div>
+                                    <div className="flex flex-wrap gap-1">
+                                      {(
+                                        [
+                                          { val: "Pending", label: "Pending" },
+                                          { val: "Upcoming", label: "Starting Soon" },
+                                          { val: "Running", label: "Running" },
+                                          { val: "Completed", label: "Completed" },
+                                        ] as const
+                                      ).map((opt) => (
+                                        <button
+                                          key={opt.val}
+                                          type="button"
+                                          onClick={() =>
+                                            handleModuleStatusChange(
+                                              batchKey,
+                                              editingTargetMod.module_name,
+                                              opt.val
+                                            )
+                                          }
+                                          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                                            editingTargetMod.status === opt.val
+                                              ? "bg-[#ee591e] text-white"
+                                              : "bg-white/10 text-neutral-200 hover:bg-white/20"
+                                          }`}
+                                        >
+                                          {opt.label}
+                                        </button>
+                                      ))}
+                                      {(editingTargetMod.start_date || editingTargetMod.end_date) && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleModuleStatusChange(
+                                              batchKey,
+                                              editingTargetMod.module_name,
+                                              "auto"
+                                            )
+                                          }
+                                          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                                            !editingTargetMod.manual_status_override
+                                              ? "bg-emerald-600 text-white"
+                                              : "bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
+                                          }`}
+                                        >
+                                          <RotateCcw size={10} /> Auto (Date)
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             );
                           })()}

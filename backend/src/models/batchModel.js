@@ -73,6 +73,10 @@ const BatchModuleSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    manual_status_override: {
+      type: Boolean,
+      default: false,
+    },
   },
   { _id: true }
 );

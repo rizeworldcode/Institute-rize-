@@ -3,6 +3,98 @@ const Student = require("../models/studentModel");
 const memoryCache = require("../utils/cache");
 
 /**
+ * Current calendar date in IST (Asia/Kolkata) formatted as YYYY-MM-DD.
+ */
+function getTodayISTDateStr() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+function toDateStr(d) {
+  if (!d) return "";
+  const parsed = new Date(d);
+  if (isNaN(parsed.getTime())) return "";
+  return parsed.toISOString().slice(0, 10);
+}
+
+/**
+ * Compute automatic module status based on start_date / end_date vs today.
+ * Returns null if no dates are configured on the module.
+ */
+function computeAutoModuleStatus(mod, todayStr = getTodayISTDateStr()) {
+  const startStr = toDateStr(mod.start_date);
+  const endStr = toDateStr(mod.end_date);
+  if (!startStr && !endStr) return null;
+
+  if (endStr && todayStr > endStr) return "Completed";
+  if (startStr && todayStr >= startStr) return "Running";
+  if (startStr && todayStr < startStr) return "Upcoming";
+  if (endStr && todayStr <= endStr) return "Running";
+  return null;
+}
+
+/**
+ * Sync module statuses date-wise (skipping modules with manual_status_override: true)
+ * and align batch.current_module / current_module_status automatically when modules advance.
+ * Returns true if any field on the batch changed.
+ */
+function syncBatchModulesByDate(batch) {
+  if (!batch || !Array.isArray(batch.modules) || batch.modules.length === 0) {
+    return false;
+  }
+
+  const todayStr = getTodayISTDateStr();
+  let changed = false;
+
+  batch.modules.forEach((mod) => {
+    if (!mod.manual_status_override) {
+      const autoStatus = computeAutoModuleStatus(mod, todayStr);
+      if (autoStatus && mod.status !== autoStatus) {
+        mod.status = autoStatus;
+        changed = true;
+      }
+    }
+  });
+
+  // Sort helper by start_date ascending
+  const byStartDate = (a, b) => {
+    const aTime = a.start_date ? new Date(a.start_date).getTime() : Number.MAX_SAFE_INTEGER;
+    const bTime = b.start_date ? new Date(b.start_date).getTime() : Number.MAX_SAFE_INTEGER;
+    return aTime - bTime;
+  };
+
+  const runningMods = batch.modules.filter((m) => m.status === "Running").sort(byStartDate);
+  const upcomingMods = batch.modules.filter((m) => m.status === "Upcoming").sort(byStartDate);
+
+  if (runningMods.length > 0) {
+    const chosen =
+      runningMods.find((m) => m.module_name === batch.current_module) || runningMods[0];
+    if (batch.current_module !== chosen.module_name || batch.current_module_status !== "Running") {
+      batch.current_module = chosen.module_name;
+      batch.current_module_status = "Running";
+      changed = true;
+    }
+  } else if (upcomingMods.length > 0) {
+    const chosen =
+      upcomingMods.find((m) => m.module_name === batch.current_module) || upcomingMods[0];
+    if (batch.current_module !== chosen.module_name || batch.current_module_status !== "Upcoming") {
+      batch.current_module = chosen.module_name;
+      batch.current_module_status = "Upcoming";
+      changed = true;
+    }
+  } else if (batch.current_module) {
+    const currentModObj = batch.modules.find((m) => m.module_name === batch.current_module);
+    if (currentModObj && ["Running", "Upcoming", "Completed"].includes(currentModObj.status)) {
+      if (batch.current_module_status !== currentModObj.status) {
+        batch.current_module_status = currentModObj.status;
+        changed = true;
+      }
+    }
+  }
+
+  return changed;
+}
+
+/**
  * Generate unique Batch ID like BAT-101, BAT-102, etc.
  */
 async function generateNextBatchId() {
@@ -56,6 +148,7 @@ exports.createBatch = async (data) => {
             trainer_name: m.trainer_name || "",
             start_date: m.start_date ? new Date(m.start_date) : null,
             end_date: m.end_date ? new Date(m.end_date) : null,
+            manual_status_override: Boolean(m.manual_status_override),
           }))
         : [],
       location_or_link: data.location_or_link || "",
@@ -64,6 +157,7 @@ exports.createBatch = async (data) => {
       description: data.description || "",
     });
 
+    syncBatchModulesByDate(batch);
     const savedBatch = await batch.save();
     return {
       success: true,
@@ -78,6 +172,30 @@ exports.createBatch = async (data) => {
 
 exports.getAllBatches = async (query = {}) => {
   try {
+    // First sync date-wise module statuses across all batches so updates persist before filtering
+    const allBatches = await Batch.find({}).sort({ created_at: -1 }).lean();
+    const syncPromises = [];
+    allBatches.forEach((b) => {
+      if (syncBatchModulesByDate(b)) {
+        syncPromises.push(
+          Batch.updateOne(
+            { _id: b._id },
+            {
+              $set: {
+                modules: b.modules,
+                current_module: b.current_module,
+                current_module_status: b.current_module_status,
+                updated_at: new Date(),
+              },
+            }
+          )
+        );
+      }
+    });
+    if (syncPromises.length > 0) {
+      await Promise.all(syncPromises);
+    }
+
     const filter = {};
 
     if (query.status && query.status !== "All") {
@@ -99,10 +217,12 @@ exports.getAllBatches = async (query = {}) => {
       ];
     }
 
-    const batches = await Batch.find(filter).sort({ created_at: -1 }).lean();
+    const batches =
+      Object.keys(filter).length === 0
+        ? allBatches
+        : await Batch.find(filter).sort({ created_at: -1 }).lean();
 
     // Compute stats across all batches
-    const allBatches = await Batch.find({}).lean();
     let runningBatches = 0;
     let upcomingBatches = 0;
     let completedBatches = 0;
@@ -152,6 +272,20 @@ exports.getBatchById = async (id) => {
       return { success: false, message: "Batch not found" };
     }
 
+    if (syncBatchModulesByDate(batch)) {
+      await Batch.updateOne(
+        { _id: batch._id },
+        {
+          $set: {
+            modules: batch.modules,
+            current_module: batch.current_module,
+            current_module_status: batch.current_module_status,
+            updated_at: new Date(),
+          },
+        }
+      );
+    }
+
     return { success: true, data: batch };
   } catch (error) {
     console.error("Batch Service Get By Id Error:", error);
@@ -179,9 +313,25 @@ exports.updateBatch = async (id, data) => {
         trainer_name: m.trainer_name || "",
         start_date: m.start_date ? new Date(m.start_date) : null,
         end_date: m.end_date ? new Date(m.end_date) : null,
+        manual_status_override: Boolean(m.manual_status_override),
       }));
     }
     if (data.max_students) updatePayload.max_students = Number(data.max_students);
+
+    // Pre-sync date-wise statuses for non-manually-overridden modules
+    if (Array.isArray(updatePayload.modules)) {
+      const dummy = {
+        modules: updatePayload.modules,
+        current_module: updatePayload.current_module,
+        current_module_status: updatePayload.current_module_status,
+      };
+      syncBatchModulesByDate(dummy);
+      updatePayload.modules = dummy.modules;
+      if (dummy.current_module) {
+        updatePayload.current_module = dummy.current_module;
+        updatePayload.current_module_status = dummy.current_module_status;
+      }
+    }
 
     const batch = await Batch.findOneAndUpdate(
       {
@@ -342,6 +492,84 @@ exports.updateBatchStatus = async (id, status) => {
   } catch (error) {
     console.error("Batch Service Update Status Error:", error);
     return { success: false, message: error.message || "Failed to update status" };
+  }
+};
+
+/**
+ * Manually update a single module's status or switch it back to date-wise Auto mode.
+ * @param {string} id - Batch _id or batch_id
+ * @param {string} moduleName - Name of the module inside batch.modules
+ * @param {string} status - "Pending" | "Upcoming" | "Running" | "Completed" | "auto"
+ */
+exports.updateSingleModuleStatus = async (id, moduleName, status) => {
+  try {
+    if (!moduleName || !status) {
+      return { success: false, message: "Module name and status are required" };
+    }
+
+    const batch = await Batch.findOne({
+      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { batch_id: id }],
+    });
+
+    if (!batch) {
+      return { success: false, message: "Batch not found" };
+    }
+
+    const targetMod = batch.modules.find(
+      (m) => m.module_name.toLowerCase() === moduleName.trim().toLowerCase()
+    );
+
+    if (!targetMod) {
+      return { success: false, message: `Module "${moduleName}" not found in batch` };
+    }
+
+    if (status === "auto") {
+      targetMod.manual_status_override = false;
+      const autoStatus = computeAutoModuleStatus(targetMod);
+      if (autoStatus) {
+        targetMod.status = autoStatus;
+      } else {
+        targetMod.status = "Pending";
+      }
+      syncBatchModulesByDate(batch);
+    } else {
+      if (!["Pending", "Upcoming", "Running", "Completed"].includes(status)) {
+        return { success: false, message: "Invalid module status" };
+      }
+      targetMod.status = status;
+      targetMod.manual_status_override = true;
+
+      if (status === "Running") {
+        batch.current_module = targetMod.module_name;
+        batch.current_module_status = "Running";
+      } else if (batch.current_module === targetMod.module_name) {
+        if (status === "Upcoming" || status === "Completed") {
+          batch.current_module_status = status;
+        } else {
+          // If current module was moved back to Pending, try finding another Running/Upcoming module
+          syncBatchModulesByDate(batch);
+          if (batch.current_module === targetMod.module_name && targetMod.status === "Pending") {
+            batch.current_module = "";
+            batch.current_module_status = "";
+          }
+        }
+      }
+    }
+
+    batch.updated_at = new Date();
+    await batch.save();
+
+    return {
+      success: true,
+      message:
+        status === "auto"
+          ? `${targetMod.module_name} switched to Auto (date-wise)`
+          : `${targetMod.module_name} marked ${status}`,
+      data: batch,
+    };
+  } catch (error) {
+    console.error("Update Single Module Status Error:", error);
+    return { success: false, message: error.message || "Failed to update module status" };
   }
 };
 

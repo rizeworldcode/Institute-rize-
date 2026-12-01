@@ -10,6 +10,7 @@ const {
   assignStudents,
   removeStudent,
   updateBatchStatus,
+  updateSingleModuleStatus,
   updateStudentModules,
   transferStudent,
 } = require("../controllers/batchController");
@@ -41,5 +42,7 @@ router.post("/student-modules/:student_id", user_auth, updateStudentModules);
 // Fast Status Update
 router.put("/batches/:id/status", user_auth, updateBatchStatus);
 router.post("/update-batch-status/:id", user_auth, updateBatchStatus);
+router.put("/batches/:id/module-status", user_auth, updateSingleModuleStatus);
+router.post("/update-batch-module-status/:id", user_auth, updateSingleModuleStatus);
 
 module.exports = router;

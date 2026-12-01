@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Sparkles,
   UserCheck,
+  RotateCcw,
 } from "lucide-react";
 import { Batch, BatchMode, BatchModule, BatchModuleStatus, BatchStatus } from "../types";
 import { getApiUrl } from "../../../utils/api";
@@ -47,6 +48,7 @@ const createDefaultModules = (): BatchModule[] =>
     trainer_name: "",
     start_date: "",
     end_date: "",
+    manual_status_override: false,
   }));
 
 const toInputDate = (d?: string | null) => {
@@ -55,6 +57,22 @@ const toInputDate = (d?: string | null) => {
   if (isNaN(parsed.getTime())) return "";
   return parsed.toISOString().split("T")[0];
 };
+
+export function computeDateWiseStatus(
+  startDate?: string | null,
+  endDate?: string | null
+): BatchModuleStatus | null {
+  const startStr = toInputDate(startDate);
+  const endStr = toInputDate(endDate);
+  if (!startStr && !endStr) return null;
+
+  const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  if (endStr && todayStr > endStr) return "Completed";
+  if (startStr && todayStr >= startStr) return "Running";
+  if (startStr && todayStr < startStr) return "Upcoming";
+  if (endStr && todayStr <= endStr) return "Running";
+  return null;
+}
 
 export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModalProps) {
   const [batchName, setBatchName] = useState("");
@@ -101,6 +119,7 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                   module_name: modName,
                   start_date: toInputDate(found.start_date),
                   end_date: toInputDate(found.end_date),
+                  manual_status_override: Boolean(found.manual_status_override),
                 }
               : {
                   module_name: modName,
@@ -108,6 +127,7 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                   trainer_name: "",
                   start_date: "",
                   end_date: "",
+                  manual_status_override: false,
                 };
           })
         : createDefaultModules();
@@ -158,31 +178,77 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
     }
   };
 
-  // Update individual module row and keep active/upcoming module synced
+  // Update individual module row and support both date-wise Auto status & Manual override
   const handleModuleChange = (
     index: number,
-    field: "status" | "trainer_name" | "start_date" | "end_date",
+    field: "status" | "trainer_name" | "start_date" | "end_date" | "reset_auto",
     value: string
   ) => {
     setModules((prev) => {
       const updated = [...prev];
-      updated[index] = {
-        ...updated[index],
-        [field]: value,
-      };
+      const current = updated[index];
 
-      // If user marks a module as Running or Upcoming, sync currentModule & trainer if helpful
-      if (field === "status" && (value === "Running" || value === "Upcoming")) {
-        setCurrentModule(updated[index].module_name);
-        setCurrentModuleStatus(value);
-        if (updated[index].trainer_name.trim()) {
-          setTrainerName(updated[index].trainer_name.trim());
+      if (field === "status") {
+        updated[index] = {
+          ...current,
+          status: value as BatchModuleStatus,
+          manual_status_override: true,
+        };
+      } else if (field === "reset_auto") {
+        const autoStatus = computeDateWiseStatus(current.start_date, current.end_date);
+        updated[index] = {
+          ...current,
+          status: autoStatus || "Pending",
+          manual_status_override: false,
+        };
+      } else if (field === "start_date" || field === "end_date") {
+        const nextMod: BatchModule = {
+          ...current,
+          [field]: value,
+        };
+        if (!nextMod.manual_status_override) {
+          const autoStatus = computeDateWiseStatus(nextMod.start_date, nextMod.end_date);
+          if (autoStatus) {
+            nextMod.status = autoStatus;
+          }
+        }
+        updated[index] = nextMod;
+      } else {
+        updated[index] = {
+          ...current,
+          [field]: value,
+        };
+      }
+
+      const targetMod = updated[index];
+
+      // Sync active/current module if user sets Running/Upcoming or auto-date detects Running
+      if (targetMod.status === "Running" || (field === "status" && targetMod.status === "Upcoming")) {
+        setCurrentModule(targetMod.module_name);
+        setCurrentModuleStatus(targetMod.status);
+        if (targetMod.trainer_name.trim()) {
+          setTrainerName(targetMod.trainer_name.trim());
+        }
+      } else if (field === "status" || field === "start_date" || field === "end_date" || field === "reset_auto") {
+        const byStart = (a: BatchModule, b: BatchModule) => {
+          const aTime = a.start_date ? new Date(a.start_date).getTime() : Number.MAX_SAFE_INTEGER;
+          const bTime = b.start_date ? new Date(b.start_date).getTime() : Number.MAX_SAFE_INTEGER;
+          return aTime - bTime;
+        };
+        const runningMod = updated.filter((m) => m.status === "Running").sort(byStart)[0];
+        const upcomingMod = updated.filter((m) => m.status === "Upcoming").sort(byStart)[0];
+        if (runningMod) {
+          setCurrentModule(runningMod.module_name);
+          setCurrentModuleStatus("Running");
+        } else if (upcomingMod) {
+          setCurrentModule(upcomingMod.module_name);
+          setCurrentModuleStatus("Upcoming");
         }
       }
 
       if (
         field === "trainer_name" &&
-        currentModule === updated[index].module_name &&
+        currentModule === targetMod.module_name &&
         value.trim()
       ) {
         setTrainerName(value.trim());
@@ -211,6 +277,7 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
           return {
             ...m,
             status: (activeStatus as BatchModuleStatus) || "Running",
+            manual_status_override: true,
             trainer_name: m.trainer_name || trainerName,
           };
         }
@@ -235,20 +302,31 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
     setLoading(true);
     setError("");
 
-    // Keep current module trainer synced inside modules list if selected
+    // Re-evaluate auto date-wise modules right before submit and keep current module trainer synced
     const finalModules = showModulesSection
-      ? modules.map((m) =>
-          m.module_name === currentModule
-            ? {
-                ...m,
-                status: (currentModuleStatus || m.status || "Running") as BatchModuleStatus,
-                trainer_name: m.trainer_name.trim() || trainerName.trim(),
-              }
-            : m
-        )
+      ? modules.map((m) => {
+          const computedStatus = !m.manual_status_override
+            ? computeDateWiseStatus(m.start_date, m.end_date) || m.status
+            : m.status;
+          const resolvedStatus =
+            m.module_name === currentModule && m.manual_status_override
+              ? ((currentModuleStatus || computedStatus || "Running") as BatchModuleStatus)
+              : computedStatus;
+          return {
+            ...m,
+            status: resolvedStatus,
+            trainer_name:
+              m.module_name === currentModule
+                ? m.trainer_name.trim() || trainerName.trim()
+                : m.trainer_name.trim(),
+          };
+        })
       : [];
 
-    const activeModObj = finalModules.find((m) => m.module_name === currentModule);
+    const activeModObj =
+      finalModules.find((m) => m.module_name === currentModule) ||
+      finalModules.find((m) => m.status === "Running") ||
+      finalModules.find((m) => m.status === "Upcoming");
     const effectiveTrainer =
       (activeModObj?.trainer_name && activeModObj.trainer_name.trim()) || trainerName.trim();
 
@@ -437,7 +515,9 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                               setCurrentModuleStatus(st);
                               setModules((prev) =>
                                 prev.map((m) =>
-                                  m.module_name === currentModule ? { ...m, status: st } : m
+                                  m.module_name === currentModule
+                                    ? { ...m, status: st, manual_status_override: true }
+                                    : m
                                 )
                               );
                             }}
@@ -489,12 +569,18 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
 
                 {/* All 6 Modules Status + Trainer + Start/End Date Table */}
                 <div className="space-y-2">
-                  <label className="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider">
-                    2. Module-wise Status, Trainer & Schedule (Start / End Date)
-                  </label>
+                  <div className="flex items-center justify-between flex-wrap gap-1.5">
+                    <label className="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider">
+                      2. Module-wise Status (Auto by Date or Manual), Trainer & Dates
+                    </label>
+                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                      Dates set karne par status auto change hoga
+                    </span>
+                  </div>
                   <div className="bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden">
                     {modules.map((mod, idx) => {
                       const isCurrent = currentModule === mod.module_name;
+                      const hasDates = Boolean(mod.start_date || mod.end_date);
                       return (
                         <div
                           key={mod.module_name}
@@ -502,7 +588,7 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                             isCurrent ? "bg-orange-50/70" : "hover:bg-neutral-50/70"
                           }`}
                         >
-                          {/* Row 1: Module Name + Status + Trainer */}
+                          {/* Row 1: Module Name + Status + Auto/Manual Indicator + Trainer */}
                           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                             <div className="flex items-center gap-2 sm:w-44 shrink-0">
                               <span className="w-5 h-5 rounded-full bg-neutral-100 text-neutral-600 text-[10px] font-black flex items-center justify-center shrink-0">
@@ -513,24 +599,49 @@ export function BatchModal({ isOpen, onClose, onSave, editingBatch }: BatchModal
                               </span>
                             </div>
 
-                            <select
-                              value={mod.status}
-                              onChange={(e) => handleModuleChange(idx, "status", e.target.value)}
-                              className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold outline-none cursor-pointer sm:w-36 shrink-0 ${
-                                mod.status === "Running"
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                                  : mod.status === "Upcoming"
-                                  ? "bg-blue-50 text-blue-700 border-blue-300"
-                                  : mod.status === "Completed"
-                                  ? "bg-neutral-100 text-neutral-700 border-neutral-300"
-                                  : "bg-white text-neutral-500 border-neutral-200"
-                              }`}
-                            >
-                              <option value="Pending">⏳ Pending</option>
-                              <option value="Upcoming">🔵 Starting Soon</option>
-                              <option value="Running">🟢 Running</option>
-                              <option value="Completed">✅ Completed</option>
-                            </select>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <select
+                                value={mod.status}
+                                onChange={(e) => handleModuleChange(idx, "status", e.target.value)}
+                                className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold outline-none cursor-pointer w-36 shrink-0 ${
+                                  mod.status === "Running"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                                    : mod.status === "Upcoming"
+                                    ? "bg-blue-50 text-blue-700 border-blue-300"
+                                    : mod.status === "Completed"
+                                    ? "bg-neutral-100 text-neutral-700 border-neutral-300"
+                                    : "bg-white text-neutral-500 border-neutral-200"
+                                }`}
+                              >
+                                <option value="Pending">⏳ Pending</option>
+                                <option value="Upcoming">🔵 Starting Soon</option>
+                                <option value="Running">🟢 Running</option>
+                                <option value="Completed">✅ Completed</option>
+                              </select>
+
+                              {mod.manual_status_override ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleModuleChange(idx, "reset_auto", "")}
+                                  title={
+                                    hasDates
+                                      ? "Manually overridden — click to switch back to Auto (date-wise)"
+                                      : "Manual mode"
+                                  }
+                                  className="px-2 py-1 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                                >
+                                  <span>Manual</span>
+                                  {hasDates && <RotateCcw size={10} />}
+                                </button>
+                              ) : hasDates ? (
+                                <span
+                                  title="Automatically tracks dates (Start Date → Running, after End Date → Completed)"
+                                  className="px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0"
+                                >
+                                  Auto (Date)
+                                </span>
+                              ) : null}
+                            </div>
 
                             <div className="relative grow">
                               <input

@@ -173,6 +173,7 @@ export type BatchModule = {
   trainer_name: string;
   start_date?: string | null;
   end_date?: string | null;
+  manual_status_override?: boolean;
 };
 
 export type Batch = {

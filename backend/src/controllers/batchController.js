@@ -152,3 +152,18 @@ exports.transferStudent = async (req, res) => {
     return res.status(500).json({ success: false, message: "Internal server error" });
   }
 };
+
+exports.updateSingleModuleStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { module_name, status } = req.body;
+    const result = await batchService.updateSingleModuleStatus(id, module_name, status);
+    if (result.success) {
+      return res.status(200).json(result);
+    }
+    return res.status(400).json(result);
+  } catch (error) {
+    console.error("Update Single Module Status Controller Error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
