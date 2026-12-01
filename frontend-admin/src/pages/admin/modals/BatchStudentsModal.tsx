@@ -721,30 +721,39 @@ export function BatchStudentsModal({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-100 text-xs">
-                        {filteredRoster.map((st) => {
+                        {filteredRoster.map((st, rowIdx) => {
                           const completedMods = getCompletedModulesForStudent(
                             st.student_id,
                             st.completed_modules
                           );
+                          const avatarStyles = [
+                            "bg-orange-50 text-[#ee591e] border-orange-200",
+                            "bg-blue-50 text-blue-600 border-blue-200",
+                            "bg-emerald-50 text-emerald-600 border-emerald-200",
+                            "bg-purple-50 text-purple-600 border-purple-200",
+                            "bg-amber-50 text-amber-600 border-amber-200",
+                          ];
+                          const avatarStyle = avatarStyles[rowIdx % avatarStyles.length];
 
                           return (
-                            <tr key={st.student_id} className="hover:bg-neutral-50/60 transition-colors align-middle">
+                            <tr key={st.student_id} className="hover:bg-orange-50/20 transition-colors align-middle">
                               {/* Student Info */}
                               <td className="py-3.5 px-4 whitespace-nowrap">
                                 <div className="flex items-center gap-3">
-                                  <div className="w-8 h-8 rounded-full bg-neutral-100 text-neutral-700 font-bold text-xs flex items-center justify-center shrink-0 border border-neutral-200/80">
+                                  <div className={`w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border ${avatarStyle}`}>
                                     {st.student_name.charAt(0).toUpperCase()}
                                   </div>
                                   <div>
                                     <div className="font-semibold text-neutral-900 text-[13px] leading-snug">
                                       {st.student_name}
                                     </div>
-                                    <div className="flex items-center gap-2 mt-0.5 text-[11px] text-neutral-400">
-                                      <span className="font-mono">{st.student_id}</span>
+                                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px]">
+                                      <span className="font-mono font-medium text-neutral-500">{st.student_id}</span>
                                       {(st.joining_date || st.enrolled_at) && (
                                         <>
-                                          <span>•</span>
-                                          <span className="text-neutral-500">
+                                          <span className="text-neutral-300">•</span>
+                                          <span className="text-indigo-600 font-medium inline-flex items-center gap-1">
+                                            <Calendar size={10} className="text-indigo-500 shrink-0" />
                                             Joined{" "}
                                             {new Date(
                                               (st.joining_date || st.enrolled_at) as string
@@ -764,47 +773,56 @@ export function BatchStudentsModal({
                               {/* Contact & Course */}
                               <td className="py-3.5 px-4">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-medium text-neutral-800">{st.phone || "—"}</span>
+                                  <span className="font-semibold text-neutral-800">{st.phone || "—"}</span>
                                   {st.phone && (
-                                    <div className="flex items-center gap-0.5 ml-1">
+                                    <div className="flex items-center gap-1 ml-1">
                                       <a
                                         href={`https://wa.me/${st.phone.replace(/\D/g, "")}`}
                                         target="_blank"
                                         rel="noreferrer"
                                         title="WhatsApp"
-                                        className="p-1 text-neutral-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-md transition-colors"
+                                        className="p-1 text-emerald-600 bg-emerald-50/70 hover:bg-emerald-100 rounded-md transition-colors"
                                       >
-                                        <MessageSquare size={13} />
+                                        <MessageSquare size={12} />
                                       </a>
                                       <a
                                         href={`tel:${st.phone}`}
                                         title="Call"
-                                        className="p-1 text-neutral-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                                        className="p-1 text-blue-600 bg-blue-50/70 hover:bg-blue-100 rounded-md transition-colors"
                                       >
-                                        <Phone size={13} />
+                                        <Phone size={12} />
                                       </a>
                                     </div>
                                   )}
                                 </div>
-                                <div className="text-[11px] text-neutral-400 mt-0.5 max-w-[190px] truncate">
-                                  {st.course_enrolled || batch.course_name}
+                                <div className="mt-1">
+                                  <span className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-md bg-purple-50/80 text-purple-700 border border-purple-200/70 max-w-[195px] truncate">
+                                    {st.course_enrolled || batch.course_name}
+                                  </span>
                                 </div>
                               </td>
 
-                              {/* Clean Minimal Module Pills */}
+                              {/* Clean Color-Accented Module Pills */}
                               <td className="py-3.5 px-4 min-w-[300px]">
                                 <div className="flex items-center justify-between mb-1.5">
-                                  <span className="text-[11px] font-medium text-neutral-500">
-                                    <strong className="text-neutral-800 font-semibold">{completedMods.length}</strong> of{" "}
-                                    {MASTER_COURSE_MODULES.length} completed
-                                  </span>
+                                  <div className="flex items-center gap-2 text-[11px] font-medium">
+                                    <span className="text-emerald-700 font-semibold">
+                                      {completedMods.length}/{MASTER_COURSE_MODULES.length} Completed
+                                    </span>
+                                    {batch.current_module && !completedMods.includes(batch.current_module) && (
+                                      <span className="text-[10px] text-[#c2410c] font-semibold">
+                                        • Running: {batch.current_module}
+                                      </span>
+                                    )}
+                                  </div>
                                   {savingStudentId === st.student_id && (
-                                    <span className="text-[10px] font-medium text-[#ee591e]">Saving...</span>
+                                    <span className="text-[10px] font-semibold text-[#ee591e]">Saving...</span>
                                   )}
                                 </div>
                                 <div className="flex flex-wrap gap-1.5">
                                   {MASTER_COURSE_MODULES.map((mod) => {
                                     const isDone = completedMods.includes(mod);
+                                    const isCurrentRunning = !isDone && batch.current_module === mod;
                                     return (
                                       <button
                                         key={mod}
@@ -819,18 +837,24 @@ export function BatchStudentsModal({
                                         title={
                                           isDone
                                             ? `${mod} — Completed (Click to mark Pending)`
+                                            : isCurrentRunning
+                                            ? `${mod} — Running in this batch (Click to mark Completed)`
                                             : `${mod} — Pending (Click to mark Completed)`
                                         }
                                         className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer inline-flex items-center gap-1 ${
                                           isDone
-                                            ? "bg-emerald-50/90 text-emerald-700 border-emerald-200 hover:bg-emerald-100/80"
-                                            : "bg-neutral-50 text-neutral-600 border-neutral-200/90 hover:border-neutral-300 hover:text-neutral-900"
+                                            ? "bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100"
+                                            : isCurrentRunning
+                                            ? "bg-orange-50 text-[#c2410c] border-orange-300 font-semibold hover:bg-orange-100"
+                                            : "bg-amber-50/50 text-amber-800 border-amber-200/80 hover:bg-amber-50 hover:border-amber-300"
                                         }`}
                                       >
                                         {isDone ? (
                                           <CheckCircle2 size={11} className="text-emerald-600 shrink-0" />
+                                        ) : isCurrentRunning ? (
+                                          <span className="w-1.5 h-1.5 rounded-full bg-[#ee591e] shrink-0" />
                                         ) : (
-                                          <span className="w-1.5 h-1.5 rounded-full bg-neutral-300 shrink-0" />
+                                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
                                         )}
                                         <span>{mod}</span>
                                       </button>
@@ -839,7 +863,7 @@ export function BatchStudentsModal({
                                 </div>
                               </td>
 
-                              {/* Subtle Clean Actions */}
+                              {/* Clean Colored Actions */}
                               <td className="py-3.5 px-4 text-right whitespace-nowrap">
                                 <div className="inline-flex items-center gap-1.5">
                                   <button
@@ -851,9 +875,9 @@ export function BatchStudentsModal({
                                     }}
                                     disabled={loading}
                                     title="Transfer student to another batch"
-                                    className="px-2.5 py-1.5 text-neutral-700 bg-white hover:bg-neutral-100 rounded-lg text-xs font-medium transition-colors cursor-pointer border border-neutral-200 inline-flex items-center gap-1.5"
+                                    className="px-2.5 py-1.5 text-blue-700 bg-blue-50/80 hover:bg-blue-100 rounded-lg text-xs font-semibold transition-colors cursor-pointer border border-blue-200 inline-flex items-center gap-1.5"
                                   >
-                                    <ArrowRightLeft size={12} className="text-neutral-500" />
+                                    <ArrowRightLeft size={12} className="text-blue-600" />
                                     <span>Transfer</span>
                                   </button>
                                   <button
@@ -861,7 +885,7 @@ export function BatchStudentsModal({
                                     onClick={() => handleRemoveStudent(st.student_id, st.student_name)}
                                     disabled={loading}
                                     title="Remove student from batch"
-                                    className="p-1.5 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer border border-transparent hover:border-rose-200"
+                                    className="p-1.5 text-rose-600 bg-rose-50/70 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer border border-rose-200/80"
                                   >
                                     <Trash2 size={14} />
                                   </button>
@@ -1038,13 +1062,19 @@ export function BatchStudentsModal({
                                       title={isDone ? "Completed" : "Pending"}
                                       className={`text-[10px] font-medium px-2 py-0.5 rounded-md border inline-flex items-center gap-1 cursor-pointer transition-colors ${
                                         isDone
-                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                                           : isBatchCurrentMod
-                                          ? "bg-orange-50 text-[#c2410c] border-orange-200 font-semibold"
-                                          : "bg-neutral-50 text-neutral-500 border-neutral-200/80"
+                                          ? "bg-orange-50 text-[#c2410c] border-orange-300 font-semibold"
+                                          : "bg-amber-50/50 text-amber-800 border-amber-200/80"
                                       }`}
                                     >
-                                      {isDone && <CheckCircle2 size={10} className="text-emerald-600" />}
+                                      {isDone ? (
+                                        <CheckCircle2 size={10} className="text-emerald-600" />
+                                      ) : isBatchCurrentMod ? (
+                                        <span className="w-1.5 h-1.5 rounded-full bg-[#ee591e]" />
+                                      ) : (
+                                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                                      )}
                                       {mod}
                                     </span>
                                   );
