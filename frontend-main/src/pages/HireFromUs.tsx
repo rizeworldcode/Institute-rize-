@@ -75,6 +75,13 @@ export const CANDIDATES: Candidate[] = [
     imageFit: "object-contain object-bottom",
     imageClassName: "translate-y-4 sm:translate-y-6",
   },
+  {
+    id: "pushpender",
+    name: "Pushpender Singh",
+    role: "SEO",
+    image: "/student/pushpender.webp",
+    imageFit: "object-contain object-bottom",
+  },
 ];
 
 export default function HireFromUs() {
