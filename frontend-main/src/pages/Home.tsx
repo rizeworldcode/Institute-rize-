@@ -24,22 +24,27 @@ const courses = [
 const videoTestimonials: { videoUrl: string; desc: string; posterUrl?: string }[] = [
   {
     videoUrl: "/video/video 1.mp4",
+    posterUrl: "/images/reels/reel-1.jpg",
     desc: "\"RizeWorld transformed my career within 2 months.\""
   },
   {
     videoUrl: "/video/video 2.mp4",
+    posterUrl: "/images/reels/reel-2.jpg",
     desc: "\"Hands-on projects made learning truly addictive.\""
   },
   {
     videoUrl: "/video/video 3.mp4",
+    posterUrl: "/images/reels/reel-3.jpg",
     desc: "\"The practical exposure gave me immense confidence.\""
   },
   {
     videoUrl: "/video/video 4.mp4",
+    posterUrl: "/images/reels/reel-4.jpg",
     desc: "\"From fundamentals to landing high-paying opportunities.\""
   },
   {
     videoUrl: "/video/video 5.mp4",
+    posterUrl: "/images/reels/reel-5.jpg",
     desc: "\"Practical real-world mentorship that accelerated my growth.\""
   }
 ];
@@ -815,12 +820,14 @@ function VideoTestimonialsSection() {
   }, []);
 
   const gutter = 16;
-  const unhoveredHeight = 280;
-  const hoveredHeight = 440;
+  const unhoveredHeight = 336;
+  const hoveredHeight = 480;
 
-  const baseSeat = 210;
-  const openWidth = 330;
+  const baseSeat = 200;
+  const openWidth = 285;
   const shrunk = 170;
+
+  const lastPointerType = useRef<string>("mouse");
 
   const easeTransition = { duration: 0.65, ease: [0.19, 1, 0.22, 1] };
   const fadeTransition = { duration: 0.4, ease: [0.19, 1, 0.22, 1] };
@@ -907,7 +914,20 @@ function VideoTestimonialsSection() {
                 <motion.div
                   animate={{ height: currentHeight }}
                   transition={easeTransition}
-                  onPointerEnter={() => setOpen(i)}
+                  onPointerDown={(e) => {
+                    lastPointerType.current = e.pointerType;
+                  }}
+                  onPointerEnter={(e) => {
+                    lastPointerType.current = e.pointerType;
+                    if (e.pointerType !== "touch") setOpen(i);
+                  }}
+                  onClick={() => {
+                    if (lastPointerType.current === "touch") {
+                      setOpen(isOpen ? null : i);
+                    } else if (!isOpen) {
+                      setOpen(i);
+                    }
+                  }}
                   onPointerMove={(e) => {
                     if (!isOpen) return;
                     const box = e.currentTarget.getBoundingClientRect();
@@ -944,7 +964,7 @@ function VideoTestimonialsSection() {
                         src={t.videoUrl}
                         poster={t.posterUrl || ""}
                         muted={!isAudioOn}
-                        running={inView && (isOpen || open === null)}
+                        running={inView && isOpen}
                       />
                     ) : (
                       <img
@@ -963,7 +983,7 @@ function VideoTestimonialsSection() {
                         e.stopPropagation();
                         setActiveSound(isAudioOn ? null : i);
                       }}
-                      className={`absolute top-3 right-3 z-30 p-2.5 rounded-full backdrop-blur-md transition-all duration-300 shadow-lg cursor-pointer ${isAudioOn
+                      className={`absolute top-3 right-3 z-30 p-2.5 rounded-full backdrop-blur-md transition-all duration-300 shadow-lg cursor-pointer ${isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} ${isAudioOn
                         ? "bg-blue-600 text-white shadow-blue-500/50 scale-110"
                         : "bg-black/60 border border-white/20 text-white/80 hover:bg-black/80 hover:text-white"
                         }`}
@@ -992,6 +1012,7 @@ function VideoTestimonialsSection() {
 
 function VideoPanel({ src, poster, running, muted }: { src: string; poster?: string; running: boolean; muted: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
   useEffect(() => {
     const v = ref.current;
@@ -1002,12 +1023,32 @@ function VideoPanel({ src, poster, running, muted }: { src: string; poster?: str
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
+    let cancelled = false;
     if (running) {
       v.currentTime = 0;
-      v.play().catch(() => { });
+      const playPromise = v.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            if (!cancelled) {
+              setIsVideoPlaying(true);
+            } else {
+              v.pause();
+            }
+          })
+          .catch(() => {
+            if (!cancelled) setIsVideoPlaying(false);
+          });
+      } else {
+        setIsVideoPlaying(true);
+      }
     } else {
+      setIsVideoPlaying(false);
       v.pause();
     }
+    return () => {
+      cancelled = true;
+    };
   }, [running, src]);
 
   useEffect(() => {
@@ -1016,16 +1057,38 @@ function VideoPanel({ src, poster, running, muted }: { src: string; poster?: str
   }, []);
 
   return (
-    <video
-      ref={ref}
-      src={src}
-      poster={poster}
-      muted={muted}
-      loop
-      playsInline
-      preload={running ? "auto" : "metadata"}
-      style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
-    />
+    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+      <video
+        ref={ref}
+        src={src}
+        poster={poster}
+        muted={muted}
+        loop
+        playsInline
+        preload={running ? "auto" : "none"}
+        onPlaying={() => running && setIsVideoPlaying(true)}
+        style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
+      />
+      {poster && (
+        <img
+          src={poster}
+          alt="Student Review Thumbnail"
+          draggable={false}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            objectPosition: "center",
+            opacity: running && isVideoPlaying ? 0 : 1,
+            transition: "opacity 0.28s ease",
+            pointerEvents: "none",
+            userSelect: "none",
+          }}
+        />
+      )}
+    </div>
   );
 }
 
