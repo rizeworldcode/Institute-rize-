@@ -15,7 +15,18 @@ interface DBTeacher {
   address?: string;
 }
 
-const STATIC_MENTORS = [
+const STATIC_MENTORS: {
+  name: string;
+  role: string;
+  specialty: string;
+  experience: string;
+  bio: string;
+  img: string;
+  tags: string[];
+  objectPosition: string;
+  imgClassName?: string;
+  containerClassName?: string;
+}[] = [
   {
     name: "Mohit Srivastava",
     role: "SENIOR GRAPHIC DESIGNER, RIZEWORLD",
@@ -34,7 +45,9 @@ const STATIC_MENTORS = [
     bio: "Devesh is a tech-first digital marketer who codes his own SEO. He handles the complete digital stack — Technical & Local SEO, Meta Ads, Social Media Management, GMB optimization, and SEO-ready web development — delivering clean, data-driven growth for clients nationally and internationally.",
     img: "/images/T 2.png",
     tags: ["SEO", "META ADS", "SMM"],
-    objectPosition: "center 20%",
+    objectPosition: "center bottom",
+    imgClassName: "object-contain object-bottom pt-4 origin-bottom",
+    containerClassName: "bg-radial from-neutral-800/50 via-neutral-900/80 to-neutral-950",
   },
   {
     name: "Vikas Jangid",
@@ -44,7 +57,7 @@ const STATIC_MENTORS = [
     bio: "A passionate developer specializing in MERN Stack development, backend engineering, and scalable web applications. From responsive frontend interfaces to robust backend architectures, he builds complete digital solutions using modern technologies.",
     img: "/images/T 3.jpeg",
     tags: ["MERN STACK", "BACKEND", "REST APIS"],
-    objectPosition: "center 20%",
+    objectPosition: "center 10%",
   },
 ];
 
@@ -146,11 +159,11 @@ export default function Trainers() {
             {STATIC_MENTORS.map((mentor, index) => (
               <Reveal key={index} delay={index * 0.15} className="h-full">
                 <div className="h-full bg-[#121215]/80 backdrop-blur-xl border border-white/5 rounded-3xl p-6 md:p-8 flex flex-col gap-6 hover:border-orange-500/30 transition-all duration-500 hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] hover:-translate-y-1 group">
-                  <div className="w-full h-64 sm:h-60 shrink-0 rounded-2xl overflow-hidden relative shadow-md">
+                  <div className={`w-full h-72 shrink-0 rounded-2xl overflow-hidden relative shadow-md ${mentor.containerClassName || ""}`}>
                     <img 
                       src={mentor.img} 
                       alt={mentor.name} 
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                      className={`w-full h-full ${mentor.imgClassName || "object-cover origin-top"} group-hover:scale-105 transition-transform duration-500`} 
                       style={{ objectPosition: mentor.objectPosition || "center" }}
                     />
                     <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent opacity-60" />
