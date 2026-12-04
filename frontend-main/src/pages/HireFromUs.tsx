@@ -81,6 +81,7 @@ export const CANDIDATES: Candidate[] = [
     role: "SEO",
     image: "/student/pushpender.webp",
     imageFit: "object-contain object-bottom",
+    imageClassName: "pt-8 sm:pt-10 origin-bottom",
   },
 ];
 
