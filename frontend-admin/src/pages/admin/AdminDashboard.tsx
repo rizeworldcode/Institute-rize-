@@ -18,6 +18,7 @@ import { DeletedReferrersTab } from "./tabs/DeletedReferrersTab";
 import { DeletedStudentsTab } from "./tabs/DeletedStudentsTab";
 import { StudentLeadCrmTab } from "./tabs/StudentLeadCrmTab";
 import { BatchesTab } from "./tabs/BatchesTab";
+import { TrainersTab } from "./tabs/TrainersTab";
 import { ReferrerModal } from "./modals/ReferrerModal";
 import StaffManagementModal from "./modals/StaffManagementModal";
 import { getApiUrl, API_BASE_URL, apiRequest } from "../../utils/api";
@@ -112,7 +113,7 @@ export default function AdminDashboard() {
 
   const firstAllowedTab = useMemo(() => {
     if (isSuperAdmin) return "dashboard";
-    const order = ["dashboard", "student-crm", "batches", "inquiry", "referred-by", "deleted-referrers", "deleted-students"];
+    const order = ["dashboard", "student-crm", "batches", "trainers", "inquiry", "referred-by", "deleted-referrers", "deleted-students"];
     for (const key of order) {
       if (adminPermissions.includes(key)) return key;
     }
@@ -1902,6 +1903,16 @@ export default function AdminDashboard() {
                     }`}
                   >
                     <Layers size={18} /> Batches
+                  </button>
+                )}
+                {hasAccess("trainers") && (
+                  <button
+                    onClick={() => { navigate("/admin/dashboard/trainers"); setIsSidebarOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                      activeTab === "trainers" ? "bg-[#18181b] text-white shadow-xs" : "text-neutral-600 hover:bg-neutral-100"
+                    }`}
+                  >
+                    <UserCheck size={18} /> Trainers
                   </button>
                 )}
                 {hasAccess("inquiry") && (
@@ -4693,10 +4704,16 @@ export default function AdminDashboard() {
              />
           )}
 
+          {/* TRAINERS MANAGEMENT PAGE */}
+          {activeTab === "trainers" && hasAccess("trainers") && (
+             <TrainersTab />
+          )}
+
           {/* ACCESS RESTRICTED NOTICE (IF CURRENT TAB NOT PERMITTED) */}
           {((activeTab === "dashboard" && !hasAccess("dashboard")) ||
             ((activeTab === "student-crm" || activeTab === "student-leads") && !hasAccess("student-crm")) ||
             (activeTab === "batches" && !hasAccess("batches")) ||
+            (activeTab === "trainers" && !hasAccess("trainers")) ||
             (activeTab === "inquiry" && !hasAccess("inquiry")) ||
             (activeTab === "referred-by" && !hasAccess("referred-by")) ||
             (activeTab === "deleted-referrers" && !hasAccess("deleted-referrers")) ||
@@ -4905,6 +4922,19 @@ export default function AdminDashboard() {
               }`}
             >
               Batches
+            </button>
+          )}
+
+          {hasAccess("trainers") && (
+            <button
+              onClick={() => navigate("/admin/dashboard/trainers")}
+              className={`px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                activeTab === "trainers"
+                  ? "neumorphism-dock-active font-black tracking-tight"
+                  : "neumorphism-dock-inactive font-bold"
+              }`}
+            >
+              Trainers
             </button>
           )}
 

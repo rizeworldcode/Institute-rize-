@@ -1,28 +1,28 @@
-const { add_teacher,allTeachers } = require("../services/addtechers");
+const {
+    add_teacher,
+    allTeachers,
+    adminGetAllTrainers,
+    updateTrainer,
+    deleteTrainer,
+} = require("../services/addtechers");
 
-exports.add_teacher = async (req, res) => {
-    try {
-        const data = await add_teacher(req, res);
-        if (data.success) {
-            res.status(200).json(data);
-        } else {
-            res.status(403).json(data);
+function makeHandler(serviceFn) {
+    return async (req, res) => {
+        try {
+            const data = await serviceFn(req, res);
+            if (data.success) {
+                return res.status(200).json(data);
+            }
+            return res.status(400).json(data);
+        } catch (error) {
+            console.log("Error:", error);
+            return res.status(500).json({ success: false, message: "Internal server error" });
         }
-    } catch (error) {
-        console.log("Error:", error);
-        res.status(500).json({ success: false, message: "Internal server error" });
-    }
-};
-exports.allTeachers = async (req, res) => {
-    try {
-        const data = await allTeachers(req, res);
-        if (data.success) {
-            res.status(200).json(data);
-        } else {
-            res.status(403).json(data);
-        }
-    } catch (error) {
-        console.log("Error:", error);
-        res.status(500).json({ success: false, message: "Internal server error" });
-    }
-};
+    };
+}
+
+exports.add_teacher = makeHandler(add_teacher);
+exports.allTeachers = makeHandler(allTeachers);
+exports.adminGetAllTrainers = makeHandler(adminGetAllTrainers);
+exports.updateTrainer = makeHandler(updateTrainer);
+exports.deleteTrainer = makeHandler(deleteTrainer);

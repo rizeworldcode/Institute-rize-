@@ -209,4 +209,18 @@ export type BatchStats = {
   totalStudentsInBatches: number;
 };
 
+export type Trainer = {
+  _id: string;
+  techer_name: string;
+  techer_ID: string;
+  course_name: string;
+  phone: string;
+  email: string;
+  address: string;
+  plain_password?: string;
+  is_active?: boolean;
+  created_at: string;
+  updated_at?: string;
+};
+
 

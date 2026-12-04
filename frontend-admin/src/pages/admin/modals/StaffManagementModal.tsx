@@ -3,7 +3,7 @@ import {
   X, Plus, Edit2, Trash2, ShieldCheck, Mail, Lock, User, 
   Check, CheckSquare, Square, AlertCircle, LayoutDashboard, 
   UserPlus, Target, MessagesSquare, UserCircle, UserX, UserMinus, 
-  Key, RefreshCw, Layers
+  Key, RefreshCw, Layers, UserCheck
 } from "lucide-react";
 import { apiRequest } from "../../../utils/api";
 
@@ -38,6 +38,12 @@ export const BOTTOM_BAR_FEATURES: StaffPermission[] = [
     label: "Batches", 
     description: "Manage running, upcoming & completed online/offline batches", 
     icon: Layers 
+  },
+  { 
+    id: "trainers", 
+    label: "Trainers", 
+    description: "Add trainers, set login passwords & view credentials anytime", 
+    icon: UserCheck 
   },
   { 
     id: "inquiry", 

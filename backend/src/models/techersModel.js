@@ -1,8 +1,6 @@
 const mongoose = require("mongoose");
-const { type } = require("node:os");
 
 const TecherSchema = new mongoose.Schema({
-
     techer_name: {
         type: String,
         required: true,
@@ -26,6 +24,18 @@ const TecherSchema = new mongoose.Schema({
     address: {
         type: String,
         default: "",
+    },
+    password: {
+        type: String,
+        default: "",
+    },
+    plain_password: {
+        type: String,
+        default: "",
+    },
+    is_active: {
+        type: Boolean,
+        default: true,
     },
     created_at: {
         type: Date,
