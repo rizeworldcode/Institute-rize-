@@ -143,13 +143,13 @@ exports.createBatch = async (data) => {
         : "",
       modules: Array.isArray(data.modules)
         ? data.modules.map((m) => ({
-            module_name: m.module_name,
-            status: m.status || "Pending",
-            trainer_name: m.trainer_name || "",
-            start_date: m.start_date ? new Date(m.start_date) : null,
-            end_date: m.end_date ? new Date(m.end_date) : null,
-            manual_status_override: Boolean(m.manual_status_override),
-          }))
+          module_name: m.module_name,
+          status: m.status || "Pending",
+          trainer_name: m.trainer_name || "",
+          start_date: m.start_date ? new Date(m.start_date) : null,
+          end_date: m.end_date ? new Date(m.end_date) : null,
+          manual_status_override: Boolean(m.manual_status_override),
+        }))
         : [],
       location_or_link: data.location_or_link || "",
       max_students: Number(data.max_students) || 20,
