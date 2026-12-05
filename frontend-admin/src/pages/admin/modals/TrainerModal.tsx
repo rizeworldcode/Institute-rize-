@@ -13,6 +13,7 @@ import {
   HiExclamationCircle as AlertCircle,
   HiCamera as Camera,
   HiTrash as Trash2,
+  HiCheck as Check,
   HiArrowUturnLeft as ArrowUturnLeft
 } from "react-icons/hi2";
 import { RiUserFollowFill as UserCheck } from "react-icons/ri";
@@ -149,6 +150,9 @@ export function TrainerModal({
   const [profilePic, setProfilePic] = useState("");
   const [rawPhotoSource, setRawPhotoSource] = useState("");
   const [isCanvasReady, setIsCanvasReady] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const [photoStatusMsg, setPhotoStatusMsg] = useState("");
+  const [photoDirty, setPhotoDirty] = useState(false);
 
   // Direct inline profile adjust state (drag, zoom, rotate directly on the avatar circle)
   const [cropZoom, setCropZoom] = useState(1);
@@ -201,6 +205,9 @@ export function TrainerModal({
       setCropOffset({ x: 0, y: 0 });
       setCropRotation(0);
       setIsCanvasReady(false);
+      setSavingPhoto(false);
+      setPhotoStatusMsg("");
+      setPhotoDirty(false);
       setError("");
     }
   }, [isOpen, editingTrainer]);
@@ -320,6 +327,7 @@ export function TrainerModal({
     }
 
     setError("");
+    setPhotoStatusMsg("");
     try {
       const rawDataUrl = await readFileAsDataUrl(file);
       setCropZoom(1);
@@ -327,8 +335,61 @@ export function TrainerModal({
       setCropRotation(0);
       setRawPhotoSource(rawDataUrl);
       setProfilePic(rawDataUrl);
+      setPhotoDirty(true);
     } catch {
       setError("Could not read the selected image. Please try another photo.");
+    }
+  };
+
+  const handleSavePhoto = async () => {
+    setError("");
+    setPhotoStatusMsg("");
+    const finalProfilePic =
+      rawPhotoSource || profilePic ? exportAdjustedDataUrl() : "";
+
+    setProfilePic(finalProfilePic);
+    setRawPhotoSource(finalProfilePic);
+    setCropZoom(1);
+    setCropOffset({ x: 0, y: 0 });
+    setCropRotation(0);
+
+    if (isEditing && editingTrainer?._id) {
+      setSavingPhoto(true);
+      try {
+        const res = await apiRequest(`/admin/trainers/${editingTrainer._id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ profile_pic: finalProfilePic }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setError(data.message || "Failed to save profile photo to database.");
+          return;
+        }
+        if (finalProfilePic && !data.teacher_Data?.profile_pic) {
+          setError(
+            "Backend did not save profile_pic. Please restart your backend server so the updated schema takes effect."
+          );
+          return;
+        }
+        setPhotoDirty(false);
+        setPhotoStatusMsg(
+          finalProfilePic ? "Saved to Database" : "Removed from Database"
+        );
+        onSuccess();
+      } catch (err) {
+        console.error("Save profile photo error:", err);
+        setError("Network error while saving profile photo.");
+      } finally {
+        setSavingPhoto(false);
+      }
+    } else {
+      setPhotoDirty(false);
+      setPhotoStatusMsg(
+        finalProfilePic
+          ? "Photo set! Click 'Add Trainer' below to save in Database."
+          : ""
+      );
     }
   };
 
@@ -382,6 +443,13 @@ export function TrainerModal({
       const data = await res.json();
       if (!res.ok || !data.success) {
         setError(data.message || "Failed to save trainer.");
+        return;
+      }
+
+      if (finalProfilePic && !data.teacher_Data?.profile_pic) {
+        setError(
+          "Trainer saved, but backend did not store profile_pic. Please restart your backend server."
+        );
         return;
       }
 
@@ -465,6 +533,8 @@ export function TrainerModal({
                         adjustImgRef.current
                       );
                       setCropOffset(clamped);
+                      setPhotoDirty(true);
+                      setPhotoStatusMsg("");
                     }}
                     onPointerUp={(e) => {
                       if (dragStateRef.current.active) {
@@ -539,6 +609,8 @@ export function TrainerModal({
                         setCropOffset((prev) =>
                           getClampedCropOffset(prev.x, prev.y, cropZoom, nextRot, adjustImgRef.current)
                         );
+                        setPhotoDirty(true);
+                        setPhotoStatusMsg("");
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 text-[11px] font-semibold cursor-pointer transition-colors"
                       title="Rotate 90°"
@@ -552,6 +624,7 @@ export function TrainerModal({
                         setCropZoom(1);
                         setCropRotation(0);
                         setCropOffset({ x: 0, y: 0 });
+                        setPhotoStatusMsg("");
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 text-[11px] font-semibold cursor-pointer transition-colors"
                       title="Reset photo position"
@@ -560,6 +633,19 @@ export function TrainerModal({
                       <span>Reset</span>
                     </button>
                   </>
+                )}
+
+                {(rawPhotoSource || profilePic || (isEditing && photoDirty)) && (
+                  <button
+                    type="button"
+                    disabled={savingPhoto}
+                    onClick={handleSavePhoto}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer transition-colors shadow-2xs disabled:opacity-60"
+                    title={isEditing ? "Save profile photo directly to database" : "Apply adjusted photo"}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>{savingPhoto ? "Saving..." : "Save Photo"}</span>
+                  </button>
                 )}
 
                 {(rawPhotoSource || profilePic) && (
@@ -572,6 +658,8 @@ export function TrainerModal({
                       setCropRotation(0);
                       setCropOffset({ x: 0, y: 0 });
                       setIsCanvasReady(false);
+                      setPhotoDirty(Boolean(isEditing && editingTrainer?.profile_pic));
+                      setPhotoStatusMsg("");
                     }}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold cursor-pointer transition-colors"
                   >
@@ -580,6 +668,13 @@ export function TrainerModal({
                   </button>
                 )}
               </div>
+
+              {photoStatusMsg && (
+                <p className="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>{photoStatusMsg}</span>
+                </p>
+              )}
             </div>
           </div>
 
