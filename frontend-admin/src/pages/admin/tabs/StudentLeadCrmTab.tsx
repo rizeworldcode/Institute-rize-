@@ -75,6 +75,8 @@ export const CATEGORY_CONFIG = {
 export type CategoryKey = keyof typeof CATEGORY_CONFIG;
 export const CATEGORY_KEYS: CategoryKey[] = ["total-leads", "new-inquiries", "in-follow-up", "converted", "lost-leads"];
 
+type DateFilterMode = "all" | "today" | "yesterday" | "7days" | "14days" | "lastcall" | "custom";
+
 export const getCategoryBaseLeads = (catKey: CategoryKey, leadsList: StudentLead[]) => {
   switch (catKey) {
     case "total-leads":
@@ -139,7 +141,7 @@ export function StudentLeadCrmTab() {
   const [categorySearch, setCategorySearch] = useState("");
   const [categorySourceFilter, setCategorySourceFilter] = useState("All Sources");
   const [categoryCallFilter, setCategoryCallFilter] = useState("All");
-  const [categoryDateFilterMode, setCategoryDateFilterMode] = useState<"all" | "today" | "yesterday" | "7days" | "custom">("all");
+  const [categoryDateFilterMode, setCategoryDateFilterMode] = useState<DateFilterMode>("all");
   const [categoryCustomDate, setCategoryCustomDate] = useState<string>("");
   const [subStatusFilter, setSubStatusFilter] = useState<"All" | "In Follow-up" | "Demo Scheduled" | "Demo Completed">("All");
 
@@ -154,7 +156,7 @@ export function StudentLeadCrmTab() {
   const [callResponseFilter, setCallResponseFilter] = useState("All");
 
   // Date-wise Filter State
-  const [dateFilterMode, setDateFilterMode] = useState<"all" | "today" | "yesterday" | "7days" | "custom">("all");
+  const [dateFilterMode, setDateFilterMode] = useState<DateFilterMode>("all");
   const [customDate, setCustomDate] = useState<string>("");
 
   useEffect(() => {
@@ -436,9 +438,88 @@ export function StudentLeadCrmTab() {
     }
   };
 
+  // Compute the most recent active calling day across all leads
+  const lastCallDayInfo = useMemo(() => {
+    let maxTime = 0;
+    leads.forEach((lead) => {
+      if (Array.isArray(lead.followup_history) && lead.followup_history.length > 0) {
+        lead.followup_history.forEach((histItem) => {
+          if (!histItem?.date) return;
+          const t = new Date(histItem.date).getTime();
+          if (!isNaN(t) && t > maxTime) maxTime = t;
+        });
+      } else if (lead.conversation_notes || lead.call_outcome || (lead.status && lead.status !== "New Inquiry")) {
+        const raw = lead.updated_at || lead.created_at;
+        if (raw) {
+          const t = new Date(raw).getTime();
+          if (!isNaN(t) && t > maxTime) maxTime = t;
+        }
+      }
+    });
+
+    if (!maxTime) return null;
+    const latestDate = new Date(maxTime);
+    const dateKey = toLocalDateKey(latestDate);
+    if (!dateKey) return null;
+    const dayLabel = latestDate.toLocaleDateString("en-IN", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
+    return { dateKey, dayLabel, timestamp: maxTime };
+  }, [leads]);
+
+  const formatCallDateTime = (dStr?: string | Date | null): string | null => {
+    if (!dStr) return null;
+    try {
+      const d = new Date(dStr);
+      if (isNaN(d.getTime())) return null;
+      return d.toLocaleString("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      });
+    } catch {
+      return null;
+    }
+  };
+
+  const getLeadLastCallFormatted = (lead: StudentLead): string | null => {
+    const activeMode = activeCategory ? categoryDateFilterMode : dateFilterMode;
+    const activeCustom = activeCategory ? categoryCustomDate : customDate;
+    const info = getLeadLatestCallInfo(lead, activeMode, activeCustom) || getLeadLatestCallInfo(lead);
+    return formatCallDateTime(info?.latestCall?.date);
+  };
+
+  const formatDateFilterLabel = (mode: DateFilterMode, targetDate: string): string => {
+    if (mode === "today") return "Today";
+    if (mode === "yesterday") return "Yesterday";
+    if (mode === "7days") return "Last 7 Days";
+    if (mode === "14days") return "Last 14 Days";
+    if (mode === "lastcall") {
+      return lastCallDayInfo ? `Last Call (${lastCallDayInfo.dayLabel})` : "Last Call";
+    }
+    if (mode === "custom" && targetDate) {
+      try {
+        const parts = targetDate.split("-");
+        if (parts.length === 3) {
+          const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+        }
+        return targetDate;
+      } catch {
+        return targetDate;
+      }
+    }
+    return "";
+  };
+
   const isDateMatching = (
     dateStr: string | Date | undefined | null,
-    mode: "all" | "today" | "yesterday" | "7days" | "custom",
+    mode: DateFilterMode,
     targetDate: string
   ): boolean => {
     if (mode === "all") return true;
@@ -460,11 +541,16 @@ export function StudentLeadCrmTab() {
       return itemDateKey === toLocalDateKey(yesterday);
     }
 
-    if (mode === "7days") {
+    if (mode === "7days" || mode === "14days") {
+      const daysLimit = mode === "14days" ? 14 : 7;
       const d = new Date(dateStr);
       const diffMs = today.getTime() - d.getTime();
       const diffDays = diffMs / (1000 * 60 * 60 * 24);
-      return diffDays >= -1 && diffDays <= 7;
+      return diffDays >= -1 && diffDays <= daysLimit;
+    }
+
+    if (mode === "lastcall") {
+      return Boolean(lastCallDayInfo?.dateKey && itemDateKey === lastCallDayInfo.dateKey);
     }
 
     if (mode === "custom") {
@@ -477,7 +563,7 @@ export function StudentLeadCrmTab() {
   // Get specific calls matching date filter for a lead (or all calls if mode === "all")
   const getLeadCallsForDateFilter = (
     lead: StudentLead,
-    mode: "all" | "today" | "yesterday" | "7days" | "custom",
+    mode: DateFilterMode,
     targetDate: string
   ): any[] => {
     const calls: any[] = [];
@@ -506,30 +592,17 @@ export function StudentLeadCrmTab() {
   };
 
   // Friendly label for currently selected date filter
-  const dateLabel = useMemo(() => {
-    if (dateFilterMode === "today") return "Today";
-    if (dateFilterMode === "yesterday") return "Yesterday";
-    if (dateFilterMode === "7days") return "Last 7 Days";
-    if (dateFilterMode === "custom" && customDate) {
-      try {
-        const parts = customDate.split("-");
-        if (parts.length === 3) {
-          const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-          return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-        }
-        return customDate;
-      } catch {
-        return customDate;
-      }
-    }
-    return "";
-  }, [dateFilterMode, customDate]);
+  const dateLabel = useMemo(
+    () => formatDateFilterLabel(dateFilterMode, customDate),
+    [dateFilterMode, customDate, lastCallDayInfo]
+  );
 
   // Top 5 Summary Cards Stats (Aware of date filter when active)
   const displayStats = useMemo(() => {
     const targetLeads = dateFilterMode !== "all"
       ? leads.filter((l) => {
           const calls = getLeadCallsForDateFilter(l, dateFilterMode, customDate);
+          if (dateFilterMode === "lastcall") return calls.length > 0;
           const isCreated = isDateMatching(l.created_at, dateFilterMode, customDate);
           return calls.length > 0 || isCreated;
         })
@@ -551,16 +624,16 @@ export function StudentLeadCrmTab() {
       converted: dateFilterMode !== "all" ? 0 : (stats.converted || 0),
       lostLeads: dateFilterMode !== "all" ? 0 : (stats.lostLeads || 0),
     };
-  }, [stats, leads, dateFilterMode, customDate]);
+  }, [stats, leads, dateFilterMode, customDate, lastCallDayInfo]);
 
   // Helper to extract the LATEST call outcome, status, notes, and activity timestamp for a lead (scoped to date filter if active)
   const getLeadLatestCallInfo = (
     lead: StudentLead,
-    mode: "all" | "today" | "yesterday" | "7days" | "custom" = "all",
+    mode: DateFilterMode = "all",
     targetDate: string = ""
   ) => {
     const history = Array.isArray(lead.followup_history) && lead.followup_history.length > 0
-      ? lead.followup_history
+      ? [...lead.followup_history].sort((a, b) => new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime())
       : [];
 
     let matchingCalls = history;
@@ -706,7 +779,9 @@ export function StudentLeadCrmTab() {
       const info = getLeadLatestCallInfo(lead, dateFilterMode, customDate);
       const isCreatedOnDate = isDateMatching(lead.created_at, dateFilterMode, customDate);
 
-      if (dateFilterMode !== "all") {
+      if (dateFilterMode === "lastcall") {
+        if (!info) return false;
+      } else if (dateFilterMode !== "all") {
         if (!info && !isCreatedOnDate) return false;
       }
 
@@ -724,13 +799,13 @@ export function StudentLeadCrmTab() {
       return true;
     });
 
-    // Sort by latest call / follow-up activity date (newest updates first)
+    // Sort by latest call / follow-up activity time (newest call time first)
     return list.sort((a, b) => {
-      const timeA = getLeadLatestCallInfo(a)?.latestActivityTime || 0;
-      const timeB = getLeadLatestCallInfo(b)?.latestActivityTime || 0;
+      const timeA = getLeadLatestCallInfo(a, dateFilterMode, customDate)?.latestActivityTime || new Date(a.updated_at || a.created_at || 0).getTime();
+      const timeB = getLeadLatestCallInfo(b, dateFilterMode, customDate)?.latestActivityTime || new Date(b.updated_at || b.created_at || 0).getTime();
       return timeB - timeA;
     });
-  }, [leads, search, statusFilter, sourceFilter, callResponseFilter, dateFilterMode, customDate]);
+  }, [leads, search, statusFilter, sourceFilter, callResponseFilter, dateFilterMode, customDate, lastCallDayInfo]);
 
   // Compute Call & Demo Performance Stats directly from current leads using latest follow-up
   const callStats = useMemo(() => {
@@ -748,8 +823,7 @@ export function StudentLeadCrmTab() {
       if (dateFilterMode === "all") {
         totalCalls += Math.max(history.length, lead.conversation_notes || lead.call_outcome ? 1 : 0);
       } else {
-        const dateCalls = history.filter((h) => isDateMatching(h.date, dateFilterMode, customDate));
-        totalCalls += dateCalls.length;
+        totalCalls += getLeadCallsForDateFilter(lead, dateFilterMode, customDate).length;
       }
 
       // 2. Count each lead according to their LATEST follow-up/call outcome
@@ -773,11 +847,13 @@ export function StudentLeadCrmTab() {
       noLeads,
       toldLater,
     };
-  }, [leads, dateFilterMode, customDate]);
+  }, [leads, dateFilterMode, customDate, lastCallDayInfo]);
 
-  // Format Call Outcome Badge for table based on LATEST call status
+  // Format Call Outcome Badge for table based on LATEST call status (scoped to active date filter)
   const renderCallOutcomeBadge = (lead: StudentLead) => {
-    const info = getLeadLatestCallInfo(lead);
+    const activeMode = activeCategory ? categoryDateFilterMode : dateFilterMode;
+    const activeCustom = activeCategory ? categoryCustomDate : customDate;
+    const info = getLeadLatestCallInfo(lead, activeMode, activeCustom) || getLeadLatestCallInfo(lead);
 
     if (info?.isDemoCompleted) {
       return (
@@ -895,24 +971,10 @@ export function StudentLeadCrmTab() {
   }, [leads]);
 
   // Date label for individual category page
-  const categoryDateLabel = useMemo(() => {
-    if (categoryDateFilterMode === "today") return "Today";
-    if (categoryDateFilterMode === "yesterday") return "Yesterday";
-    if (categoryDateFilterMode === "7days") return "Last 7 Days";
-    if (categoryDateFilterMode === "custom" && categoryCustomDate) {
-      try {
-        const parts = categoryCustomDate.split("-");
-        if (parts.length === 3) {
-          const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-          return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-        }
-        return categoryCustomDate;
-      } catch {
-        return categoryCustomDate;
-      }
-    }
-    return "";
-  }, [categoryDateFilterMode, categoryCustomDate]);
+  const categoryDateLabel = useMemo(
+    () => formatDateFilterLabel(categoryDateFilterMode, categoryCustomDate),
+    [categoryDateFilterMode, categoryCustomDate, lastCallDayInfo]
+  );
 
   // Filtered leads within the active individual category page
   const categoryFilteredLeads = useMemo(() => {
@@ -925,7 +987,12 @@ export function StudentLeadCrmTab() {
     }
 
     // Date filter
-    if (categoryDateFilterMode !== "all") {
+    if (categoryDateFilterMode === "lastcall") {
+      list = list.filter((l) => {
+        const calls = getLeadCallsForDateFilter(l, categoryDateFilterMode, categoryCustomDate);
+        return calls.length > 0;
+      });
+    } else if (categoryDateFilterMode !== "all") {
       list = list.filter((l) => {
         const calls = getLeadCallsForDateFilter(l, categoryDateFilterMode, categoryCustomDate);
         const isCreated = isDateMatching(l.created_at, categoryDateFilterMode, categoryCustomDate);
@@ -986,6 +1053,7 @@ export function StudentLeadCrmTab() {
     categoryCallFilter,
     categorySourceFilter,
     categorySearch,
+    lastCallDayInfo,
   ]);
 
   // Export currently filtered/selected leads to PDF
@@ -1020,10 +1088,9 @@ export function StudentLeadCrmTab() {
     let dateDescription = "All Time";
     const activeDateMode = activeCategory ? categoryDateFilterMode : dateFilterMode;
     const activeDateParam = activeCategory ? categoryCustomDate : customDate;
-    if (activeDateMode === "today") dateDescription = "Today";
-    else if (activeDateMode === "yesterday") dateDescription = "Yesterday";
-    else if (activeDateMode === "7days") dateDescription = "Last 7 Days";
-    else if (activeDateMode === "custom" && activeDateParam) dateDescription = activeDateParam;
+    if (activeDateMode !== "all") {
+      dateDescription = formatDateFilterLabel(activeDateMode, activeDateParam) || "All Time";
+    }
 
     // Table Header - EXACT 5 COLUMNS as requested:
     // S.No., Student Name, Phone Number, Latest Call Response, School Name
@@ -1162,6 +1229,8 @@ export function StudentLeadCrmTab() {
         if (dateFilterMode === "today") nameParts.push("Today");
         else if (dateFilterMode === "yesterday") nameParts.push("Yesterday");
         else if (dateFilterMode === "7days") nameParts.push("Last_7_Days");
+        else if (dateFilterMode === "14days") nameParts.push("Last_14_Days");
+        else if (dateFilterMode === "lastcall") nameParts.push("Last_Call");
         else if (dateFilterMode === "custom" && customDate) nameParts.push(customDate);
       } else {
         nameParts.push("All_Time");
@@ -1173,6 +1242,8 @@ export function StudentLeadCrmTab() {
         if (categoryDateFilterMode === "today") nameParts.push("Today");
         else if (categoryDateFilterMode === "yesterday") nameParts.push("Yesterday");
         else if (categoryDateFilterMode === "7days") nameParts.push("Last_7_Days");
+        else if (categoryDateFilterMode === "14days") nameParts.push("Last_14_Days");
+        else if (categoryDateFilterMode === "lastcall") nameParts.push("Last_Call");
         else if (categoryDateFilterMode === "custom" && categoryCustomDate) nameParts.push(categoryCustomDate);
       } else {
         nameParts.push("All_Time");
@@ -1242,6 +1313,7 @@ export function StudentLeadCrmTab() {
             }
 
             const createdDate = new Date(lead.created_at).toLocaleDateString("en-US");
+            const lastCallDisplay = getLeadLastCallFormatted(lead);
 
             return (
               <div
@@ -1294,6 +1366,14 @@ export function StudentLeadCrmTab() {
                     {renderCallOutcomeBadge(lead)}
                   </div>
                 </div>
+
+                {/* Last Call Day & Time on Mobile */}
+                {lastCallDisplay && (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-neutral-50 border border-neutral-200/70 text-neutral-700 text-[10px] font-semibold">
+                    <PhoneCall size={11} className="text-[#ee591e] shrink-0" />
+                    <span className="truncate">Last Call: {lastCallDisplay}</span>
+                  </div>
+                )}
 
                 {/* Scheduled Demo Badge on Mobile */}
                 {lead.demo_date && (lead.status === "Demo Scheduled" || lead.call_outcome === "Yes for Demo") && (
@@ -1427,6 +1507,7 @@ export function StudentLeadCrmTab() {
                 }
 
                 const createdDate = new Date(lead.created_at).toLocaleDateString("en-US");
+                const lastCallDisplay = getLeadLastCallFormatted(lead);
 
                 return (
                   <tr 
@@ -1505,6 +1586,12 @@ export function StudentLeadCrmTab() {
                       <div className="flex flex-col gap-1 items-start">
                         {renderStatusBadge(lead.status)}
                         {renderCallOutcomeBadge(lead)}
+                        {lastCallDisplay && (
+                          <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-neutral-600 bg-neutral-100/90 px-2 py-0.5 rounded-md border border-neutral-200/70 mt-0.5 whitespace-nowrap">
+                            <PhoneCall size={10} className="text-[#ee591e] shrink-0" />
+                            <span>Last Call: {lastCallDisplay}</span>
+                          </div>
+                        )}
                         {lead.demo_date && (lead.status === "Demo Scheduled" || lead.call_outcome === "Yes for Demo") && (
                           <div className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 shadow-2xs mt-0.5 whitespace-nowrap">
                             <CalendarCheck size={11} className="text-amber-600 shrink-0" />
@@ -2218,6 +2305,43 @@ export function StudentLeadCrmTab() {
                   }`}
                 >
                   Last 7 Days
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDateFilterMode("14days");
+                    setCustomDate("");
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer shadow-2xs ${
+                    dateFilterMode === "14days"
+                      ? "bg-indigo-600 text-white font-black shadow-xs"
+                      : "bg-neutral-800/90 text-neutral-300 hover:bg-neutral-700 hover:text-white border border-neutral-700/80"
+                  }`}
+                >
+                  Last 14 Days
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (lastCallDayInfo) {
+                      setDateFilterMode("lastcall");
+                      setCustomDate(lastCallDayInfo.dateKey);
+                    }
+                  }}
+                  disabled={!lastCallDayInfo}
+                  title={
+                    lastCallDayInfo
+                      ? `Show calls made on the last calling day (${lastCallDayInfo.dayLabel}), sorted by time`
+                      : "No call history available yet"
+                  }
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 ${
+                    dateFilterMode === "lastcall"
+                      ? "bg-emerald-600 text-white font-black shadow-xs"
+                      : "bg-neutral-800/90 text-emerald-300 hover:bg-neutral-700 hover:text-white border border-emerald-500/40"
+                  }`}
+                >
+                  <PhoneCall size={11} />
+                  <span>{lastCallDayInfo ? `Last Call (${lastCallDayInfo.dayLabel})` : "Last Call"}</span>
                 </button>
 
                 {/* Specific Date Picker */}
