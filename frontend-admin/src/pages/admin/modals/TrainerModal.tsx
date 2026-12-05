@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   HiXMark as X,
   HiKey as Key,
@@ -12,7 +12,12 @@ import {
   HiHashtag as Hash,
   HiExclamationCircle as AlertCircle,
   HiCamera as Camera,
-  HiTrash as Trash2
+  HiTrash as Trash2,
+  HiPlus as Plus,
+  HiMinus as Minus,
+  HiCheck as Check,
+  HiAdjustmentsHorizontal as Adjust,
+  HiArrowUturnLeft as ArrowUturnLeft
 } from "react-icons/hi2";
 import { RiUserFollowFill as UserCheck } from "react-icons/ri";
 import { Trainer } from "../types";
@@ -45,41 +50,71 @@ function generateRandomPassword(length = 8): string {
   return result;
 }
 
-function compressProfileImage(file: File): Promise<string> {
+const CROP_VIEW_SIZE = 240;
+const CROP_OUTPUT_SIZE = 360;
+
+function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxSide = 360;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height && width > maxSide) {
-          height = Math.round((height * maxSide) / width);
-          width = maxSide;
-        } else if (height >= width && height > maxSide) {
-          width = Math.round((width * maxSide) / height);
-          height = maxSide;
-        }
-
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, width);
-        canvas.height = Math.max(1, height);
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          reject(new Error("Canvas not supported"));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.85));
-      };
-      img.onerror = () => reject(new Error("Invalid image file"));
-      img.src = String(reader.result || "");
-    };
+    reader.onload = () => resolve(String(reader.result || ""));
     reader.onerror = () => reject(new Error("Failed to read file"));
     reader.readAsDataURL(file);
   });
+}
+
+function getClampedCropOffset(
+  x: number,
+  y: number,
+  zoom: number,
+  rotationDeg: number,
+  img: HTMLImageElement | null,
+  viewSize = CROP_VIEW_SIZE
+): { x: number; y: number } {
+  if (!img || !img.naturalWidth || !img.naturalHeight) {
+    return { x: 0, y: 0 };
+  }
+  const isSwapped = rotationDeg % 180 !== 0;
+  const effW = isSwapped ? img.naturalHeight : img.naturalWidth;
+  const effH = isSwapped ? img.naturalWidth : img.naturalHeight;
+  const baseScale = Math.max(viewSize / effW, viewSize / effH);
+  const drawnW = effW * baseScale * zoom;
+  const drawnH = effH * baseScale * zoom;
+  const maxX = Math.max(0, (drawnW - viewSize) / 2);
+  const maxY = Math.max(0, (drawnH - viewSize) / 2);
+
+  return {
+    x: Math.min(maxX, Math.max(-maxX, x)),
+    y: Math.min(maxY, Math.max(-maxY, y)),
+  };
+}
+
+function drawAdjustedImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  canvasSize: number,
+  viewSize: number,
+  zoom: number,
+  offsetX: number,
+  offsetY: number,
+  rotationDeg: number
+) {
+  ctx.clearRect(0, 0, canvasSize, canvasSize);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvasSize, canvasSize);
+
+  const isSwapped = rotationDeg % 180 !== 0;
+  const effW = isSwapped ? img.naturalHeight : img.naturalWidth;
+  const effH = isSwapped ? img.naturalWidth : img.naturalHeight;
+  const baseScale = Math.max(viewSize / effW, viewSize / effH);
+  const ratio = canvasSize / viewSize;
+  const scale = baseScale * zoom * ratio;
+
+  ctx.save();
+  ctx.translate(canvasSize / 2 + offsetX * ratio, canvasSize / 2 + offsetY * ratio);
+  ctx.rotate((rotationDeg * Math.PI) / 180);
+  ctx.scale(scale, scale);
+  ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+  ctx.restore();
 }
 
 export function TrainerModal({
@@ -97,7 +132,25 @@ export function TrainerModal({
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
   const [profilePic, setProfilePic] = useState("");
+  const [rawPhotoSource, setRawPhotoSource] = useState("");
   const [photoProcessing, setPhotoProcessing] = useState(false);
+
+  // Interactive Photo Adjuster state
+  const [isAdjustingPhoto, setIsAdjustingPhoto] = useState(false);
+  const [adjustSourceUrl, setAdjustSourceUrl] = useState("");
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
+  const [cropRotation, setCropRotation] = useState(0);
+  const [isDraggingPhoto, setIsDraggingPhoto] = useState(false);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const adjustImgRef = useRef<HTMLImageElement | null>(null);
+  const dragStateRef = useRef({
+    active: false,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+  });
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(true);
   const [isActive, setIsActive] = useState(true);
@@ -114,6 +167,7 @@ export function TrainerModal({
         setEmail(editingTrainer.email || "");
         setAddress(editingTrainer.address || "");
         setProfilePic(editingTrainer.profile_pic || "");
+        setRawPhotoSource(editingTrainer.profile_pic || "");
         setPassword(editingTrainer.plain_password || "");
         setIsActive(editingTrainer.is_active !== false);
         setShowPassword(true);
@@ -125,15 +179,99 @@ export function TrainerModal({
         setEmail("");
         setAddress("");
         setProfilePic("");
+        setRawPhotoSource("");
         setPassword("");
         setIsActive(true);
         setShowPassword(true);
       }
+      setIsAdjustingPhoto(false);
+      setAdjustSourceUrl("");
       setError("");
     }
   }, [isOpen, editingTrainer]);
 
+  const redrawCropPreview = useCallback(() => {
+    const canvas = previewCanvasRef.current;
+    const img = adjustImgRef.current;
+    if (!canvas || !img) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    drawAdjustedImage(
+      ctx,
+      img,
+      CROP_VIEW_SIZE,
+      CROP_VIEW_SIZE,
+      cropZoom,
+      cropOffset.x,
+      cropOffset.y,
+      cropRotation
+    );
+  }, [cropZoom, cropOffset, cropRotation]);
+
+  useEffect(() => {
+    if (!isAdjustingPhoto || !adjustSourceUrl) {
+      adjustImgRef.current = null;
+      return;
+    }
+
+    let cancelled = false;
+    const img = new Image();
+    if (!adjustSourceUrl.startsWith("data:")) {
+      img.crossOrigin = "anonymous";
+    }
+    img.onload = () => {
+      if (cancelled) return;
+      adjustImgRef.current = img;
+      redrawCropPreview();
+    };
+    img.onerror = () => {
+      if (cancelled) return;
+      setError("Could not load selected image for adjustment.");
+      setIsAdjustingPhoto(false);
+    };
+    img.src = adjustSourceUrl;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdjustingPhoto, adjustSourceUrl, redrawCropPreview]);
+
+  useEffect(() => {
+    if (isAdjustingPhoto) {
+      redrawCropPreview();
+    }
+  }, [isAdjustingPhoto, redrawCropPreview]);
+
+  // Allow mouse wheel zooming inside the photo adjust viewport without scrolling the page
+  useEffect(() => {
+    const canvas = previewCanvasRef.current;
+    if (!isAdjustingPhoto || !canvas) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.12 : -0.12;
+      setCropZoom((prevZoom) => {
+        const nextZoom = Math.min(3, Math.max(1, Number((prevZoom + step).toFixed(2))));
+        setCropOffset((prevOffset) =>
+          getClampedCropOffset(prevOffset.x, prevOffset.y, nextZoom, cropRotation, adjustImgRef.current)
+        );
+        return nextZoom;
+      });
+    };
+
+    canvas.addEventListener("wheel", handleWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", handleWheel);
+  }, [isAdjustingPhoto, cropRotation]);
+
   if (!isOpen) return null;
+
+  const openPhotoAdjuster = (src: string) => {
+    setAdjustSourceUrl(src);
+    setCropZoom(1);
+    setCropOffset({ x: 0, y: 0 });
+    setCropRotation(0);
+    setIsAdjustingPhoto(true);
+  };
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -152,13 +290,42 @@ export function TrainerModal({
     setError("");
     setPhotoProcessing(true);
     try {
-      const compressed = await compressProfileImage(file);
-      setProfilePic(compressed);
+      const rawDataUrl = await readFileAsDataUrl(file);
+      setRawPhotoSource(rawDataUrl);
+      openPhotoAdjuster(rawDataUrl);
     } catch {
-      setError("Could not process the selected image. Please try another photo.");
+      setError("Could not read the selected image. Please try another photo.");
     } finally {
       setPhotoProcessing(false);
     }
+  };
+
+  const handleApplyAdjustedPhoto = () => {
+    const img = adjustImgRef.current;
+    if (!img) return;
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = CROP_OUTPUT_SIZE;
+    outCanvas.height = CROP_OUTPUT_SIZE;
+    const ctx = outCanvas.getContext("2d");
+    if (!ctx) {
+      setError("Canvas is not supported in this browser.");
+      return;
+    }
+
+    drawAdjustedImage(
+      ctx,
+      img,
+      CROP_OUTPUT_SIZE,
+      CROP_VIEW_SIZE,
+      cropZoom,
+      cropOffset.x,
+      cropOffset.y,
+      cropRotation
+    );
+
+    const finalDataUrl = outCanvas.toDataURL("image/jpeg", 0.88);
+    setProfilePic(finalDataUrl);
+    setIsAdjustingPhoto(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -302,14 +469,28 @@ export function TrainerModal({
                   />
                 </label>
                 {profilePic && (
-                  <button
-                    type="button"
-                    onClick={() => setProfilePic("")}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold cursor-pointer transition-colors"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>Remove</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openPhotoAdjuster(rawPhotoSource || profilePic)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-orange-200 text-[#FF6B00] hover:bg-orange-50 text-[11px] font-semibold cursor-pointer transition-colors"
+                      title="Zoom, rotate & adjust photo position"
+                    >
+                      <Adjust className="w-3.5 h-3.5" />
+                      <span>Adjust</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfilePic("");
+                        setRawPhotoSource("");
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Remove</span>
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -544,6 +725,188 @@ export function TrainerModal({
           </div>
         </form>
       </div>
+
+      {/* Interactive Photo Crop & Adjust Modal */}
+      {isAdjustingPhoto && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-200">
+            <div className="bg-[#141414] px-5 py-3.5 flex items-center justify-between text-white">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#FF6B00]/20 border border-[#FF6B00]/40 flex items-center justify-center text-[#FF6B00]">
+                  <Adjust className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold tracking-tight">Adjust Profile Photo</h3>
+                  <p className="text-[11px] text-gray-400">Drag to move, zoom & rotate photo</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAdjustingPhoto(false)}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-gray-300 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {/* Interactive 240x240 Crop Viewport */}
+              <div className="flex flex-col items-center">
+                <div className="relative w-[240px] h-[240px] rounded-2xl overflow-hidden border-2 border-[#FF6B00]/60 shadow-md bg-gray-100 select-none">
+                  <canvas
+                    ref={previewCanvasRef}
+                    width={CROP_VIEW_SIZE}
+                    height={CROP_VIEW_SIZE}
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      dragStateRef.current = {
+                        active: true,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        originX: cropOffset.x,
+                        originY: cropOffset.y,
+                      };
+                      setIsDraggingPhoto(true);
+                    }}
+                    onPointerMove={(e) => {
+                      if (!dragStateRef.current.active) return;
+                      const dx = e.clientX - dragStateRef.current.startX;
+                      const dy = e.clientY - dragStateRef.current.startY;
+                      const clamped = getClampedCropOffset(
+                        dragStateRef.current.originX + dx,
+                        dragStateRef.current.originY + dy,
+                        cropZoom,
+                        cropRotation,
+                        adjustImgRef.current
+                      );
+                      setCropOffset(clamped);
+                    }}
+                    onPointerUp={(e) => {
+                      if (dragStateRef.current.active) {
+                        e.currentTarget.releasePointerCapture(e.pointerId);
+                        dragStateRef.current.active = false;
+                        setIsDraggingPhoto(false);
+                      }
+                    }}
+                    onPointerCancel={() => {
+                      dragStateRef.current.active = false;
+                      setIsDraggingPhoto(false);
+                    }}
+                    className={`w-full h-full block touch-none ${
+                      isDraggingPhoto ? "cursor-grabbing" : "cursor-grab"
+                    }`}
+                  />
+                  {/* Subtle Framing Grid */}
+                  <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-black/15" />
+                </div>
+                <p className="text-[11px] text-gray-500 mt-2">
+                  Drag image to center face · Scroll wheel to zoom
+                </p>
+              </div>
+
+              {/* Zoom Slider */}
+              <div className="space-y-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                <div className="flex items-center justify-between text-[11px] font-bold text-gray-600 uppercase tracking-wider">
+                  <span>Zoom</span>
+                  <span className="font-mono text-[#FF6B00]">{cropZoom.toFixed(2)}x</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextZoom = Math.max(1, Number((cropZoom - 0.15).toFixed(2)));
+                      setCropZoom(nextZoom);
+                      setCropOffset((prev) =>
+                        getClampedCropOffset(prev.x, prev.y, nextZoom, cropRotation, adjustImgRef.current)
+                      );
+                    }}
+                    className="w-7 h-7 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
+                    title="Zoom Out"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <input
+                    type="range"
+                    min={1}
+                    max={3}
+                    step={0.05}
+                    value={cropZoom}
+                    onChange={(e) => {
+                      const nextZoom = parseFloat(e.target.value);
+                      setCropZoom(nextZoom);
+                      setCropOffset((prev) =>
+                        getClampedCropOffset(prev.x, prev.y, nextZoom, cropRotation, adjustImgRef.current)
+                      );
+                    }}
+                    className="flex-1 accent-[#FF6B00] cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextZoom = Math.min(3, Number((cropZoom + 0.15).toFixed(2)));
+                      setCropZoom(nextZoom);
+                      setCropOffset((prev) =>
+                        getClampedCropOffset(prev.x, prev.y, nextZoom, cropRotation, adjustImgRef.current)
+                      );
+                    }}
+                    className="w-7 h-7 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
+                    title="Zoom In"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextRot = (cropRotation + 90) % 360;
+                      setCropRotation(nextRot);
+                      setCropOffset((prev) =>
+                        getClampedCropOffset(prev.x, prev.y, cropZoom, nextRot, adjustImgRef.current)
+                      );
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 text-[11px] font-semibold cursor-pointer transition-colors"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Rotate 90°</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCropZoom(1);
+                      setCropRotation(0);
+                      setCropOffset({ x: 0, y: 0 });
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 text-[11px] font-semibold cursor-pointer transition-colors"
+                  >
+                    <ArrowUturnLeft className="w-3.5 h-3.5" />
+                    <span>Reset</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsAdjustingPhoto(false)}
+                  className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApplyAdjustedPhoto}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF6B00] hover:bg-[#e56000] text-white text-xs font-bold shadow-sm cursor-pointer transition-colors"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Save Photo</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
