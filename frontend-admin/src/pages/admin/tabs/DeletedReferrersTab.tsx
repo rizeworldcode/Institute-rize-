@@ -1,4 +1,4 @@
-import { RiRestartLine as RotateCcw, RiUserForbidLine as UserX } from "react-icons/ri";
+import { RiRestartFill as RotateCcw, RiUserForbidFill as UserX } from "react-icons/ri";
 
 interface DeletedReferrersTabProps {
   deletedReferrers: any[];

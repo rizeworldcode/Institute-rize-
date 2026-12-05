@@ -1,23 +1,28 @@
 import {
-  RiCloseLine as X,
-  RiUser3Line as User,
-  RiCalendar2Line as Calendar,
-  RiBookOpenLine as BookOpen,
-  RiErrorWarningLine as AlertCircle,
-  RiMessage2Line as MessageSquare,
-  RiFireLine as Flame,
-  RiBuilding2Line as Building,
-  RiChat3Line as MessageCircle,
-  RiEdit2Line as Edit2,
-  RiFileCopyLine as Copy,
-  RiCheckLine as Check,
-  RiCalendarCheckLine as CalendarCheck,
-  RiTimeLine as Clock,
-  RiHistoryLine as History,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiLoopRightLine as RotateCw
+  HiXMark as X,
+  HiUser as User,
+  HiCalendarDays as Calendar,
+  HiBookOpen as BookOpen,
+  HiExclamationCircle as AlertCircle,
+  HiChatBubbleLeftRight as MessageSquare,
+  HiFire as Flame,
+  HiBuildingOffice2 as Building,
+  HiCheck as Check,
+  HiClock as Clock,
+  HiCheckCircle as CheckCircle2,
+  HiAcademicCap as GraduationCap,
+  HiGlobeAlt as Globe,
+  HiBolt as Zap
+} from "react-icons/hi2";
+import {
+  RiChat3Fill as MessageCircle,
+  RiEdit2Fill as Edit2,
+  RiFileCopyFill as Copy,
+  RiCalendarCheckFill as CalendarCheck,
+  RiHistoryFill as History,
+  RiLoopRightFill as RotateCw
 } from "react-icons/ri";
-import { TbPhoneCall as PhoneCall } from "react-icons/tb";
+import { FaPhoneVolume as PhoneCall, FaPhoneSlash as PhoneOff, FaSchool as School } from "react-icons/fa6";
 import { useState, useMemo, useEffect } from "react";
 import { StudentLead } from "../types";
 import { getApiUrl } from "../../../utils/api";
@@ -193,13 +198,13 @@ export function StudentLeadDetailsModal({ lead, onClose, onEdit, onLeadUpdated }
       case "Not Connected":
         return (
           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/80 flex items-center gap-1 shadow-2xs">
-            📵 Not Connected
+            <PhoneOff size={11} className="text-amber-600 shrink-0" /> Not Connected
           </span>
         );
       default:
         return (
           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center gap-1 shadow-2xs">
-            📞 Connected
+            <PhoneCall size={11} className="text-emerald-600 shrink-0" /> Connected
           </span>
         );
     }
@@ -296,29 +301,29 @@ export function StudentLeadDetailsModal({ lead, onClose, onEdit, onLeadUpdated }
                 </span>
                 
                 {/* Total Calls Pill */}
-                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-black bg-purple-100 text-purple-900 border border-purple-200 shadow-2xs">
-                  📞 {callBreakdown.total} {callBreakdown.total === 1 ? "Call Made" : "Calls Made"}
+                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-black bg-purple-100 text-purple-900 border border-purple-200 shadow-2xs inline-flex items-center gap-1">
+                  <PhoneCall size={10} className="text-purple-700" /> {callBreakdown.total} {callBreakdown.total === 1 ? "Call Made" : "Calls Made"}
                 </span>
 
                 {/* Outcome breakdown pills */}
                 {callBreakdown.connected > 0 && (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs">
-                    ✅ {callBreakdown.connected} Connected
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs inline-flex items-center gap-1">
+                    <CheckCircle2 size={11} className="text-emerald-600" /> {callBreakdown.connected} Connected
                   </span>
                 )}
                 {callBreakdown.demoCompleted > 0 && (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 shadow-2xs">
-                    🎓 {callBreakdown.demoCompleted} Demo Completed
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 shadow-2xs inline-flex items-center gap-1">
+                    <GraduationCap size={11} className="text-teal-600" /> {callBreakdown.demoCompleted} Demo Completed
                   </span>
                 )}
                 {callBreakdown.yesDemo > 0 && (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 shadow-2xs">
-                    📅 {callBreakdown.yesDemo} Demo Sched.
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 shadow-2xs inline-flex items-center gap-1">
+                    <CalendarCheck size={11} className="text-indigo-600" /> {callBreakdown.yesDemo} Demo Sched.
                   </span>
                 )}
                 {callBreakdown.notConnected > 0 && (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
-                    📵 {callBreakdown.notConnected} Not Connected
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs inline-flex items-center gap-1">
+                    <PhoneOff size={10} className="text-amber-600" /> {callBreakdown.notConnected} Not Connected
                   </span>
                 )}
 
@@ -458,7 +463,15 @@ export function StudentLeadDetailsModal({ lead, onClose, onEdit, onLeadUpdated }
                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold mt-1 ${
                   activeLead.is_from_workshop ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-neutral-100 text-neutral-800"
                 }`}>
-                  {activeLead.is_from_workshop ? "🏫 Workshop" : "🌐 Other Source"}
+                  {activeLead.is_from_workshop ? (
+                    <>
+                      <School size={12} className="text-indigo-600" /> Workshop
+                    </>
+                  ) : (
+                    <>
+                      <Globe size={12} className="text-neutral-600" /> Other Source
+                    </>
+                  )}
                 </span>
               </div>
               {!activeLead.is_from_workshop && (
@@ -525,15 +538,15 @@ export function StudentLeadDetailsModal({ lead, onClose, onEdit, onLeadUpdated }
                 <span className="text-xs text-neutral-400 block font-medium">Demo Class Status</span>
                 {activeLead.demo_class_taken ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold mt-1 bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    ✅ Demo Class Taken
+                    <CheckCircle2 size={13} className="text-emerald-600" /> Demo Class Taken
                   </span>
                 ) : activeLead.status === "Demo Scheduled" ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold mt-1 bg-amber-50 text-amber-800 border border-amber-200 font-mono">
-                    🟠 Demo Scheduled
+                    <CalendarCheck size={13} className="text-amber-600" /> Demo Scheduled
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold mt-1 bg-neutral-100 text-neutral-600">
-                    ⏳ No Demo Class Taken Yet
+                    <Clock size={13} className="text-neutral-500" /> No Demo Class Taken Yet
                   </span>
                 )}
               </div>
@@ -623,7 +636,7 @@ export function StudentLeadDetailsModal({ lead, onClose, onEdit, onLeadUpdated }
             <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black text-neutral-800 flex items-center gap-1.5 uppercase tracking-wide">
-                  ⚡ Quick Log New Dial (तुरंत नया कॉल रिकॉर्ड करें):
+                  <Zap size={13} className="text-[#ee591e]" /> Quick Log New Dial (तुरंत नया कॉल रिकॉर्ड करें):
                 </span>
                 {isLoggingCall && (
                   <span className="text-[11px] text-purple-600 font-bold flex items-center gap-1 animate-pulse">
@@ -652,49 +665,49 @@ export function StudentLeadDetailsModal({ lead, onClose, onEdit, onLeadUpdated }
                   type="button"
                   disabled={isLoggingCall}
                   onClick={() => handleQuickCallLog("Connected")}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <PhoneCall size={12} className="text-emerald-600" /> 📞 Connected
+                  <PhoneCall size={11} className="text-emerald-600" /> Connected
                 </button>
                 <button
                   type="button"
                   disabled={isLoggingCall}
                   onClick={() => handleQuickCallLog("Not Connected")}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  📵 Not Connected
+                  <PhoneOff size={11} className="text-amber-600" /> Not Connected
                 </button>
                 <button
                   type="button"
                   disabled={isLoggingCall}
                   onClick={() => handleQuickCallLog("Yes for Demo")}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-300 hover:bg-indigo-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-300 hover:bg-indigo-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <CalendarCheck size={12} className="text-indigo-600" /> 📅 Yes for Demo
+                  <CalendarCheck size={12} className="text-indigo-600" /> Yes for Demo
                 </button>
                 <button
                   type="button"
                   disabled={isLoggingCall}
                   onClick={() => handleQuickCallLog("Demo Completed")}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-50 text-teal-800 border border-teal-300 hover:bg-teal-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-50 text-teal-800 border border-teal-300 hover:bg-teal-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <CheckCircle2 size={12} className="text-teal-600" /> 🎓 Demo Completed
+                  <GraduationCap size={13} className="text-teal-600" /> Demo Completed
                 </button>
                 <button
                   type="button"
                   disabled={isLoggingCall}
                   onClick={() => handleQuickCallLog("Told Later")}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-800 border border-purple-300 hover:bg-purple-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-800 border border-purple-300 hover:bg-purple-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <Clock size={12} className="text-purple-600" /> ⏰ Told Later
+                  <Clock size={12} className="text-purple-600" /> Told Later
                 </button>
                 <button
                   type="button"
                   disabled={isLoggingCall}
                   onClick={() => handleQuickCallLog("No")}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-800 border border-rose-300 hover:bg-rose-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-800 border border-rose-300 hover:bg-rose-100 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <AlertCircle size={12} className="text-rose-600" /> ❌ No / Dropped
+                  <AlertCircle size={12} className="text-rose-600" /> No / Dropped
                 </button>
               </div>
             </div>
@@ -733,7 +746,7 @@ export function StudentLeadDetailsModal({ lead, onClose, onEdit, onLeadUpdated }
                             {roundLabel}
                           </span>
                           <span className="text-xs font-semibold text-neutral-700 flex items-center gap-1">
-                            👤 Taken By: <strong className="text-neutral-900">{item.taken_by || activeLead.followup_taken_by || "Staff"}</strong>
+                            <User size={12} className="text-blue-600 shrink-0" /> Taken By: <strong className="text-neutral-900">{item.taken_by || activeLead.followup_taken_by || "Staff"}</strong>
                           </span>
                         </div>
 

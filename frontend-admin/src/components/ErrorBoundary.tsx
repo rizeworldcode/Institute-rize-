@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from "react";
-import { RiAlertLine as AlertTriangle, RiRestartLine as RotateCcw, RiHome5Line as Home } from "react-icons/ri";
+import { HiExclamationTriangle as AlertTriangle, HiHome as Home } from "react-icons/hi2";
+import { RiRestartFill as RotateCcw } from "react-icons/ri";
 
 interface Props {
   children: ReactNode;

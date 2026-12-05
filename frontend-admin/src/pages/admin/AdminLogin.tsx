@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  RiLock2Line as Lock,
-  RiMailLine as Mail,
-  RiArrowRightLine as ArrowRight,
-  RiEyeLine as Eye,
-  RiEyeOffLine as EyeOff,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiCloseCircleLine as XCircle,
-  RiErrorWarningLine as AlertCircle
-} from "react-icons/ri";
+  HiLockClosed as Lock,
+  HiEnvelope as Mail,
+  HiArrowRight as ArrowRight,
+  HiEye as Eye,
+  HiEyeSlash as EyeOff,
+  HiCheckCircle as CheckCircle2,
+  HiXCircle as XCircle,
+  HiExclamationCircle as AlertCircle
+} from "react-icons/hi2";
 import Reveal from "../../components/Reveal";
 import { getApiUrl } from "../../utils/api";
 

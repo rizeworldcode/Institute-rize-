@@ -1,18 +1,17 @@
 import { useState, useEffect } from "react";
 import {
-  RiCloseLine as X,
-  RiCalendar2Line as Calendar,
-  RiTimeLine as Clock,
-  RiMapPinLine as MapPin,
-  RiVideoOnLine as Video,
-  RiGroupLine as Users,
-  RiBookOpenLine as BookOpen,
-  RiStackLine as Layers,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiSparklingLine as Sparkles,
-  RiUserFollowLine as UserCheck,
-  RiRestartLine as RotateCcw
-} from "react-icons/ri";
+  HiXMark as X,
+  HiCalendarDays as Calendar,
+  HiClock as Clock,
+  HiMapPin as MapPin,
+  HiVideoCamera as Video,
+  HiUsers as Users,
+  HiBookOpen as BookOpen,
+  HiSquare3Stack3D as Layers,
+  HiCheckCircle as CheckCircle2,
+  HiSparkles as Sparkles
+} from "react-icons/hi2";
+import { RiUserFollowFill as UserCheck, RiRestartFill as RotateCcw } from "react-icons/ri";
 import { Batch, BatchMode, BatchModule, BatchModuleStatus, BatchStatus } from "../types";
 import { getApiUrl } from "../../../utils/api";
 

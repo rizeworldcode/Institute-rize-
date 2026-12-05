@@ -1,18 +1,18 @@
 import { useState, useEffect } from "react";
 import {
-  RiCloseLine as X,
-  RiUserFollowLine as UserCheck,
-  RiKey2Line as Key,
-  RiEyeLine as Eye,
-  RiEyeOffLine as EyeOff,
-  RiRefreshLine as RefreshCw,
-  RiBookOpenLine as BookOpen,
-  RiPhoneLine as Phone,
-  RiMailLine as Mail,
-  RiMapPinLine as MapPin,
-  RiHashtag as Hash,
-  RiErrorWarningLine as AlertCircle
-} from "react-icons/ri";
+  HiXMark as X,
+  HiKey as Key,
+  HiEye as Eye,
+  HiEyeSlash as EyeOff,
+  HiArrowPath as RefreshCw,
+  HiBookOpen as BookOpen,
+  HiPhone as Phone,
+  HiEnvelope as Mail,
+  HiMapPin as MapPin,
+  HiHashtag as Hash,
+  HiExclamationCircle as AlertCircle
+} from "react-icons/hi2";
+import { RiUserFollowFill as UserCheck } from "react-icons/ri";
 import { Trainer } from "../types";
 import { apiRequest } from "../../../utils/api";
 

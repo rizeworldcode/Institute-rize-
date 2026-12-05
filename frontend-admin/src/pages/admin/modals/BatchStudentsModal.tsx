@@ -1,20 +1,20 @@
 import { useState, useMemo, useEffect } from "react";
 import {
-  RiCloseLine as X,
-  RiSearchLine as Search,
-  RiUserAddLine as UserPlus,
-  RiDeleteBin6Line as Trash2,
-  RiPhoneLine as Phone,
-  RiMessage2Line as MessageSquare,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiErrorWarningLine as AlertCircle,
-  RiGroupLine as Users,
-  RiBookOpenLine as BookOpen,
-  RiArrowLeftRightLine as ArrowRightLeft,
-  RiStackLine as Layers,
-  RiTimeLine as Clock,
-  RiCalendar2Line as Calendar
-} from "react-icons/ri";
+  HiXMark as X,
+  HiMagnifyingGlass as Search,
+  HiUserPlus as UserPlus,
+  HiTrash as Trash2,
+  HiPhone as Phone,
+  HiChatBubbleLeftRight as MessageSquare,
+  HiCheckCircle as CheckCircle2,
+  HiExclamationCircle as AlertCircle,
+  HiUsers as Users,
+  HiBookOpen as BookOpen,
+  HiArrowsRightLeft as ArrowRightLeft,
+  HiSquare3Stack3D as Layers,
+  HiClock as Clock,
+  HiCalendarDays as Calendar
+} from "react-icons/hi2";
 import { Batch, BatchStudent, Student } from "../types";
 import { getApiUrl } from "../../../utils/api";
 import { MASTER_COURSE_MODULES } from "./BatchModal";

@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import { Inquiry } from "../types";
 import {
-  RiEyeLine as Eye,
-  RiCloseLine as X,
-  RiMessage2Line as MessageSquare,
-  RiCalendar2Line as Calendar,
-  RiUser3Line as User,
-  RiPhoneLine as Phone,
-  RiBookOpenLine as BookOpen
-} from "react-icons/ri";
+  HiEye as Eye,
+  HiXMark as X,
+  HiChatBubbleLeftRight as MessageSquare,
+  HiCalendarDays as Calendar,
+  HiUser as User,
+  HiPhone as Phone,
+  HiBookOpen as BookOpen
+} from "react-icons/hi2";
 import { getApiUrl } from "../../../utils/api";
 
 export function InquiryTab() {

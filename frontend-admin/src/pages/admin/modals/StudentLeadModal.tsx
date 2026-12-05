@@ -1,25 +1,24 @@
 import { useState, useEffect, useMemo } from "react";
 import {
-  RiCloseLine as X,
-  RiUser3Line as User,
-  RiPhoneLine as Phone,
-  RiMapPinLine as MapPin,
-  RiSchoolLine as School,
-  RiGraduationCapLine as GraduationCap,
-  RiCalendar2Line as Calendar,
-  RiBookOpenLine as BookOpen,
-  RiErrorWarningLine as AlertCircle,
-  RiMessage2Line as MessageSquare,
-  RiTimeLine as Clock,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiFireLine as Flame,
-  RiAwardLine as Award,
-  RiBuilding2Line as Building,
-  RiSparklingLine as Sparkles,
-  RiAddLine as Plus,
-  RiHistoryLine as History,
-  RiCalendarCheckLine as CalendarCheck
-} from "react-icons/ri";
+  HiXMark as X,
+  HiUser as User,
+  HiPhone as Phone,
+  HiMapPin as MapPin,
+  HiAcademicCap as GraduationCap,
+  HiCalendarDays as Calendar,
+  HiBookOpen as BookOpen,
+  HiExclamationCircle as AlertCircle,
+  HiChatBubbleLeftRight as MessageSquare,
+  HiClock as Clock,
+  HiCheckCircle as CheckCircle2,
+  HiFire as Flame,
+  HiBuildingOffice2 as Building,
+  HiSparkles as Sparkles,
+  HiPlus as Plus,
+  HiXCircle as XCircle
+} from "react-icons/hi2";
+import { RiAwardFill as Award, RiHistoryFill as History, RiCalendarCheckFill as CalendarCheck } from "react-icons/ri";
+import { FaSchool as School, FaPhoneVolume as PhoneCall, FaPhoneSlash as PhoneOff } from "react-icons/fa6";
 import { StudentLead } from "../types";
 
 interface StudentLeadModalProps {
@@ -726,14 +725,15 @@ export function StudentLeadModal({ isOpen, onClose, onSave, lead }: StudentLeadM
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                   {[
-                    { key: "Yes for Demo", label: "✨ Yes for Demo", color: "text-indigo-700 bg-indigo-50 border-indigo-300 ring-indigo-200" },
-                    { key: "Demo Completed", label: "🎓 Demo Completed", color: "text-teal-700 bg-teal-50 border-teal-300 ring-teal-200" },
-                    { key: "Connected", label: "📞 Connected", color: "text-emerald-700 bg-emerald-50 border-emerald-300 ring-emerald-200" },
-                    { key: "Told Later", label: "⏳ Told Later", color: "text-purple-700 bg-purple-50 border-purple-300 ring-purple-200" },
-                    { key: "No", label: "❌ No / Dropped", color: "text-rose-700 bg-rose-50 border-rose-300 ring-rose-200" },
-                    { key: "Not Connected", label: "📵 Not Connected", color: "text-amber-700 bg-amber-50 border-amber-300 ring-amber-200" }
+                    { key: "Yes for Demo", label: "Yes for Demo", Icon: Sparkles, color: "text-indigo-700 bg-indigo-50 border-indigo-300 ring-indigo-200" },
+                    { key: "Demo Completed", label: "Demo Completed", Icon: GraduationCap, color: "text-teal-700 bg-teal-50 border-teal-300 ring-teal-200" },
+                    { key: "Connected", label: "Connected", Icon: PhoneCall, color: "text-emerald-700 bg-emerald-50 border-emerald-300 ring-emerald-200" },
+                    { key: "Told Later", label: "Told Later", Icon: Clock, color: "text-purple-700 bg-purple-50 border-purple-300 ring-purple-200" },
+                    { key: "No", label: "No / Dropped", Icon: XCircle, color: "text-rose-700 bg-rose-50 border-rose-300 ring-rose-200" },
+                    { key: "Not Connected", label: "Not Connected", Icon: PhoneOff, color: "text-amber-700 bg-amber-50 border-amber-300 ring-amber-200" }
                   ].map((item) => {
                     const isSelected = callOutcome === item.key;
+                    const ItemIcon = item.Icon;
                     return (
                       <button
                         type="button"
@@ -761,7 +761,8 @@ export function StudentLeadModal({ isOpen, onClose, onSave, lead }: StudentLeadM
                             : "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300"
                         }`}
                       >
-                        {item.label}
+                        <ItemIcon size={13} className="shrink-0" />
+                        <span>{item.label}</span>
                       </button>
                     );
                   })}
@@ -784,12 +785,12 @@ export function StudentLeadModal({ isOpen, onClose, onSave, lead }: StudentLeadM
                   }}
                   className="w-full px-4 py-2.5 text-sm bg-white border border-neutral-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 transition-all font-semibold text-neutral-900 cursor-pointer"
                 >
-                  <option value="New Inquiry">🔵 New Inquiry</option>
-                  <option value="In Follow-up">🟣 In Follow-up</option>
-                  <option value="Demo Scheduled">🟠 Demo Scheduled</option>
-                  <option value="Demo Completed">🟢 Demo Completed</option>
-                  <option value="Converted">✅ Converted / Enrolled</option>
-                  <option value="Lost">🔴 Lost / Dropped</option>
+                  <option value="New Inquiry">New Inquiry</option>
+                  <option value="In Follow-up">In Follow-up</option>
+                  <option value="Demo Scheduled">Demo Scheduled</option>
+                  <option value="Demo Completed">Demo Completed</option>
+                  <option value="Converted">Converted / Enrolled</option>
+                  <option value="Lost">Lost / Dropped</option>
                 </select>
               </div>
 
@@ -827,8 +828,8 @@ export function StudentLeadModal({ isOpen, onClose, onSave, lead }: StudentLeadM
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-bold text-amber-900 bg-amber-200/90 px-2.5 py-0.5 rounded-full border border-amber-300 shadow-2xs">
-                      🟠 Demo Scheduled
+                    <span className="text-[11px] font-bold text-amber-900 bg-amber-200/90 px-2.5 py-0.5 rounded-full border border-amber-300 shadow-2xs inline-flex items-center gap-1">
+                      <CalendarCheck size={11} className="text-amber-700 shrink-0" /> Demo Scheduled
                     </span>
                   </div>
 
@@ -949,16 +950,18 @@ export function StudentLeadModal({ isOpen, onClose, onSave, lead }: StudentLeadM
                               <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-black text-[10px]">
                                 Call #{callNum}
                               </span>
-                              <span className="font-bold text-neutral-800">
-                                👤 {item.taken_by || "Staff"}
+                              <span className="font-bold text-neutral-800 inline-flex items-center gap-1">
+                                <User size={11} className="text-blue-600 shrink-0" /> {item.taken_by || "Staff"}
                               </span>
                               {item.call_outcome && (
-                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${
+                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border inline-flex items-center gap-1 ${
                                   item.call_outcome === "Not Connected"
                                     ? "bg-amber-50 text-amber-800 border-amber-200"
                                     : "bg-indigo-50 text-indigo-700 border-indigo-200/60"
                                 }`}>
-                                  {item.call_outcome === "Not Connected" ? "📵 Not Connected" : item.call_outcome}
+                                  {item.call_outcome === "Not Connected" ? (
+                                    <><PhoneOff size={10} className="shrink-0" /> Not Connected</>
+                                  ) : item.call_outcome}
                                 </span>
                               )}
                             </div>

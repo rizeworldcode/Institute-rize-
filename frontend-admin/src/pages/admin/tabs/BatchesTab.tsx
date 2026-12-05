@@ -1,21 +1,20 @@
 import { useState, useMemo, useEffect } from "react";
 import {
-  RiStackLine as Layers,
-  RiAddLine as Plus,
-  RiSearchLine as Search,
-  RiRefreshLine as RefreshCw,
-  RiGroupLine as Users,
-  RiCalendar2Line as Calendar,
-  RiTimeLine as Clock,
-  RiMapPinLine as MapPin,
-  RiVideoOnLine as Video,
-  RiEdit2Line as Edit2,
-  RiDeleteBin6Line as Trash2,
-  RiBookOpenLine as BookOpen,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiArrowRightLine as ArrowRight,
-  RiRestartLine as RotateCcw
-} from "react-icons/ri";
+  HiSquare3Stack3D as Layers,
+  HiPlus as Plus,
+  HiMagnifyingGlass as Search,
+  HiArrowPath as RefreshCw,
+  HiUsers as Users,
+  HiCalendarDays as Calendar,
+  HiClock as Clock,
+  HiMapPin as MapPin,
+  HiVideoCamera as Video,
+  HiTrash as Trash2,
+  HiBookOpen as BookOpen,
+  HiCheckCircle as CheckCircle2,
+  HiArrowRight as ArrowRight
+} from "react-icons/hi2";
+import { RiEdit2Fill as Edit2, RiRestartFill as RotateCcw } from "react-icons/ri";
 import { Batch, BatchModuleStatus, BatchStatus, BatchStats, Student } from "../types";
 import { getApiUrl } from "../../../utils/api";
 import { BatchModal } from "../modals/BatchModal";

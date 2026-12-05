@@ -1,4 +1,5 @@
-import { RiArrowLeftLine as ArrowLeft, RiAccountCircleLine as UserCircle, RiEdit2Line as Edit2, RiEyeLine as Eye, RiDeleteBin6Line as Trash2 } from "react-icons/ri";
+import { HiArrowLeft as ArrowLeft, HiUserCircle as UserCircle, HiEye as Eye, HiTrash as Trash2 } from "react-icons/hi2";
+import { RiEdit2Fill as Edit2 } from "react-icons/ri";
 
 interface ReferredByTabProps {
   selectedReferrer: any;

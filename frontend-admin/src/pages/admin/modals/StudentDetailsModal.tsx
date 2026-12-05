@@ -1,29 +1,32 @@
 import { useState, useMemo } from "react";
 import {
-  RiAccountCircleLine as UserCircle,
-  RiCloseLine as X,
-  RiCashLine as Banknote,
-  RiWallet3Line as Wallet,
-  RiBankCardLine as CreditCard,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiCalendar2Line as Calendar,
-  RiBookOpenLine as BookOpen,
-  RiContactsLine as Contact,
-  RiPhoneLine as Phone,
-  RiMailLine as Mail,
-  RiMapPinLine as MapPin,
-  RiPulseLine as Activity,
-  RiDeleteBin6Line as Trash2,
-  RiFileTextLine as FileText,
-  RiAwardLine as Award,
-  RiDownload2Line as Download,
-  RiExternalLinkLine as ExternalLink,
-  RiEyeLine as Eye,
-  RiLoader4Line as Loader2,
-  RiStackLine as Layers,
-  RiTimeLine as Clock
+  HiUserCircle as UserCircle,
+  HiXMark as X,
+  HiWallet as Wallet,
+  HiCreditCard as CreditCard,
+  HiCheckCircle as CheckCircle2,
+  HiCalendarDays as Calendar,
+  HiBookOpen as BookOpen,
+  HiPhone as Phone,
+  HiEnvelope as Mail,
+  HiMapPin as MapPin,
+  HiTrash as Trash2,
+  HiDocumentText as FileText,
+  HiEye as Eye,
+  HiSquare3Stack3D as Layers,
+  HiClock as Clock,
+  HiLockClosed as Lock
+} from "react-icons/hi2";
+import {
+  RiCashFill as Banknote,
+  RiContactsFill as Contact,
+  RiPulseFill as Activity,
+  RiAwardFill as Award,
+  RiDownload2Fill as Download,
+  RiExternalLinkFill as ExternalLink,
+  RiLoader4Line as Loader2
 } from "react-icons/ri";
-import { TbCurrencyRupee as IndianRupee } from "react-icons/tb";
+import { FaIndianRupeeSign as IndianRupee } from "react-icons/fa6";
 import { StudentInvoiceModal } from "./StudentInvoiceModal";
 import { MASTER_COURSE_MODULES } from "./BatchModal";
 import { API_BASE_URL, getApiUrl } from "../../../utils/api";
@@ -302,8 +305,8 @@ export function StudentDetailsModal({ student, onClose, onDelete, onModulesUpdat
                      }`}
                      title={isFeeClear ? "Download Official Course Certificate (HD)" : `Fee pending (₹${student.pendingFees || 0}). Both Course Completion and Fee Clearance required.`}
                   >
-                     {downloadingCert ? <Loader2 size={15} className="animate-spin" /> : <Award size={15} />}
-                     <span>{downloadingCert ? "Downloading..." : (isFeeClear ? "Download Certificate" : "🔒 Fee Pending")}</span>
+                     {downloadingCert ? <Loader2 size={15} className="animate-spin" /> : isFeeClear ? <Award size={15} /> : <Lock size={14} />}
+                     <span>{downloadingCert ? "Downloading..." : (isFeeClear ? "Download Certificate" : "Fee Pending")}</span>
                   </button>
 
                   {onDelete && (
@@ -773,7 +776,7 @@ export function StudentDetailsModal({ student, onClose, onDelete, onModulesUpdat
                         ) : !isFeeClear ? (
                            <div className="bg-orange-50/70 p-3.5 rounded-2xl border border-orange-200/80 flex items-center justify-between gap-3">
                               <div className="text-xs text-orange-900">
-                                 <span className="font-bold">🔒 Certificate Locked:</span> Student fee is pending (Pending: ₹{student.pendingFees || 0}). Both Course Completion and 100% Fee Clearance are strictly required to issue certificate.
+                                 <span className="font-bold inline-flex items-center gap-1"><Lock size={12} className="text-orange-600 shrink-0" /> Certificate Locked:</span> Student fee is pending (Pending: ₹{student.pendingFees || 0}). Both Course Completion and 100% Fee Clearance are strictly required to issue certificate.
                               </div>
                               <span className="px-2.5 py-1 bg-orange-100 text-orange-700 rounded-lg text-xs font-bold border border-orange-200 shrink-0">
                                  Fee Pending

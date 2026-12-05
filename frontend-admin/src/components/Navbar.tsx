@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  RiCloseLine as X,
-  RiHome5Line as Home,
-  RiGroupLine as Users,
-  RiBriefcase4Line as Briefcase,
-  RiMoreLine as MoreHorizontal,
-  RiMore2Line as MoreVertical,
-  RiLogoutBoxRLine as LogOut
-} from "react-icons/ri";
+  HiXMark as X,
+  HiHome as Home,
+  HiUsers as Users,
+  HiBriefcase as Briefcase,
+  HiEllipsisHorizontal as MoreHorizontal,
+  HiEllipsisVertical as MoreVertical
+} from "react-icons/hi2";
+import { RiLogoutBoxRFill as LogOut } from "react-icons/ri";
 import { getApiUrl } from "../utils/api";
 
 

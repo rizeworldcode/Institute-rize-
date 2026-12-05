@@ -1,28 +1,30 @@
 import { useState, useEffect } from "react";
 import {
-  RiCloseLine as X,
-  RiAddLine as Plus,
-  RiEdit2Line as Edit2,
-  RiDeleteBin6Line as Trash2,
-  RiShieldCheckLine as ShieldCheck,
-  RiMailLine as Mail,
-  RiLock2Line as Lock,
-  RiUser3Line as User,
-  RiCheckLine as Check,
-  RiCheckboxLine as CheckSquare,
+  HiXMark as X,
+  HiPlus as Plus,
+  HiTrash as Trash2,
+  HiShieldCheck as ShieldCheck,
+  HiEnvelope as Mail,
+  HiLockClosed as Lock,
+  HiUser as User,
+  HiCheck as Check,
+  HiExclamationCircle as AlertCircle,
+  HiSquares2X2 as LayoutDashboard,
+  HiUserPlus as UserPlus,
+  HiUserCircle as UserCircle,
+  HiUserMinus as UserMinus,
+  HiKey as Key,
+  HiArrowPath as RefreshCw,
+  HiSquare3Stack3D as Layers
+} from "react-icons/hi2";
+import {
+  RiEdit2Fill as Edit2,
+  RiCheckboxFill as CheckSquare,
   RiCheckboxBlankLine as Square,
-  RiErrorWarningLine as AlertCircle,
-  RiDashboardLine as LayoutDashboard,
-  RiUserAddLine as UserPlus,
-  RiFocus3Line as Target,
-  RiQuestionAnswerLine as MessagesSquare,
-  RiAccountCircleLine as UserCircle,
-  RiUserForbidLine as UserX,
-  RiUserUnfollowLine as UserMinus,
-  RiKey2Line as Key,
-  RiRefreshLine as RefreshCw,
-  RiStackLine as Layers,
-  RiUserFollowLine as UserCheck
+  RiFocus3Fill as Target,
+  RiQuestionAnswerFill as MessagesSquare,
+  RiUserForbidFill as UserX,
+  RiUserFollowFill as UserCheck
 } from "react-icons/ri";
 import { apiRequest } from "../../../utils/api";
 

@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  RiMailLine as Mail,
-  RiArrowLeftLine as ArrowLeft,
-  RiKey2Line as Key,
-  RiLock2Line as Lock,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiErrorWarningLine as AlertCircle
-} from "react-icons/ri";
+  HiEnvelope as Mail,
+  HiArrowLeft as ArrowLeft,
+  HiKey as Key,
+  HiLockClosed as Lock,
+  HiCheckCircle as CheckCircle2,
+  HiExclamationCircle as AlertCircle
+} from "react-icons/hi2";
 import Reveal from "../../components/Reveal";
 import { PasswordRequirements, checkPasswordValidity } from "./AdminLogin";
 import { getApiUrl } from "../../utils/api";

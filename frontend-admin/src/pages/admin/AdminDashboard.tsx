@@ -1,45 +1,49 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  RiGroupLine as Users,
-  RiSearchLine as Search,
-  RiAddLine as Plus,
-  RiEdit2Line as Edit2,
-  RiLogoutBoxRLine as LogOut,
-  RiShieldLine as Shield,
-  RiMenuLine as Menu,
-  RiErrorWarningLine as AlertCircle,
-  RiDashboardLine as LayoutDashboard,
-  RiQuestionAnswerLine as MessagesSquare,
-  RiMessage2Line as MessageSquare,
-  RiCloseLine as X,
-  RiArrowLeftLine as ArrowLeft,
-  RiAwardLine as Award,
-  RiNotification3Line as Bell,
-  RiAccountCircleLine as UserCircle,
-  RiMailLine as Mail,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiPulseLine as Activity,
-  RiDeleteBin6Line as Trash2,
-  RiUserForbidLine as UserX,
-  RiUserUnfollowLine as UserMinus,
-  RiFileTextLine as FileText,
-  RiFilter3Line as Filter,
-  RiDownload2Line as Download,
-  RiFocus3Line as Target,
-  RiPhoneLine as Phone,
-  RiCalendar2Line as Calendar,
-  RiTimeLine as Clock,
-  RiAlertLine as AlertTriangle,
-  RiArrowRightSLine as ChevronRight,
-  RiUserFollowLine as UserCheck,
-  RiRefreshLine as RefreshCw,
-  RiMoreLine as MoreHorizontal,
-  RiArrowDownSLine as ChevronDown,
-  RiKey2Line as Key,
-  RiStackLine as Layers
+  HiUsers as Users,
+  HiMagnifyingGlass as Search,
+  HiPlus as Plus,
+  HiShieldExclamation as Shield,
+  HiBars3 as Menu,
+  HiExclamationCircle as AlertCircle,
+  HiSquares2X2 as LayoutDashboard,
+  HiChatBubbleLeftRight as MessageSquare,
+  HiXMark as X,
+  HiArrowLeft as ArrowLeft,
+  HiBell as Bell,
+  HiUserCircle as UserCircle,
+  HiEnvelope as Mail,
+  HiCheckCircle as CheckCircle2,
+  HiTrash as Trash2,
+  HiUserMinus as UserMinus,
+  HiDocumentText as FileText,
+  HiFunnel as Filter,
+  HiPhone as Phone,
+  HiCalendarDays as Calendar,
+  HiClock as Clock,
+  HiExclamationTriangle as AlertTriangle,
+  HiChevronRight as ChevronRight,
+  HiArrowPath as RefreshCw,
+  HiEllipsisHorizontal as MoreHorizontal,
+  HiChevronDown as ChevronDown,
+  HiKey as Key,
+  HiSquare3Stack3D as Layers,
+  HiAcademicCap as GraduationCap,
+  HiBolt as Zap
+} from "react-icons/hi2";
+import {
+  RiEdit2Fill as Edit2,
+  RiLogoutBoxRFill as LogOut,
+  RiQuestionAnswerFill as MessagesSquare,
+  RiAwardFill as Award,
+  RiPulseFill as Activity,
+  RiUserForbidFill as UserX,
+  RiDownload2Fill as Download,
+  RiFocus3Fill as Target,
+  RiUserFollowFill as UserCheck
 } from "react-icons/ri";
-import { TbCurrencyRupee as IndianRupee } from "react-icons/tb";
+import { FaIndianRupeeSign as IndianRupee } from "react-icons/fa6";
 
 import { Student } from "./types";
 import { StudentModal } from "./modals/StudentModal";
@@ -2397,7 +2401,7 @@ export default function AdminDashboard() {
                                   {/* Course */}
                                   {course && course !== "Course N/A" && (
                                     <span className="inline-flex items-center gap-1 bg-neutral-100/80 px-2.5 py-1 rounded-xl text-neutral-700 font-semibold border border-neutral-200/50 truncate max-w-[220px]">
-                                      🎓 {course}
+                                      <GraduationCap size={12} className="text-blue-600 shrink-0" /> {course}
                                     </span>
                                   )}
 
@@ -3616,7 +3620,9 @@ export default function AdminDashboard() {
                                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer disabled:opacity-50"
                               >
                                  <Award size={15} />
-                                 {isCheckingCertificates ? "Checking..." : "⚡ Check & Auto-Generate All"}
+                                 {isCheckingCertificates ? "Checking..." : (
+                                   <span className="inline-flex items-center gap-1"><Zap size={13} /> Check &amp; Auto-Generate All</span>
+                                 )}
                               </button>
                            </div>
                         )}

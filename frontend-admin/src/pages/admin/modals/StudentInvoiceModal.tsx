@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { RiCloseLine as X, RiPrinterLine as Printer } from "react-icons/ri";
+import { HiXMark as X, HiPrinter as Printer } from "react-icons/hi2";
 import { Student } from "../types";
 
 interface StudentInvoiceModalProps {

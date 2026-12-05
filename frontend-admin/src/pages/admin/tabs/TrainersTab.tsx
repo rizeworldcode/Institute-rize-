@@ -1,23 +1,20 @@
 import { useState, useEffect, useMemo } from "react";
 import {
-  RiUserFollowLine as UserCheck,
-  RiAddLine as Plus,
-  RiSearchLine as Search,
-  RiRefreshLine as RefreshCw,
-  RiEyeLine as Eye,
-  RiEyeOffLine as EyeOff,
-  RiFileCopyLine as Copy,
-  RiCheckLine as Check,
-  RiEdit2Line as Edit2,
-  RiDeleteBin6Line as Trash2,
-  RiPhoneLine as Phone,
-  RiMailLine as Mail,
-  RiMapPinLine as MapPin,
-  RiBookOpenLine as BookOpen,
-  RiKey2Line as Key,
-  RiChat3Line as MessageCircle,
-  RiShieldCheckLine as ShieldCheck
-} from "react-icons/ri";
+  HiPlus as Plus,
+  HiMagnifyingGlass as Search,
+  HiArrowPath as RefreshCw,
+  HiEye as Eye,
+  HiEyeSlash as EyeOff,
+  HiCheck as Check,
+  HiTrash as Trash2,
+  HiPhone as Phone,
+  HiEnvelope as Mail,
+  HiMapPin as MapPin,
+  HiBookOpen as BookOpen,
+  HiKey as Key,
+  HiShieldCheck as ShieldCheck
+} from "react-icons/hi2";
+import { RiUserFollowFill as UserCheck, RiFileCopyFill as Copy, RiEdit2Fill as Edit2, RiChat3Fill as MessageCircle } from "react-icons/ri";
 import { Trainer } from "../types";
 import { apiRequest } from "../../../utils/api";
 import { TrainerModal } from "../modals/TrainerModal";

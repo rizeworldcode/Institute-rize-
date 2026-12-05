@@ -1,33 +1,36 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams, useParams, useNavigate } from "react-router-dom";
 import {
-  RiAddLine as Plus,
-  RiLoopRightLine as RotateCw,
-  RiSearchLine as Search,
-  RiPhoneLine as Phone,
-  RiFileCopyLine as Copy,
-  RiCheckLine as Check,
-  RiDeleteBin6Line as Trash2,
-  RiEdit2Line as Edit2,
-  RiFileTextLine as FileText,
-  RiCalendar2Line as Calendar,
-  RiUser3Line as User,
-  RiTimeLine as Clock,
-  RiLineChartLine as TrendingUp,
-  RiCheckboxCircleLine as CheckCircle2,
-  RiErrorWarningLine as AlertCircle,
-  RiBuilding2Line as Building,
-  RiFocus3Line as Target,
-  RiArrowDownSLine as ChevronDown,
-  RiCalendarCheckLine as CalendarCheck,
-  RiCloseCircleLine as XCircle,
-  RiCloseLine as X,
-  RiMessage2Line as MessageSquare,
-  RiArrowLeftLine as ArrowLeft,
-  RiArrowRightLine as ArrowRight,
-  RiFileDownloadLine as FileDown
+  HiPlus as Plus,
+  HiMagnifyingGlass as Search,
+  HiPhone as Phone,
+  HiCheck as Check,
+  HiTrash as Trash2,
+  HiDocumentText as FileText,
+  HiCalendarDays as Calendar,
+  HiUser as User,
+  HiClock as Clock,
+  HiArrowTrendingUp as TrendingUp,
+  HiCheckCircle as CheckCircle2,
+  HiExclamationCircle as AlertCircle,
+  HiBuildingOffice2 as Building,
+  HiChevronDown as ChevronDown,
+  HiXCircle as XCircle,
+  HiXMark as X,
+  HiChatBubbleLeftRight as MessageSquare,
+  HiArrowLeft as ArrowLeft,
+  HiArrowRight as ArrowRight,
+  HiPhoneArrowDownLeft as PhoneIncoming
+} from "react-icons/hi2";
+import {
+  RiLoopRightFill as RotateCw,
+  RiFileCopyFill as Copy,
+  RiEdit2Fill as Edit2,
+  RiFocus3Fill as Target,
+  RiCalendarCheckFill as CalendarCheck,
+  RiFileDownloadFill as FileDown
 } from "react-icons/ri";
-import { TbPhoneCall as PhoneCall, TbPhoneIncoming as PhoneIncoming, TbPhoneOff as PhoneOff } from "react-icons/tb";
+import { FaPhoneVolume as PhoneCall, FaPhoneSlash as PhoneOff, FaSchool as School } from "react-icons/fa6";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { StudentLead, StudentLeadStats } from "../types";
@@ -1637,8 +1640,9 @@ export function StudentLeadCrmTab() {
                             </div>
                           )}
                           {(lead.school_name || lead.workshop_school_name) && (
-                            <div className="text-[11px] text-neutral-500 font-medium truncate max-w-[220px]">
-                              🏫 {lead.school_name || lead.workshop_school_name}
+                            <div className="flex items-center gap-1 text-[11px] text-neutral-500 font-medium truncate max-w-[220px]">
+                              <School size={11} className="text-[#ee591e] shrink-0" />
+                              <span className="truncate">{lead.school_name || lead.workshop_school_name}</span>
                             </div>
                           )}
                         </div>
@@ -1976,54 +1980,57 @@ export function StudentLeadCrmTab() {
               {/* Filter Dropdowns */}
               <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
                 <div className="relative flex-1">
+                  <PhoneCall size={11} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
                   <select
                     value={categoryCallFilter}
                     onChange={(e) => setCategoryCallFilter(e.target.value)}
-                    className="w-full appearance-none bg-neutral-50/80 border border-neutral-200/80 rounded-full pl-2.5 sm:pl-3.5 pr-6 py-2 text-[11px] sm:text-xs font-semibold text-neutral-700 hover:border-neutral-300 focus:outline-none cursor-pointer shadow-2xs truncate"
+                    className="w-full appearance-none bg-neutral-50/80 border border-neutral-200/80 rounded-full pl-7 sm:pl-8 pr-6 py-2 text-[11px] sm:text-xs font-semibold text-neutral-700 hover:border-neutral-300 focus:outline-none cursor-pointer shadow-2xs truncate"
                   >
                     <option value="All">All Calls</option>
-                    <option value="Connected">📞 Connected</option>
-                    <option value="Yes for Demo">✨ Demo Sched.</option>
-                    <option value="Demo Completed">🎓 Demo Done</option>
-                    <option value="Told Later">⏳ Later</option>
-                    <option value="No">❌ Dropped</option>
-                    <option value="Not Connected">📵 Not Connected</option>
+                    <option value="Connected">Connected</option>
+                    <option value="Yes for Demo">Demo Sched.</option>
+                    <option value="Demo Completed">Demo Done</option>
+                    <option value="Told Later">Later</option>
+                    <option value="No">Dropped</option>
+                    <option value="Not Connected">Not Connected</option>
                   </select>
-                  <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                  <ChevronDown size={11} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                 </div>
 
                 <div className="relative flex-1">
+                  <Building size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
                   <select
                     value={categorySourceFilter}
                     onChange={(e) => setCategorySourceFilter(e.target.value)}
-                    className="w-full appearance-none bg-neutral-50/80 border border-neutral-200/80 rounded-full pl-2.5 sm:pl-3.5 pr-6 py-2 text-[11px] sm:text-xs font-semibold text-neutral-700 hover:border-neutral-300 focus:outline-none cursor-pointer shadow-2xs truncate"
+                    className="w-full appearance-none bg-neutral-50/80 border border-neutral-200/80 rounded-full pl-7 sm:pl-8 pr-6 py-2 text-[11px] sm:text-xs font-semibold text-neutral-700 hover:border-neutral-300 focus:outline-none cursor-pointer shadow-2xs truncate"
                   >
                     <option value="All Sources">All Source</option>
-                    <option value="Workshop">🏫 Workshop</option>
-                    <option value="Other">🌐 Other</option>
+                    <option value="Workshop">Workshop</option>
+                    <option value="Other">Other</option>
                   </select>
-                  <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                  <ChevronDown size={11} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                 </div>
 
-                <div className="relative col-span-2 sm:col-span-1 sm:max-w-[200px]">
+                <div className="relative col-span-2 sm:col-span-1 sm:max-w-[215px]">
+                  <School size={12} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${categorySchoolFilter !== "All Schools" ? "text-blue-600" : "text-neutral-500"}`} />
                   <select
                     value={categorySchoolFilter}
                     onChange={(e) => setCategorySchoolFilter(e.target.value)}
-                    className={`w-full appearance-none border rounded-full pl-2.5 sm:pl-3.5 pr-6 py-2 text-[11px] sm:text-xs font-semibold focus:outline-none cursor-pointer shadow-2xs truncate transition-all ${
+                    className={`w-full appearance-none border rounded-full pl-7 sm:pl-8 pr-6 py-2 text-[11px] sm:text-xs font-semibold focus:outline-none cursor-pointer shadow-2xs truncate transition-all ${
                       categorySchoolFilter !== "All Schools"
                         ? "bg-blue-50 text-blue-900 border-blue-300 ring-2 ring-blue-100 font-bold"
                         : "bg-neutral-50/80 border-neutral-200/80 text-neutral-700 hover:border-neutral-300"
                     }`}
                     title="Filter students by school name"
                   >
-                    <option value="All Schools">🏫 All Schools ({categorySchoolOptions.length})</option>
+                    <option value="All Schools">All Schools ({categorySchoolOptions.length})</option>
                     {categorySchoolOptions.map((s) => (
                       <option key={s.key} value={s.key}>
                         {s.label} ({s.count})
                       </option>
                     ))}
                   </select>
-                  <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                  <ChevronDown size={11} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                 </div>
 
                 <div className="relative col-span-2 sm:col-span-1">
@@ -2511,14 +2518,14 @@ export function StudentLeadCrmTab() {
               {/* 1. Total Calls */}
               <div 
                 onClick={() => setCallResponseFilter("All")}
-                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-5 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
+                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-4 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
                   callResponseFilter === "All" ? "border-[#ee591e] ring-2 ring-[#ee591e]/30 bg-[#262023]" : "border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Total Calls</span>
-                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-orange-500/15 text-[#ee591e] border border-orange-500/20 flex items-center justify-center shadow-2xs">
-                    <PhoneCall size={15} className="sm:w-[17px] sm:h-[17px]" />
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wide leading-tight min-w-0">Total Calls</span>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-orange-500/15 text-[#ee591e] border border-orange-500/20 flex items-center justify-center shadow-2xs">
+                    <PhoneCall size={14} className="sm:w-[15px] sm:h-[15px]" />
                   </div>
                 </div>
                 <div className="my-auto">
@@ -2534,14 +2541,14 @@ export function StudentLeadCrmTab() {
               {/* 2. Total Connected (Rize Forest Green matching WORLD in Logo) */}
               <div 
                 onClick={() => setCallResponseFilter(callResponseFilter === "Connected" ? "All" : "Connected")}
-                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-5 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
+                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-4 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
                   callResponseFilter === "Connected" ? "border-[#2a7c37] ring-2 ring-[#2a7c37]/40 bg-[#1c2920]" : "border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Connected</span>
-                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 flex items-center justify-center shadow-2xs">
-                    <PhoneIncoming size={15} className="sm:w-[17px] sm:h-[17px]" />
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wide leading-tight min-w-0">Connected</span>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 flex items-center justify-center shadow-2xs">
+                    <PhoneIncoming size={14} className="sm:w-[16px] sm:h-[16px]" />
                   </div>
                 </div>
                 <div className="my-auto">
@@ -2557,14 +2564,14 @@ export function StudentLeadCrmTab() {
               {/* 3. Total Not Connected (Rize Yellow / Amber matching Logo) */}
               <div 
                 onClick={() => setCallResponseFilter(callResponseFilter === "Not Connected" ? "All" : "Not Connected")}
-                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-5 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
+                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-4 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
                   callResponseFilter === "Not Connected" ? "border-amber-500 ring-2 ring-amber-500/30 bg-[#2b251c]" : "border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Not Connected</span>
-                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20 flex items-center justify-center shadow-2xs">
-                    <PhoneOff size={15} className="sm:w-[17px] sm:h-[17px]" />
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wide leading-tight min-w-0">Not Connected</span>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20 flex items-center justify-center shadow-2xs">
+                    <PhoneOff size={14} className="sm:w-[15px] sm:h-[15px]" />
                   </div>
                 </div>
                 <div className="my-auto">
@@ -2580,14 +2587,14 @@ export function StudentLeadCrmTab() {
               {/* 4. Yes for Demo (Rize Blue matching Logo) */}
               <div 
                 onClick={() => setCallResponseFilter(callResponseFilter === "Yes for Demo" ? "All" : "Yes for Demo")}
-                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-5 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
+                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-4 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
                   callResponseFilter === "Yes for Demo" ? "border-blue-500 ring-2 ring-blue-500/30 bg-[#1c232d]" : "border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Yes for Demo</span>
-                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/20 flex items-center justify-center shadow-2xs">
-                    <CalendarCheck size={15} className="sm:w-[17px] sm:h-[17px]" />
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wide leading-tight min-w-0">Yes for Demo</span>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/20 flex items-center justify-center shadow-2xs">
+                    <CalendarCheck size={14} className="sm:w-[16px] sm:h-[16px]" />
                   </div>
                 </div>
                 <div className="my-auto">
@@ -2603,14 +2610,14 @@ export function StudentLeadCrmTab() {
               {/* 5. Demo Completed */}
               <div 
                 onClick={() => setCallResponseFilter(callResponseFilter === "Demo Completed" ? "All" : "Demo Completed")}
-                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-5 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
+                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-4 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
                   callResponseFilter === "Demo Completed" ? "border-teal-500 ring-2 ring-teal-500/30 bg-[#1c2a27]" : "border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Demo Completed</span>
-                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-teal-500/15 text-teal-400 border border-teal-500/20 flex items-center justify-center shadow-2xs">
-                    <CheckCircle2 size={15} className="sm:w-[17px] sm:h-[17px]" />
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wide leading-tight min-w-0">Demo Completed</span>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-teal-500/15 text-teal-400 border border-teal-500/20 flex items-center justify-center shadow-2xs">
+                    <CheckCircle2 size={15} className="sm:w-[16px] sm:h-[16px]" />
                   </div>
                 </div>
                 <div className="my-auto">
@@ -2626,14 +2633,14 @@ export function StudentLeadCrmTab() {
               {/* 6. Told Later */}
               <div 
                 onClick={() => setCallResponseFilter(callResponseFilter === "Told Later" ? "All" : "Told Later")}
-                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-5 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
+                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-4 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
                   callResponseFilter === "Told Later" ? "border-purple-500 ring-2 ring-purple-500/30 bg-[#261d2d]" : "border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Told Later</span>
-                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/20 flex items-center justify-center shadow-2xs">
-                    <Clock size={15} className="sm:w-[17px] sm:h-[17px]" />
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wide leading-tight min-w-0">Told Later</span>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/20 flex items-center justify-center shadow-2xs">
+                    <Clock size={15} className="sm:w-[16px] sm:h-[16px]" />
                   </div>
                 </div>
                 <div className="my-auto">
@@ -2649,14 +2656,14 @@ export function StudentLeadCrmTab() {
               {/* 7. No (Not Interested / Dropped) */}
               <div 
                 onClick={() => setCallResponseFilter(callResponseFilter === "No" ? "All" : "No")}
-                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-5 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
+                className={`cursor-pointer min-w-[135px] max-w-[155px] sm:min-w-0 sm:max-w-none snap-start shrink-0 sm:shrink bg-[#1f1f24] hover:bg-[#26262d] rounded-2xl sm:rounded-[24px] p-3.5 sm:p-4 border shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-h-[115px] sm:min-h-[145px] text-white ${
                   callResponseFilter === "No" ? "border-rose-500 ring-2 ring-rose-500/30 bg-[#2c1d23]" : "border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">No / Dropped</span>
-                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/20 flex items-center justify-center shadow-2xs">
-                    <XCircle size={15} className="sm:w-[17px] sm:h-[17px]" />
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400 uppercase tracking-wide leading-tight min-w-0">No / Dropped</span>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/20 flex items-center justify-center shadow-2xs">
+                    <XCircle size={15} className="sm:w-[16px] sm:h-[16px]" />
                   </div>
                 </div>
                 <div className="my-auto">
@@ -2755,21 +2762,22 @@ export function StudentLeadCrmTab() {
             <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
               {/* Pill Call Response Filter */}
               <div className="relative flex-1">
+                <PhoneCall size={11} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
                 <select
                   value={callResponseFilter}
                   onChange={(e) => setCallResponseFilter(e.target.value)}
-                  className="w-full appearance-none bg-neutral-50/80 border border-neutral-200/80 rounded-full pl-2.5 sm:pl-3.5 pr-6 py-2 text-[11px] sm:text-xs font-semibold text-neutral-700 hover:border-neutral-300 focus:outline-none cursor-pointer shadow-2xs truncate"
+                  className="w-full appearance-none bg-neutral-50/80 border border-neutral-200/80 rounded-full pl-7 sm:pl-8 pr-6 py-2 text-[11px] sm:text-xs font-semibold text-neutral-700 hover:border-neutral-300 focus:outline-none cursor-pointer shadow-2xs truncate"
                   title="Filter by Call Response"
                 >
                   <option value="All">All Calls</option>
-                  <option value="Connected">📞 Connected</option>
-                  <option value="Yes for Demo">✨ Demo Sched.</option>
-                  <option value="Demo Completed">🎓 Demo Done</option>
-                  <option value="Told Later">⏳ Later</option>
-                  <option value="No">❌ Dropped</option>
-                  <option value="Not Connected">📵 Not Connected</option>
+                  <option value="Connected">Connected</option>
+                  <option value="Yes for Demo">Demo Sched.</option>
+                  <option value="Demo Completed">Demo Done</option>
+                  <option value="Told Later">Later</option>
+                  <option value="No">Dropped</option>
+                  <option value="Not Connected">Not Connected</option>
                 </select>
-                <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                <ChevronDown size={11} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
               </div>
 
               {/* Pill Status Filter */}
@@ -2793,39 +2801,41 @@ export function StudentLeadCrmTab() {
 
               {/* Pill Source Filter */}
               <div className="relative flex-1">
+                <Building size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
                 <select
                   value={sourceFilter}
                   onChange={(e) => setSourceFilter(e.target.value)}
-                  className="w-full appearance-none bg-neutral-50/80 border border-neutral-200/80 rounded-full pl-2.5 sm:pl-3.5 pr-6 py-2 text-[11px] sm:text-xs font-semibold text-neutral-700 hover:border-neutral-300 focus:outline-none cursor-pointer shadow-2xs truncate"
+                  className="w-full appearance-none bg-neutral-50/80 border border-neutral-200/80 rounded-full pl-7 sm:pl-8 pr-6 py-2 text-[11px] sm:text-xs font-semibold text-neutral-700 hover:border-neutral-300 focus:outline-none cursor-pointer shadow-2xs truncate"
                   title="Filter by Source"
                 >
                   <option value="All Sources">All Source</option>
-                  <option value="Workshop">🏫 Workshop</option>
-                  <option value="Other">🌐 Other</option>
+                  <option value="Workshop">Workshop</option>
+                  <option value="Other">Other</option>
                 </select>
-                <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                <ChevronDown size={11} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
               </div>
 
               {/* Pill School Filter */}
-              <div className="relative flex-1 sm:max-w-[210px]">
+              <div className="relative flex-1 sm:max-w-[215px]">
+                <School size={12} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${schoolFilter !== "All Schools" ? "text-[#ee591e]" : "text-neutral-500"}`} />
                 <select
                   value={schoolFilter}
                   onChange={(e) => setSchoolFilter(e.target.value)}
-                  className={`w-full appearance-none border rounded-full pl-2.5 sm:pl-3.5 pr-6 py-2 text-[11px] sm:text-xs font-semibold focus:outline-none cursor-pointer shadow-2xs truncate transition-all ${
+                  className={`w-full appearance-none border rounded-full pl-7 sm:pl-8 pr-6 py-2 text-[11px] sm:text-xs font-semibold focus:outline-none cursor-pointer shadow-2xs truncate transition-all ${
                     schoolFilter !== "All Schools"
                       ? "bg-orange-50 text-[#c2410c] border-[#ee591e]/50 ring-2 ring-[#ee591e]/15 font-bold"
                       : "bg-neutral-50/80 border-neutral-200/80 text-neutral-700 hover:border-neutral-300"
                   }`}
                   title="Select school to view all its students"
                 >
-                  <option value="All Schools">🏫 All Schools ({schoolOptions.length})</option>
+                  <option value="All Schools">All Schools ({schoolOptions.length})</option>
                   {schoolOptions.map((s) => (
                     <option key={s.key} value={s.key}>
                       {s.label} ({s.count})
                     </option>
                   ))}
                 </select>
-                <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                <ChevronDown size={11} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
               </div>
 
               {/* Date Filter Input in Table Row */}

@@ -1,4 +1,5 @@
-import { RiUserUnfollowLine as UserMinus, RiRestartLine as RotateCcw } from "react-icons/ri";
+import { HiUserMinus as UserMinus } from "react-icons/hi2";
+import { RiRestartFill as RotateCcw } from "react-icons/ri";
 
 interface DeletedStudentsTabProps {
   deletedStudents: any[];

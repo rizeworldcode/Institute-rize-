@@ -1,17 +1,16 @@
 import { useState, useEffect } from "react";
 import {
-  RiCloseLine as X,
-  RiFileTextLine as FileText,
-  RiCalendarEventLine as CalendarPlus,
-  RiCheckLine as Check,
-  RiEyeLine as Eye,
-  RiEyeOffLine as EyeOff,
-  RiUpload2Line as Upload,
-  RiAwardLine as Award,
-  RiDeleteBin6Line as Trash2,
-  RiDownload2Line as Download,
-  RiExternalLinkLine as ExternalLink
-} from "react-icons/ri";
+  HiXMark as X,
+  HiDocumentText as FileText,
+  HiCheck as Check,
+  HiEye as Eye,
+  HiEyeSlash as EyeOff,
+  HiTrash as Trash2,
+  HiKey as Key,
+  HiBolt as Zap,
+  HiLockClosed as Lock
+} from "react-icons/hi2";
+import { RiCalendarEventFill as CalendarPlus, RiUpload2Fill as Upload, RiAwardFill as Award, RiDownload2Fill as Download, RiExternalLinkFill as ExternalLink } from "react-icons/ri";
 import { Student, Admission } from "../types";
 import { getApiUrl, API_BASE_URL } from "../../../utils/api";
 import { checkPasswordValidity, PasswordRequirements } from "../AdminLogin";
@@ -982,7 +981,7 @@ export function StudentModal({ student, onClose, onSave }: {
                     </button>
                   </div>
                   <p className="text-[11px] text-neutral-500 mt-1 flex items-center gap-1.5">
-                    <span>🔑</span>
+                    <Key size={11} className="text-amber-600 shrink-0" />
                     <span>Student login password. Eye button se hide/show kar sakte hain.</span>
                   </p>
                   <PasswordRequirements password={studentInfo.password} />
@@ -1462,8 +1461,10 @@ export function StudentModal({ student, onClose, onSave }: {
                                     }`}
                                     title={isAdmFeeClear ? "Template aur QR code ke sath automatically certificate banayein" : `Fee pending (₹${admission.pendingFee || 0}). Both Course Completion and Fee Clearance required.`}
                                   >
-                                    <Award size={13} />
-                                    {generatingCertForAdm === admission.admissionId ? "Generating..." : (isAdmFeeClear ? "⚡ Auto Generate" : "🔒 Fees Pending")}
+                                    {isAdmFeeClear ? <Award size={13} /> : <Lock size={12} />}
+                                    {generatingCertForAdm === admission.admissionId ? "Generating..." : (isAdmFeeClear ? (
+                                      <span className="inline-flex items-center gap-1"><Zap size={12} /> Auto Generate</span>
+                                    ) : "Fees Pending")}
                                   </button>
                                 );
                               })()}
