@@ -1,4 +1,4 @@
-import { UserMinus, RotateCcw } from "lucide-react";
+import { RiUserUnfollowLine as UserMinus, RiRestartLine as RotateCcw } from "react-icons/ri";
 
 interface DeletedStudentsTabProps {
   deletedStudents: any[];

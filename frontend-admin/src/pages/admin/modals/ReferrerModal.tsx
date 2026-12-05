@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X } from "lucide-react";
+import { RiCloseLine as X } from "react-icons/ri";
 
 export function ReferrerModal({ referrer, onClose, onSave }: { referrer: any, onClose: () => void, onSave: (data: any) => void }) {
   const [form] = useState(referrer || { id: "", name: "", phone: "", studentsReferred: 0, totalAmount: "", pendingAmount: "" });

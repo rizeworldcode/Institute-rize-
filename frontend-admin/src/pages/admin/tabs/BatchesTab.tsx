@@ -1,21 +1,21 @@
 import { useState, useMemo, useEffect } from "react";
 import {
-  Layers,
-  Plus,
-  Search,
-  RefreshCw,
-  Users,
-  Calendar,
-  Clock,
-  MapPin,
-  Video,
-  Edit2,
-  Trash2,
-  BookOpen,
-  CheckCircle2,
-  ArrowRight,
-  RotateCcw,
-} from "lucide-react";
+  RiStackLine as Layers,
+  RiAddLine as Plus,
+  RiSearchLine as Search,
+  RiRefreshLine as RefreshCw,
+  RiGroupLine as Users,
+  RiCalendar2Line as Calendar,
+  RiTimeLine as Clock,
+  RiMapPinLine as MapPin,
+  RiVideoOnLine as Video,
+  RiEdit2Line as Edit2,
+  RiDeleteBin6Line as Trash2,
+  RiBookOpenLine as BookOpen,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiArrowRightLine as ArrowRight,
+  RiRestartLine as RotateCcw
+} from "react-icons/ri";
 import { Batch, BatchModuleStatus, BatchStatus, BatchStats, Student } from "../types";
 import { getApiUrl } from "../../../utils/api";
 import { BatchModal } from "../modals/BatchModal";

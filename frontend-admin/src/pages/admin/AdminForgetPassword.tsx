@@ -1,6 +1,13 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, ArrowLeft, Key, Lock, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  RiMailLine as Mail,
+  RiArrowLeftLine as ArrowLeft,
+  RiKey2Line as Key,
+  RiLock2Line as Lock,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiErrorWarningLine as AlertCircle
+} from "react-icons/ri";
 import Reveal from "../../components/Reveal";
 import { PasswordRequirements, checkPasswordValidity } from "./AdminLogin";
 import { getApiUrl } from "../../utils/api";

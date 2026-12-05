@@ -1,10 +1,23 @@
-import { 
-  X, User,
-  Calendar, BookOpen, AlertCircle, MessageSquare, 
-  Flame, Building, 
-  PhoneCall, MessageCircle, Edit2, Copy, Check, CalendarCheck,
-  Clock, History, CheckCircle2, RotateCw
-} from "lucide-react";
+import {
+  RiCloseLine as X,
+  RiUser3Line as User,
+  RiCalendar2Line as Calendar,
+  RiBookOpenLine as BookOpen,
+  RiErrorWarningLine as AlertCircle,
+  RiMessage2Line as MessageSquare,
+  RiFireLine as Flame,
+  RiBuilding2Line as Building,
+  RiChat3Line as MessageCircle,
+  RiEdit2Line as Edit2,
+  RiFileCopyLine as Copy,
+  RiCheckLine as Check,
+  RiCalendarCheckLine as CalendarCheck,
+  RiTimeLine as Clock,
+  RiHistoryLine as History,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiLoopRightLine as RotateCw
+} from "react-icons/ri";
+import { TbPhoneCall as PhoneCall } from "react-icons/tb";
 import { useState, useMemo, useEffect } from "react";
 import { StudentLead } from "../types";
 import { getApiUrl } from "../../../utils/api";

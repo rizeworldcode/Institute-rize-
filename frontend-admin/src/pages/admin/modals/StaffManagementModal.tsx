@@ -1,10 +1,29 @@
 import { useState, useEffect } from "react";
-import { 
-  X, Plus, Edit2, Trash2, ShieldCheck, Mail, Lock, User, 
-  Check, CheckSquare, Square, AlertCircle, LayoutDashboard, 
-  UserPlus, Target, MessagesSquare, UserCircle, UserX, UserMinus, 
-  Key, RefreshCw, Layers, UserCheck
-} from "lucide-react";
+import {
+  RiCloseLine as X,
+  RiAddLine as Plus,
+  RiEdit2Line as Edit2,
+  RiDeleteBin6Line as Trash2,
+  RiShieldCheckLine as ShieldCheck,
+  RiMailLine as Mail,
+  RiLock2Line as Lock,
+  RiUser3Line as User,
+  RiCheckLine as Check,
+  RiCheckboxLine as CheckSquare,
+  RiCheckboxBlankLine as Square,
+  RiErrorWarningLine as AlertCircle,
+  RiDashboardLine as LayoutDashboard,
+  RiUserAddLine as UserPlus,
+  RiFocus3Line as Target,
+  RiQuestionAnswerLine as MessagesSquare,
+  RiAccountCircleLine as UserCircle,
+  RiUserForbidLine as UserX,
+  RiUserUnfollowLine as UserMinus,
+  RiKey2Line as Key,
+  RiRefreshLine as RefreshCw,
+  RiStackLine as Layers,
+  RiUserFollowLine as UserCheck
+} from "react-icons/ri";
 import { apiRequest } from "../../../utils/api";
 
 export interface StaffPermission {

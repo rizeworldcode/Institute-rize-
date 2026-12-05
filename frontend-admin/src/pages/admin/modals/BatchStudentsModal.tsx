@@ -1,20 +1,20 @@
 import { useState, useMemo, useEffect } from "react";
 import {
-  X,
-  Search,
-  UserPlus,
-  Trash2,
-  Phone,
-  MessageSquare,
-  CheckCircle2,
-  AlertCircle,
-  Users,
-  BookOpen,
-  ArrowRightLeft,
-  Layers,
-  Clock,
-  Calendar,
-} from "lucide-react";
+  RiCloseLine as X,
+  RiSearchLine as Search,
+  RiUserAddLine as UserPlus,
+  RiDeleteBin6Line as Trash2,
+  RiPhoneLine as Phone,
+  RiMessage2Line as MessageSquare,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiErrorWarningLine as AlertCircle,
+  RiGroupLine as Users,
+  RiBookOpenLine as BookOpen,
+  RiArrowLeftRightLine as ArrowRightLeft,
+  RiStackLine as Layers,
+  RiTimeLine as Clock,
+  RiCalendar2Line as Calendar
+} from "react-icons/ri";
 import { Batch, BatchStudent, Student } from "../types";
 import { getApiUrl } from "../../../utils/api";
 import { MASTER_COURSE_MODULES } from "./BatchModal";

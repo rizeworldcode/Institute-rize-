@@ -1,12 +1,45 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { 
-  Users, Search, Plus, Edit2, LogOut, Shield, Menu,
-  AlertCircle, LayoutDashboard, MessagesSquare, MessageSquare, X, ArrowLeft,
-  Award, Bell, UserCircle, Mail, IndianRupee, CheckCircle2, Activity, Trash2, UserX, UserMinus, FileText, Filter, Download, Target,
-  Phone, Calendar, Clock, AlertTriangle, ChevronRight, UserCheck, RefreshCw,
-  MoreHorizontal, ChevronDown, Key, Layers
-} from "lucide-react";
+import {
+  RiGroupLine as Users,
+  RiSearchLine as Search,
+  RiAddLine as Plus,
+  RiEdit2Line as Edit2,
+  RiLogoutBoxRLine as LogOut,
+  RiShieldLine as Shield,
+  RiMenuLine as Menu,
+  RiErrorWarningLine as AlertCircle,
+  RiDashboardLine as LayoutDashboard,
+  RiQuestionAnswerLine as MessagesSquare,
+  RiMessage2Line as MessageSquare,
+  RiCloseLine as X,
+  RiArrowLeftLine as ArrowLeft,
+  RiAwardLine as Award,
+  RiNotification3Line as Bell,
+  RiAccountCircleLine as UserCircle,
+  RiMailLine as Mail,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiPulseLine as Activity,
+  RiDeleteBin6Line as Trash2,
+  RiUserForbidLine as UserX,
+  RiUserUnfollowLine as UserMinus,
+  RiFileTextLine as FileText,
+  RiFilter3Line as Filter,
+  RiDownload2Line as Download,
+  RiFocus3Line as Target,
+  RiPhoneLine as Phone,
+  RiCalendar2Line as Calendar,
+  RiTimeLine as Clock,
+  RiAlertLine as AlertTriangle,
+  RiArrowRightSLine as ChevronRight,
+  RiUserFollowLine as UserCheck,
+  RiRefreshLine as RefreshCw,
+  RiMoreLine as MoreHorizontal,
+  RiArrowDownSLine as ChevronDown,
+  RiKey2Line as Key,
+  RiStackLine as Layers
+} from "react-icons/ri";
+import { TbCurrencyRupee as IndianRupee } from "react-icons/tb";
 
 import { Student } from "./types";
 import { StudentModal } from "./modals/StudentModal";

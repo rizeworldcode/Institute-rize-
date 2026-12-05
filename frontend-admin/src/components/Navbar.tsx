@@ -1,6 +1,14 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { X, Home, Users, Briefcase, MoreHorizontal, MoreVertical, LogOut } from "lucide-react";
+import {
+  RiCloseLine as X,
+  RiHome5Line as Home,
+  RiGroupLine as Users,
+  RiBriefcase4Line as Briefcase,
+  RiMoreLine as MoreHorizontal,
+  RiMore2Line as MoreVertical,
+  RiLogoutBoxRLine as LogOut
+} from "react-icons/ri";
 import { getApiUrl } from "../utils/api";
 
 

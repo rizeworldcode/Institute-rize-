@@ -1,18 +1,18 @@
 import { useState, useEffect } from "react";
 import {
-  X,
-  Calendar,
-  Clock,
-  MapPin,
-  Video,
-  Users,
-  BookOpen,
-  Layers,
-  CheckCircle2,
-  Sparkles,
-  UserCheck,
-  RotateCcw,
-} from "lucide-react";
+  RiCloseLine as X,
+  RiCalendar2Line as Calendar,
+  RiTimeLine as Clock,
+  RiMapPinLine as MapPin,
+  RiVideoOnLine as Video,
+  RiGroupLine as Users,
+  RiBookOpenLine as BookOpen,
+  RiStackLine as Layers,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiSparklingLine as Sparkles,
+  RiUserFollowLine as UserCheck,
+  RiRestartLine as RotateCcw
+} from "react-icons/ri";
 import { Batch, BatchMode, BatchModule, BatchModuleStatus, BatchStatus } from "../types";
 import { getApiUrl } from "../../../utils/api";
 

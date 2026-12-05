@@ -1,4 +1,4 @@
-import { RotateCcw, UserX } from "lucide-react";
+import { RiRestartLine as RotateCcw, RiUserForbidLine as UserX } from "react-icons/ri";
 
 interface DeletedReferrersTabProps {
   deletedReferrers: any[];

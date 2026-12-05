@@ -1,9 +1,25 @@
 import { useState, useEffect, useMemo } from "react";
-import { 
-  X, User, Phone, MapPin, School, GraduationCap, 
-  Calendar, BookOpen, AlertCircle, MessageSquare, 
-  Clock, CheckCircle2, Flame, Award, Building, Sparkles, Plus, History, CalendarCheck
-} from "lucide-react";
+import {
+  RiCloseLine as X,
+  RiUser3Line as User,
+  RiPhoneLine as Phone,
+  RiMapPinLine as MapPin,
+  RiSchoolLine as School,
+  RiGraduationCapLine as GraduationCap,
+  RiCalendar2Line as Calendar,
+  RiBookOpenLine as BookOpen,
+  RiErrorWarningLine as AlertCircle,
+  RiMessage2Line as MessageSquare,
+  RiTimeLine as Clock,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiFireLine as Flame,
+  RiAwardLine as Award,
+  RiBuilding2Line as Building,
+  RiSparklingLine as Sparkles,
+  RiAddLine as Plus,
+  RiHistoryLine as History,
+  RiCalendarCheckLine as CalendarCheck
+} from "react-icons/ri";
 import { StudentLead } from "../types";
 
 interface StudentLeadModalProps {

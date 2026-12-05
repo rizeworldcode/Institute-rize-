@@ -1,18 +1,18 @@
 import { useState, useEffect } from "react";
 import {
-  X,
-  UserCheck,
-  Key,
-  Eye,
-  EyeOff,
-  RefreshCw,
-  BookOpen,
-  Phone,
-  Mail,
-  MapPin,
-  Hash,
-  AlertCircle,
-} from "lucide-react";
+  RiCloseLine as X,
+  RiUserFollowLine as UserCheck,
+  RiKey2Line as Key,
+  RiEyeLine as Eye,
+  RiEyeOffLine as EyeOff,
+  RiRefreshLine as RefreshCw,
+  RiBookOpenLine as BookOpen,
+  RiPhoneLine as Phone,
+  RiMailLine as Mail,
+  RiMapPinLine as MapPin,
+  RiHashtag as Hash,
+  RiErrorWarningLine as AlertCircle
+} from "react-icons/ri";
 import { Trainer } from "../types";
 import { apiRequest } from "../../../utils/api";
 

@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { X, Printer } from "lucide-react";
+import { RiCloseLine as X, RiPrinterLine as Printer } from "react-icons/ri";
 import { Student } from "../types";
 
 interface StudentInvoiceModalProps {

@@ -1,6 +1,14 @@
 import { useState, useEffect } from "react";
 import { Inquiry } from "../types";
-import { Eye, X, MessageSquare, Calendar, User, Phone, BookOpen } from "lucide-react";
+import {
+  RiEyeLine as Eye,
+  RiCloseLine as X,
+  RiMessage2Line as MessageSquare,
+  RiCalendar2Line as Calendar,
+  RiUser3Line as User,
+  RiPhoneLine as Phone,
+  RiBookOpenLine as BookOpen
+} from "react-icons/ri";
 import { getApiUrl } from "../../../utils/api";
 
 export function InquiryTab() {

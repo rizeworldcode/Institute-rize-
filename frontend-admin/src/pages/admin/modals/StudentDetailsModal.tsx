@@ -1,5 +1,29 @@
 import { useState, useMemo } from "react";
-import { UserCircle, X, Banknote, IndianRupee, Wallet, CreditCard, CheckCircle2, Calendar, BookOpen, Contact, Phone, Mail, MapPin, Activity, Trash2, FileText, Award, Download, ExternalLink, Eye, Loader2, Layers, Clock } from "lucide-react";
+import {
+  RiAccountCircleLine as UserCircle,
+  RiCloseLine as X,
+  RiCashLine as Banknote,
+  RiWallet3Line as Wallet,
+  RiBankCardLine as CreditCard,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiCalendar2Line as Calendar,
+  RiBookOpenLine as BookOpen,
+  RiContactsLine as Contact,
+  RiPhoneLine as Phone,
+  RiMailLine as Mail,
+  RiMapPinLine as MapPin,
+  RiPulseLine as Activity,
+  RiDeleteBin6Line as Trash2,
+  RiFileTextLine as FileText,
+  RiAwardLine as Award,
+  RiDownload2Line as Download,
+  RiExternalLinkLine as ExternalLink,
+  RiEyeLine as Eye,
+  RiLoader4Line as Loader2,
+  RiStackLine as Layers,
+  RiTimeLine as Clock
+} from "react-icons/ri";
+import { TbCurrencyRupee as IndianRupee } from "react-icons/tb";
 import { StudentInvoiceModal } from "./StudentInvoiceModal";
 import { MASTER_COURSE_MODULES } from "./BatchModal";
 import { API_BASE_URL, getApiUrl } from "../../../utils/api";

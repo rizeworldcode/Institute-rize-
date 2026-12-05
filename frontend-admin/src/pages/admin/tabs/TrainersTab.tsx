@@ -1,23 +1,23 @@
 import { useState, useEffect, useMemo } from "react";
 import {
-  UserCheck,
-  Plus,
-  Search,
-  RefreshCw,
-  Eye,
-  EyeOff,
-  Copy,
-  Check,
-  Edit2,
-  Trash2,
-  Phone,
-  Mail,
-  MapPin,
-  BookOpen,
-  Key,
-  MessageCircle,
-  ShieldCheck,
-} from "lucide-react";
+  RiUserFollowLine as UserCheck,
+  RiAddLine as Plus,
+  RiSearchLine as Search,
+  RiRefreshLine as RefreshCw,
+  RiEyeLine as Eye,
+  RiEyeOffLine as EyeOff,
+  RiFileCopyLine as Copy,
+  RiCheckLine as Check,
+  RiEdit2Line as Edit2,
+  RiDeleteBin6Line as Trash2,
+  RiPhoneLine as Phone,
+  RiMailLine as Mail,
+  RiMapPinLine as MapPin,
+  RiBookOpenLine as BookOpen,
+  RiKey2Line as Key,
+  RiChat3Line as MessageCircle,
+  RiShieldCheckLine as ShieldCheck
+} from "react-icons/ri";
 import { Trainer } from "../types";
 import { apiRequest } from "../../../utils/api";
 import { TrainerModal } from "../modals/TrainerModal";

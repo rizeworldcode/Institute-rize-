@@ -1,12 +1,33 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams, useParams, useNavigate } from "react-router-dom";
-import { 
-  Plus, RotateCw, Search, Phone, Copy, Check, 
-  Trash2, Edit2, FileText, Calendar, User, 
-  Clock, TrendingUp, CheckCircle2, AlertCircle, 
-  Building, Target, ChevronDown, PhoneCall, PhoneIncoming, PhoneOff, CalendarCheck, XCircle,
-  X, MessageSquare, ArrowLeft, ArrowRight, FileDown
-} from "lucide-react";
+import {
+  RiAddLine as Plus,
+  RiLoopRightLine as RotateCw,
+  RiSearchLine as Search,
+  RiPhoneLine as Phone,
+  RiFileCopyLine as Copy,
+  RiCheckLine as Check,
+  RiDeleteBin6Line as Trash2,
+  RiEdit2Line as Edit2,
+  RiFileTextLine as FileText,
+  RiCalendar2Line as Calendar,
+  RiUser3Line as User,
+  RiTimeLine as Clock,
+  RiLineChartLine as TrendingUp,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiErrorWarningLine as AlertCircle,
+  RiBuilding2Line as Building,
+  RiFocus3Line as Target,
+  RiArrowDownSLine as ChevronDown,
+  RiCalendarCheckLine as CalendarCheck,
+  RiCloseCircleLine as XCircle,
+  RiCloseLine as X,
+  RiMessage2Line as MessageSquare,
+  RiArrowLeftLine as ArrowLeft,
+  RiArrowRightLine as ArrowRight,
+  RiFileDownloadLine as FileDown
+} from "react-icons/ri";
+import { TbPhoneCall as PhoneCall, TbPhoneIncoming as PhoneIncoming, TbPhoneOff as PhoneOff } from "react-icons/tb";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { StudentLead, StudentLeadStats } from "../types";

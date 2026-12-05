@@ -1,5 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from "react";
-import { AlertTriangle, RotateCcw, Home } from "lucide-react";
+import { RiAlertLine as AlertTriangle, RiRestartLine as RotateCcw, RiHome5Line as Home } from "react-icons/ri";
 
 interface Props {
   children: ReactNode;

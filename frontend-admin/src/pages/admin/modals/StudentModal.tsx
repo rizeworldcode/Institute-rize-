@@ -1,5 +1,17 @@
 import { useState, useEffect } from "react";
-import { X, FileText, CalendarPlus, Check, Eye, EyeOff, Upload, Award, Trash2, Download, ExternalLink } from "lucide-react";
+import {
+  RiCloseLine as X,
+  RiFileTextLine as FileText,
+  RiCalendarEventLine as CalendarPlus,
+  RiCheckLine as Check,
+  RiEyeLine as Eye,
+  RiEyeOffLine as EyeOff,
+  RiUpload2Line as Upload,
+  RiAwardLine as Award,
+  RiDeleteBin6Line as Trash2,
+  RiDownload2Line as Download,
+  RiExternalLinkLine as ExternalLink
+} from "react-icons/ri";
 import { Student, Admission } from "../types";
 import { getApiUrl, API_BASE_URL } from "../../../utils/api";
 import { checkPasswordValidity, PasswordRequirements } from "../AdminLogin";
