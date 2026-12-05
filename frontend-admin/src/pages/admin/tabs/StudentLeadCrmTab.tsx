@@ -77,6 +77,39 @@ export const CATEGORY_KEYS: CategoryKey[] = ["total-leads", "new-inquiries", "in
 
 type DateFilterMode = "all" | "today" | "yesterday" | "7days" | "14days" | "lastcall" | "custom";
 
+const normalizeSchoolName = (name?: string | null) =>
+  (name || "").trim().replace(/\s+/g, " ");
+
+const getUniqueSchoolOptions = (sourceLeads: StudentLead[]) => {
+  const schoolMap = new Map<string, { key: string; label: string; count: number }>();
+  sourceLeads.forEach((lead) => {
+    const candidates = [
+      normalizeSchoolName(lead.school_name),
+      normalizeSchoolName(lead.workshop_school_name),
+    ].filter(Boolean);
+    const seenForLead = new Set<string>();
+    candidates.forEach((raw) => {
+      const key = raw.toLowerCase();
+      if (seenForLead.has(key)) return;
+      seenForLead.add(key);
+      const existing = schoolMap.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        schoolMap.set(key, { key, label: raw, count: 1 });
+      }
+    });
+  });
+  return Array.from(schoolMap.values()).sort((a, b) => a.label.localeCompare(b.label));
+};
+
+const leadMatchesSchoolFilter = (lead: StudentLead, selectedSchool: string) => {
+  if (selectedSchool === "All Schools") return true;
+  const schoolKey = normalizeSchoolName(lead.school_name).toLowerCase();
+  const workshopKey = normalizeSchoolName(lead.workshop_school_name).toLowerCase();
+  return schoolKey === selectedSchool || workshopKey === selectedSchool;
+};
+
 export const getCategoryBaseLeads = (catKey: CategoryKey, leadsList: StudentLead[]) => {
   switch (catKey) {
     case "total-leads":
@@ -140,6 +173,7 @@ export function StudentLeadCrmTab() {
   // Individual category page specific filters
   const [categorySearch, setCategorySearch] = useState("");
   const [categorySourceFilter, setCategorySourceFilter] = useState("All Sources");
+  const [categorySchoolFilter, setCategorySchoolFilter] = useState("All Schools");
   const [categoryCallFilter, setCategoryCallFilter] = useState("All");
   const [categoryDateFilterMode, setCategoryDateFilterMode] = useState<DateFilterMode>("all");
   const [categoryCustomDate, setCategoryCustomDate] = useState<string>("");
@@ -153,6 +187,7 @@ export function StudentLeadCrmTab() {
   const [search, setSearch] = useState(urlSearch);
   const [statusFilter, setStatusFilter] = useState("All Statuses");
   const [sourceFilter, setSourceFilter] = useState("All Sources");
+  const [schoolFilter, setSchoolFilter] = useState("All Schools");
   const [callResponseFilter, setCallResponseFilter] = useState("All");
 
   // Date-wise Filter State
@@ -743,7 +778,9 @@ export function StudentLeadCrmTab() {
     return 1;
   };
 
-  // Filtered Leads (Filtered by Search, Status, Source, Call Response, Date, and Sorted by Latest Activity Date)
+  const schoolOptions = useMemo(() => getUniqueSchoolOptions(leads), [leads]);
+
+  // Filtered Leads (Filtered by Search, Status, Source, School, Call Response, Date, and Sorted by Latest Activity Date)
   const filteredLeads = useMemo(() => {
     const list = leads.filter((lead) => {
       // Search
@@ -775,6 +812,9 @@ export function StudentLeadCrmTab() {
         if (lead.is_from_workshop) return false;
       }
 
+      // School
+      if (!leadMatchesSchoolFilter(lead, schoolFilter)) return false;
+
       // Date Filter & Latest Call Response Filter
       const info = getLeadLatestCallInfo(lead, dateFilterMode, customDate);
       const isCreatedOnDate = isDateMatching(lead.created_at, dateFilterMode, customDate);
@@ -805,7 +845,7 @@ export function StudentLeadCrmTab() {
       const timeB = getLeadLatestCallInfo(b, dateFilterMode, customDate)?.latestActivityTime || new Date(b.updated_at || b.created_at || 0).getTime();
       return timeB - timeA;
     });
-  }, [leads, search, statusFilter, sourceFilter, callResponseFilter, dateFilterMode, customDate, lastCallDayInfo]);
+  }, [leads, search, statusFilter, sourceFilter, schoolFilter, callResponseFilter, dateFilterMode, customDate, lastCallDayInfo]);
 
   // Compute Call & Demo Performance Stats directly from current leads using latest follow-up
   const callStats = useMemo(() => {
@@ -957,6 +997,8 @@ export function StudentLeadCrmTab() {
     return getCategoryBaseLeads(activeCategory, leads);
   }, [activeCategory, leads]);
 
+  const categorySchoolOptions = useMemo(() => getUniqueSchoolOptions(categoryBaseLeads), [categoryBaseLeads]);
+
   // Sub-status counts specifically for the "In Follow-up" category
   const inFollowUpCounts = useMemo(() => {
     const followUpLeads = leads.filter(
@@ -1022,6 +1064,11 @@ export function StudentLeadCrmTab() {
       list = list.filter((l) => !l.is_from_workshop);
     }
 
+    // School filter
+    if (categorySchoolFilter !== "All Schools") {
+      list = list.filter((l) => leadMatchesSchoolFilter(l, categorySchoolFilter));
+    }
+
     // Search filter
     if (categorySearch.trim() !== "") {
       const q = categorySearch.toLowerCase().trim();
@@ -1052,6 +1099,7 @@ export function StudentLeadCrmTab() {
     categoryCustomDate,
     categoryCallFilter,
     categorySourceFilter,
+    categorySchoolFilter,
     categorySearch,
     lastCallDayInfo,
   ]);
@@ -1074,6 +1122,10 @@ export function StudentLeadCrmTab() {
       if (callResponseFilter !== "All") parts.push(`Response: ${callResponseFilter}`);
       if (statusFilter !== "All Statuses") parts.push(`Status: ${statusFilter}`);
       if (sourceFilter !== "All Sources") parts.push(`Source: ${sourceFilter}`);
+      if (schoolFilter !== "All Schools") {
+        const matched = schoolOptions.find((s) => s.key === schoolFilter);
+        parts.push(`School: ${matched?.label || schoolFilter}`);
+      }
       if (search.trim()) parts.push(`Search: "${search.trim()}"`);
       filterDescription = parts.length > 0 ? parts.join(" | ") : "All Registered Inquiries";
     } else {
@@ -1081,6 +1133,10 @@ export function StudentLeadCrmTab() {
       if (subStatusFilter !== "All") parts.push(`Stage: ${subStatusFilter}`);
       if (categoryCallFilter !== "All") parts.push(`Response: ${categoryCallFilter}`);
       if (categorySourceFilter !== "All Sources") parts.push(`Source: ${categorySourceFilter}`);
+      if (categorySchoolFilter !== "All Schools") {
+        const matched = categorySchoolOptions.find((s) => s.key === categorySchoolFilter);
+        parts.push(`School: ${matched?.label || categorySchoolFilter}`);
+      }
       if (categorySearch.trim()) parts.push(`Search: "${categorySearch.trim()}"`);
       filterDescription = parts.join(" | ");
     }
@@ -1225,6 +1281,10 @@ export function StudentLeadCrmTab() {
     if (!activeCategory) {
       if (callResponseFilter !== "All") nameParts.push(callResponseFilter.replace(/\s+/g, "_"));
       if (statusFilter !== "All Statuses") nameParts.push(statusFilter.replace(/\s+/g, "_"));
+      if (schoolFilter !== "All Schools") {
+        const matched = schoolOptions.find((s) => s.key === schoolFilter);
+        nameParts.push((matched?.label || schoolFilter).replace(/[^a-zA-Z0-9]+/g, "_"));
+      }
       if (dateFilterMode !== "all") {
         if (dateFilterMode === "today") nameParts.push("Today");
         else if (dateFilterMode === "yesterday") nameParts.push("Yesterday");
@@ -1238,6 +1298,10 @@ export function StudentLeadCrmTab() {
     } else {
       if (subStatusFilter !== "All") nameParts.push(subStatusFilter.replace(/\s+/g, "_"));
       if (categoryCallFilter !== "All") nameParts.push(categoryCallFilter.replace(/\s+/g, "_"));
+      if (categorySchoolFilter !== "All Schools") {
+        const matched = categorySchoolOptions.find((s) => s.key === categorySchoolFilter);
+        nameParts.push((matched?.label || categorySchoolFilter).replace(/[^a-zA-Z0-9]+/g, "_"));
+      }
       if (categoryDateFilterMode !== "all") {
         if (categoryDateFilterMode === "today") nameParts.push("Today");
         else if (categoryDateFilterMode === "yesterday") nameParts.push("Yesterday");
@@ -1358,7 +1422,9 @@ export function StudentLeadCrmTab() {
                       </div>
                       <div className="flex items-center gap-1 text-[10px] text-neutral-400 font-medium truncate mt-0.5">
                         <span className="truncate">{lead.interested_course || "Course N/A"}</span>
-                        {lead.school_name && <span className="truncate">• {lead.school_name}</span>}
+                        {(lead.school_name || lead.workshop_school_name) && (
+                          <span className="truncate">• {lead.school_name || lead.workshop_school_name}</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1547,6 +1613,11 @@ export function StudentLeadCrmTab() {
                           {lead.interested_course && (
                             <div className="text-[11px] text-neutral-400 font-medium truncate max-w-[200px]">
                               {lead.interested_course}
+                            </div>
+                          )}
+                          {(lead.school_name || lead.workshop_school_name) && (
+                            <div className="text-[11px] text-neutral-500 font-medium truncate max-w-[220px]">
+                              🏫 {lead.school_name || lead.workshop_school_name}
                             </div>
                           )}
                         </div>
@@ -1841,12 +1912,13 @@ export function StudentLeadCrmTab() {
                 <FileDown size={12} />
                 <span>Download PDF ({categoryFilteredLeads.length})</span>
               </button>
-              {(categorySearch || categoryCallFilter !== "All" || categorySourceFilter !== "All Sources" || categoryDateFilterMode !== "all" || (isFollowUpCat && subStatusFilter !== "All")) && (
+              {(categorySearch || categoryCallFilter !== "All" || categorySourceFilter !== "All Sources" || categorySchoolFilter !== "All Schools" || categoryDateFilterMode !== "all" || (isFollowUpCat && subStatusFilter !== "All")) && (
                 <button
                   onClick={() => {
                     setCategorySearch("");
                     setCategoryCallFilter("All");
                     setCategorySourceFilter("All Sources");
+                    setCategorySchoolFilter("All Schools");
                     setCategoryDateFilterMode("all");
                     setCategoryCustomDate("");
                     setSubStatusFilter("All");
@@ -1881,7 +1953,7 @@ export function StudentLeadCrmTab() {
               </div>
 
               {/* Filter Dropdowns */}
-              <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
                 <div className="relative flex-1">
                   <select
                     value={categoryCallFilter}
@@ -1912,7 +1984,28 @@ export function StudentLeadCrmTab() {
                   <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                 </div>
 
-                <div className="relative col-span-3 sm:col-span-1">
+                <div className="relative col-span-2 sm:col-span-1 sm:max-w-[200px]">
+                  <select
+                    value={categorySchoolFilter}
+                    onChange={(e) => setCategorySchoolFilter(e.target.value)}
+                    className={`w-full appearance-none border rounded-full pl-2.5 sm:pl-3.5 pr-6 py-2 text-[11px] sm:text-xs font-semibold focus:outline-none cursor-pointer shadow-2xs truncate transition-all ${
+                      categorySchoolFilter !== "All Schools"
+                        ? "bg-blue-50 text-blue-900 border-blue-300 ring-2 ring-blue-100 font-bold"
+                        : "bg-neutral-50/80 border-neutral-200/80 text-neutral-700 hover:border-neutral-300"
+                    }`}
+                    title="Filter students by school name"
+                  >
+                    <option value="All Schools">🏫 All Schools ({categorySchoolOptions.length})</option>
+                    {categorySchoolOptions.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.label} ({s.count})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                </div>
+
+                <div className="relative col-span-2 sm:col-span-1">
                   <input
                     type="date"
                     value={categoryCustomDate}
@@ -1941,7 +2034,7 @@ export function StudentLeadCrmTab() {
           {renderLeadList(
             categoryFilteredLeads,
             `No ${currentCategory.title} Found`,
-            categorySearch || categoryCallFilter !== "All" || categorySourceFilter !== "All Sources" || categoryDateFilterMode !== "all" || (isFollowUpCat && subStatusFilter !== "All")
+            categorySearch || categoryCallFilter !== "All" || categorySourceFilter !== "All Sources" || categorySchoolFilter !== "All Schools" || categoryDateFilterMode !== "all" || (isFollowUpCat && subStatusFilter !== "All")
               ? "No leads matched your filter criteria in this category. Try resetting filters."
               : `Currently there are no registered student inquiries in ${currentCategory.title}.`
           )}
@@ -2585,12 +2678,13 @@ export function StudentLeadCrmTab() {
                 <FileDown size={12} className="text-[#ee591e]" />
                 <span>Download PDF ({filteredLeads.length})</span>
               </button>
-              {(callResponseFilter !== "All" || statusFilter !== "All Statuses" || sourceFilter !== "All Sources" || search || dateFilterMode !== "all") && (
+              {(callResponseFilter !== "All" || statusFilter !== "All Statuses" || sourceFilter !== "All Sources" || schoolFilter !== "All Schools" || search || dateFilterMode !== "all") && (
                 <button
                   onClick={() => {
                     setCallResponseFilter("All");
                     setStatusFilter("All Statuses");
                     setSourceFilter("All Sources");
+                    setSchoolFilter("All Schools");
                     setSearch("");
                     setDateFilterMode("all");
                     setCustomDate("");
@@ -2619,7 +2713,7 @@ export function StudentLeadCrmTab() {
                     setSearchParams(searchParams, { replace: true });
                   }
                 }}
-                placeholder="Search name, phone, course..."
+                placeholder="Search name, phone, school, course..."
                 className="w-full pl-9 pr-8 py-2 rounded-full bg-neutral-50/80 border border-neutral-200/80 focus:bg-white focus:border-[#ee591e] focus:ring-2 focus:ring-[#ee591e]/15 focus:outline-none transition-all text-xs font-medium text-neutral-900 placeholder-neutral-400 shadow-2xs"
               />
               {search && (
@@ -2637,7 +2731,7 @@ export function StudentLeadCrmTab() {
             </div>
 
             {/* Filter Dropdowns (Clean on Mobile, Row on Desktop) */}
-            <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
               {/* Pill Call Response Filter */}
               <div className="relative flex-1">
                 <select
@@ -2691,8 +2785,30 @@ export function StudentLeadCrmTab() {
                 <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
               </div>
 
+              {/* Pill School Filter */}
+              <div className="relative flex-1 sm:max-w-[210px]">
+                <select
+                  value={schoolFilter}
+                  onChange={(e) => setSchoolFilter(e.target.value)}
+                  className={`w-full appearance-none border rounded-full pl-2.5 sm:pl-3.5 pr-6 py-2 text-[11px] sm:text-xs font-semibold focus:outline-none cursor-pointer shadow-2xs truncate transition-all ${
+                    schoolFilter !== "All Schools"
+                      ? "bg-orange-50 text-[#c2410c] border-[#ee591e]/50 ring-2 ring-[#ee591e]/15 font-bold"
+                      : "bg-neutral-50/80 border-neutral-200/80 text-neutral-700 hover:border-neutral-300"
+                  }`}
+                  title="Select school to view all its students"
+                >
+                  <option value="All Schools">🏫 All Schools ({schoolOptions.length})</option>
+                  {schoolOptions.map((s) => (
+                    <option key={s.key} value={s.key}>
+                      {s.label} ({s.count})
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+              </div>
+
               {/* Date Filter Input in Table Row */}
-              <div className="relative col-span-3 sm:col-span-1">
+              <div className="relative col-span-2 sm:col-span-1">
                 <input
                   type="date"
                   value={customDate}
@@ -2728,7 +2844,7 @@ export function StudentLeadCrmTab() {
         {renderLeadList(
           filteredLeads,
           "No Student Leads Found",
-          search || statusFilter !== "All Statuses" || sourceFilter !== "All Sources" || callResponseFilter !== "All" || dateFilterMode !== "all"
+          search || statusFilter !== "All Statuses" || sourceFilter !== "All Sources" || schoolFilter !== "All Schools" || callResponseFilter !== "All" || dateFilterMode !== "all"
             ? "No leads matched your filter criteria. Try resetting filters."
             : "Start tracking student inquiries and workshop participants by adding your first lead."
         )}
