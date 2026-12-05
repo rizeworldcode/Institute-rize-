@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   HiUsers as Users,
@@ -23,6 +23,7 @@ import {
   HiCalendarDays as Calendar,
   HiClock as Clock,
   HiExclamationTriangle as AlertTriangle,
+  HiChevronLeft as ChevronLeft,
   HiChevronRight as ChevronRight,
   HiArrowPath as RefreshCw,
   HiEllipsisHorizontal as MoreHorizontal,
@@ -445,6 +446,98 @@ export default function AdminDashboard() {
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null);
   const [invoicingStudent, setInvoicingStudent] = useState<{ student: Student; paymentIndex?: number } | null>(null);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+
+  // Floating Bottom Navigation Dock: mouse-wheel horizontal scroll + cursor click-and-drag scroll
+  const dockRef = useRef<HTMLDivElement | null>(null);
+  const dockDragRef = useRef({
+    isDown: false,
+    startX: 0,
+    scrollLeft: 0,
+    hasDragged: false,
+  });
+  const [isDraggingDock, setIsDraggingDock] = useState(false);
+  const [canScrollDockLeft, setCanScrollDockLeft] = useState(false);
+  const [canScrollDockRight, setCanScrollDockRight] = useState(false);
+
+  const updateDockScrollButtons = useCallback(() => {
+    const el = dockRef.current;
+    if (!el) return;
+    setCanScrollDockLeft(el.scrollLeft > 4);
+    setCanScrollDockRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const el = dockRef.current;
+    if (!el) return;
+
+    updateDockScrollButtons();
+    const handleResize = () => updateDockScrollButtons();
+    window.addEventListener("resize", handleResize);
+
+    // Non-passive wheel listener so vertical mouse wheel scrolls navbar horizontally without jumping page
+    const handleWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (delta !== 0) {
+        e.preventDefault();
+        el.scrollLeft += delta;
+        updateDockScrollButtons();
+      }
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!dockDragRef.current.isDown) return;
+      const dx = e.pageX - dockDragRef.current.startX;
+      if (Math.abs(dx) > 5) {
+        dockDragRef.current.hasDragged = true;
+        setIsDraggingDock(true);
+      }
+      if (dockDragRef.current.hasDragged) {
+        el.scrollLeft = dockDragRef.current.scrollLeft - dx * 1.15;
+        updateDockScrollButtons();
+      }
+    };
+
+    const handleMouseUp = () => {
+      if (!dockDragRef.current.isDown) return;
+      dockDragRef.current.isDown = false;
+      setIsDraggingDock(false);
+      // Clear hasDragged right after the click phase completes
+      setTimeout(() => {
+        dockDragRef.current.hasDragged = false;
+      }, 0);
+    };
+
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      el.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [updateDockScrollButtons, activeTab]);
+
+  const scrollDockBy = (offset: number) => {
+    const el = dockRef.current;
+    if (!el) return;
+    el.scrollBy({ left: offset, behavior: "smooth" });
+  };
+
+  // Smoothly center the active pill inside the dock without scrolling the outer page
+  useEffect(() => {
+    const el = dockRef.current;
+    if (!el) return;
+    const activeBtn = el.querySelector(".neumorphism-dock-active") as HTMLElement | null;
+    if (activeBtn) {
+      const targetLeft = activeBtn.offsetLeft - (el.clientWidth - activeBtn.offsetWidth) / 2;
+      el.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+    }
+    const timer = setTimeout(updateDockScrollButtons, 280);
+    return () => clearTimeout(timer);
+  }, [activeTab, updateDockScrollButtons]);
 
 
 
@@ -4904,128 +4997,174 @@ export default function AdminDashboard() {
         onClose={() => setIsStaffModalOpen(false)}
       />
 
-      {/* Floating Bottom Center Navigation Dock with Authentic Neumorphism Effect */}
+      {/* Floating Bottom Center Navigation Dock with Cursor Drag + Mouse Wheel Horizontal Scroll */}
       <nav 
         aria-label="Main Navigation Dock"
-        className="hidden lg:block fixed bottom-8 sm:bottom-10 md:bottom-12 lg:bottom-14 left-1/2 -translate-x-1/2 z-40 max-w-[96vw] animate-in fade-in slide-in-from-bottom-4 duration-300 pointer-events-auto"
+        className="hidden lg:block fixed bottom-8 sm:bottom-10 md:bottom-12 lg:bottom-14 left-1/2 -translate-x-1/2 z-40 max-w-[min(92vw,860px)] animate-in fade-in slide-in-from-bottom-4 duration-300 pointer-events-auto"
       >
-        <div className="neumorphism-dock px-3 sm:px-4 py-2.5 sm:py-3 min-h-[72px] sm:min-h-[78px] md:min-h-[82px] flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar max-w-full">
-          {hasAccess("dashboard") && (
+        <div className="neumorphism-dock px-2.5 sm:px-3 py-2 sm:py-2.5 min-h-[70px] sm:min-h-[76px] md:min-h-[80px] flex items-center gap-1.5 max-w-full">
+          {canScrollDockLeft && (
             <button
-              onClick={() => navigate("/admin/dashboard/dashboard")}
-              className={`px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === "dashboard"
-                  ? "neumorphism-dock-active font-black tracking-tight"
-                  : "neumorphism-dock-inactive font-bold"
-              }`}
+              type="button"
+              onClick={() => scrollDockBy(-240)}
+              aria-label="Scroll navigation left"
+              title="Scroll Left"
+              className="shrink-0 w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-all cursor-pointer border border-white/15 shadow-xs"
             >
-              Dashboard
+              <ChevronLeft size={18} />
             </button>
           )}
 
-          {/* Add Student Action in Bottom Dock (matches other dock buttons) */}
-          {hasAccess("add-student") && (
-            <button
-              onClick={() => {
-                setEditingStudent(null);
-                setIsStudentModalOpen(true);
-              }}
-              className="flex items-center gap-1.5 px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer neumorphism-dock-inactive font-bold shrink-0"
-              title="Add New Student"
-            >
-              <Plus size={16} className="stroke-[2.5]" />
-              <span>Add Student</span>
-            </button>
-          )}
+          <div
+            ref={dockRef}
+            onScroll={updateDockScrollButtons}
+            onMouseDown={(e) => {
+              if (e.button !== 0 || !dockRef.current) return;
+              dockDragRef.current.isDown = true;
+              dockDragRef.current.hasDragged = false;
+              dockDragRef.current.startX = e.pageX;
+              dockDragRef.current.scrollLeft = dockRef.current.scrollLeft;
+            }}
+            onClickCapture={(e) => {
+              if (dockDragRef.current.hasDragged) {
+                e.preventDefault();
+                e.stopPropagation();
+                dockDragRef.current.hasDragged = false;
+              }
+            }}
+            className={`flex-1 flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar select-none px-1 py-0.5 ${
+              isDraggingDock ? "cursor-grabbing [&_*]:!cursor-grabbing" : "cursor-grab"
+            }`}
+          >
+            {hasAccess("dashboard") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/dashboard")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "dashboard"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-bold"
+                }`}
+              >
+                Dashboard
+              </button>
+            )}
 
-          {hasAccess("student-crm") && (
-            <button
-              onClick={() => navigate("/admin/dashboard/student-crm")}
-              className={`px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === "student-crm" || activeTab === "student-leads"
-                  ? "neumorphism-dock-active font-black tracking-tight"
-                  : "neumorphism-dock-inactive font-bold"
-              }`}
-            >
-              Student Leads CRM
-            </button>
-          )}
+            {/* Add Student Action in Bottom Dock (matches other dock buttons) */}
+            {hasAccess("add-student") && (
+              <button
+                onClick={() => {
+                  setEditingStudent(null);
+                  setIsStudentModalOpen(true);
+                }}
+                className="flex items-center gap-1.5 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer neumorphism-dock-inactive font-bold shrink-0"
+                title="Add New Student"
+              >
+                <Plus size={16} className="stroke-[2.5]" />
+                <span>Add Student</span>
+              </button>
+            )}
 
-          {hasAccess("batches") && (
-            <button
-              onClick={() => navigate("/admin/dashboard/batches")}
-              className={`px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === "batches"
-                  ? "neumorphism-dock-active font-black tracking-tight"
-                  : "neumorphism-dock-inactive font-bold"
-              }`}
-            >
-              Batches
-            </button>
-          )}
+            {hasAccess("student-crm") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/student-crm")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "student-crm" || activeTab === "student-leads"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-bold"
+                }`}
+              >
+                Student Leads CRM
+              </button>
+            )}
 
-          {hasAccess("trainers") && (
-            <button
-              onClick={() => navigate("/admin/dashboard/trainers")}
-              className={`px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === "trainers"
-                  ? "neumorphism-dock-active font-black tracking-tight"
-                  : "neumorphism-dock-inactive font-bold"
-              }`}
-            >
-              Trainers
-            </button>
-          )}
+            {hasAccess("batches") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/batches")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "batches"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-bold"
+                }`}
+              >
+                Batches
+              </button>
+            )}
 
-          {hasAccess("inquiry") && (
-            <button
-              onClick={() => navigate("/admin/dashboard/inquiry")}
-              className={`px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === "inquiry"
-                  ? "neumorphism-dock-active font-black tracking-tight"
-                  : "neumorphism-dock-inactive font-bold"
-              }`}
-            >
-              Inquiries
-            </button>
-          )}
+            {hasAccess("trainers") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/trainers")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "trainers"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-bold"
+                }`}
+              >
+                Trainers
+              </button>
+            )}
 
-          {hasAccess("referred-by") && (
-            <button
-              onClick={() => navigate("/admin/dashboard/referred-by")}
-              className={`px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === "referred-by"
-                  ? "neumorphism-dock-active font-black tracking-tight"
-                  : "neumorphism-dock-inactive font-semibold"
-              }`}
-            >
-              Referred By
-            </button>
-          )}
+            {hasAccess("inquiry") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/inquiry")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "inquiry"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-bold"
+                }`}
+              >
+                Inquiries
+              </button>
+            )}
 
-          {hasAccess("deleted-referrers") && (
-            <button
-              onClick={() => navigate("/admin/dashboard/deleted-referrers")}
-              className={`px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === "deleted-referrers"
-                  ? "neumorphism-dock-active font-black tracking-tight"
-                  : "neumorphism-dock-inactive font-semibold"
-              }`}
-            >
-              Deleted Referrers
-            </button>
-          )}
+            {hasAccess("referred-by") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/referred-by")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "referred-by"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-semibold"
+                }`}
+              >
+                Referred By
+              </button>
+            )}
 
-          {hasAccess("deleted-students") && (
+            {hasAccess("deleted-referrers") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/deleted-referrers")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "deleted-referrers"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-semibold"
+                }`}
+              >
+                Deleted Referrers
+              </button>
+            )}
+
+            {hasAccess("deleted-students") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/deleted-students")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "deleted-students"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-semibold"
+                }`}
+              >
+                Deleted Students
+              </button>
+            )}
+          </div>
+
+          {canScrollDockRight && (
             <button
-              onClick={() => navigate("/admin/dashboard/deleted-students")}
-              className={`px-6 sm:px-7 md:px-8 py-3.5 sm:py-4 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
-                activeTab === "deleted-students"
-                  ? "neumorphism-dock-active font-black tracking-tight"
-                  : "neumorphism-dock-inactive font-semibold"
-              }`}
+              type="button"
+              onClick={() => scrollDockBy(240)}
+              aria-label="Scroll navigation right"
+              title="Scroll Right"
+              className="shrink-0 w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-all cursor-pointer border border-white/15 shadow-xs"
             >
-              Deleted Students
+              <ChevronRight size={18} />
             </button>
           )}
         </div>
