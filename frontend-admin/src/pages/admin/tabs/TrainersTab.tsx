@@ -304,10 +304,10 @@ export function TrainersTab() {
                         <img
                           src={trainer.profile_pic}
                           alt={trainer.techer_name}
-                          className="w-11 h-11 rounded-2xl object-cover border border-orange-200 shrink-0 shadow-2xs"
+                          className="w-12 h-12 rounded-full object-cover border-2 border-orange-200 shrink-0 shadow-2xs"
                         />
                       ) : (
-                        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-100 to-amber-100 border border-orange-200 text-[#FF6B00] font-extrabold text-sm flex items-center justify-center shrink-0">
+                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-orange-100 to-amber-100 border border-orange-200 text-[#FF6B00] font-extrabold text-sm flex items-center justify-center shrink-0">
                           {initials}
                         </div>
                       )}
