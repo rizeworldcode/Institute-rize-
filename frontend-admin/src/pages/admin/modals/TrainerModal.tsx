@@ -13,8 +13,6 @@ import {
   HiExclamationCircle as AlertCircle,
   HiCamera as Camera,
   HiTrash as Trash2,
-  HiPlus as Plus,
-  HiMinus as Minus,
   HiArrowUturnLeft as ArrowUturnLeft
 } from "react-icons/hi2";
 import { RiUserFollowFill as UserCheck } from "react-icons/ri";
@@ -514,61 +512,10 @@ export function TrainerModal({
                 </p>
                 <p className="text-[11px] text-gray-500 mt-0.5">
                   {rawPhotoSource || profilePic
-                    ? "Drag directly inside circle to position · Scroll or slide to zoom"
+                    ? "Drag inside circle to move · Mouse wheel to zoom"
                     : "Upload JPG, PNG or WebP photo and adjust directly on profile"}
                 </p>
               </div>
-
-              {(rawPhotoSource || profilePic) && isCanvasReady && (
-                <div className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-gray-200">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextZoom = Math.max(1, Number((cropZoom - 0.15).toFixed(2)));
-                      setCropZoom(nextZoom);
-                      setCropOffset((prev) =>
-                        getClampedCropOffset(prev.x, prev.y, nextZoom, cropRotation, adjustImgRef.current)
-                      );
-                    }}
-                    className="w-6 h-6 rounded-md bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer shrink-0"
-                    title="Zoom Out"
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="range"
-                    min={1}
-                    max={3.5}
-                    step={0.05}
-                    value={cropZoom}
-                    onChange={(e) => {
-                      const nextZoom = parseFloat(e.target.value);
-                      setCropZoom(nextZoom);
-                      setCropOffset((prev) =>
-                        getClampedCropOffset(prev.x, prev.y, nextZoom, cropRotation, adjustImgRef.current)
-                      );
-                    }}
-                    className="flex-1 accent-[#FF6B00] cursor-pointer"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextZoom = Math.min(3.5, Number((cropZoom + 0.15).toFixed(2)));
-                      setCropZoom(nextZoom);
-                      setCropOffset((prev) =>
-                        getClampedCropOffset(prev.x, prev.y, nextZoom, cropRotation, adjustImgRef.current)
-                      );
-                    }}
-                    className="w-6 h-6 rounded-md bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer shrink-0"
-                    title="Zoom In"
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                  <span className="text-[11px] font-mono font-bold text-[#FF6B00] w-9 text-right shrink-0">
-                    {cropZoom.toFixed(1)}x
-                  </span>
-                </div>
-              )}
 
               <div className="flex flex-wrap items-center gap-1.5">
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FF6B00] hover:bg-[#e56000] text-white text-[11px] font-semibold cursor-pointer transition-colors shadow-2xs">
