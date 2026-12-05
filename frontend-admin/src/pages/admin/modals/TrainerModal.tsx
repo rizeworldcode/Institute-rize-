@@ -10,7 +10,9 @@ import {
   HiEnvelope as Mail,
   HiMapPin as MapPin,
   HiHashtag as Hash,
-  HiExclamationCircle as AlertCircle
+  HiExclamationCircle as AlertCircle,
+  HiCamera as Camera,
+  HiTrash as Trash2
 } from "react-icons/hi2";
 import { RiUserFollowFill as UserCheck } from "react-icons/ri";
 import { Trainer } from "../types";
@@ -43,6 +45,43 @@ function generateRandomPassword(length = 8): string {
   return result;
 }
 
+function compressProfileImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 360;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height && width > maxSide) {
+          height = Math.round((height * maxSide) / width);
+          width = maxSide;
+        } else if (height >= width && height > maxSide) {
+          width = Math.round((width * maxSide) / height);
+          height = maxSide;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, width);
+        canvas.height = Math.max(1, height);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Canvas not supported"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => reject(new Error("Invalid image file"));
+      img.src = String(reader.result || "");
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
 export function TrainerModal({
   isOpen,
   onClose,
@@ -57,6 +96,8 @@ export function TrainerModal({
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
+  const [profilePic, setProfilePic] = useState("");
+  const [photoProcessing, setPhotoProcessing] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(true);
   const [isActive, setIsActive] = useState(true);
@@ -72,6 +113,7 @@ export function TrainerModal({
         setPhone(editingTrainer.phone || "");
         setEmail(editingTrainer.email || "");
         setAddress(editingTrainer.address || "");
+        setProfilePic(editingTrainer.profile_pic || "");
         setPassword(editingTrainer.plain_password || "");
         setIsActive(editingTrainer.is_active !== false);
         setShowPassword(true);
@@ -82,6 +124,7 @@ export function TrainerModal({
         setPhone("");
         setEmail("");
         setAddress("");
+        setProfilePic("");
         setPassword("");
         setIsActive(true);
         setShowPassword(true);
@@ -91,6 +134,32 @@ export function TrainerModal({
   }, [isOpen, editingTrainer]);
 
   if (!isOpen) return null;
+
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Please select a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Profile photo must be smaller than 10 MB.");
+      return;
+    }
+
+    setError("");
+    setPhotoProcessing(true);
+    try {
+      const compressed = await compressProfileImage(file);
+      setProfilePic(compressed);
+    } catch {
+      setError("Could not process the selected image. Please try another photo.");
+    } finally {
+      setPhotoProcessing(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,6 +183,7 @@ export function TrainerModal({
         phone: phone.trim(),
         email: email.trim(),
         address: address.trim(),
+        profile_pic: profilePic,
         is_active: isActive,
       };
 
@@ -188,6 +258,62 @@ export function TrainerModal({
               <span>{error}</span>
             </div>
           )}
+
+          {/* Profile Picture Upload Card */}
+          <div className="flex items-center gap-4 p-3.5 rounded-2xl bg-gray-50/90 border border-gray-200/90">
+            <label
+              className="relative w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl overflow-hidden bg-gradient-to-br from-orange-100 to-amber-100 border-2 border-dashed border-orange-300 hover:border-[#FF6B00] flex items-center justify-center shrink-0 cursor-pointer group transition-colors"
+              title="Click to upload trainer profile photo"
+            >
+              {profilePic ? (
+                <img
+                  src={profilePic}
+                  alt={techerName || "Trainer"}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Camera className="w-6 h-6 text-[#FF6B00] group-hover:scale-110 transition-transform" />
+              )}
+              <input
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                onChange={handlePhotoSelect}
+                className="hidden"
+                disabled={photoProcessing}
+              />
+            </label>
+            <div className="flex-1 min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                Trainer Profile Photo
+              </p>
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                Upload JPG, PNG or WebP photo for trainer profile
+              </p>
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FF6B00] hover:bg-[#e56000] text-white text-[11px] font-semibold cursor-pointer transition-colors shadow-2xs">
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>{photoProcessing ? "Processing..." : profilePic ? "Change Photo" : "Upload Photo"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/jpg,image/png,image/webp"
+                    onChange={handlePhotoSelect}
+                    className="hidden"
+                    disabled={photoProcessing}
+                  />
+                </label>
+                {profilePic && (
+                  <button
+                    type="button"
+                    onClick={() => setProfilePic("")}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">

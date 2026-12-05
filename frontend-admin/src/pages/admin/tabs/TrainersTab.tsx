@@ -300,9 +300,17 @@ export function TrainersTab() {
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-100 to-amber-100 border border-orange-200 text-[#FF6B00] font-extrabold text-sm flex items-center justify-center shrink-0">
-                        {initials}
-                      </div>
+                      {trainer.profile_pic ? (
+                        <img
+                          src={trainer.profile_pic}
+                          alt={trainer.techer_name}
+                          className="w-11 h-11 rounded-2xl object-cover border border-orange-200 shrink-0 shadow-2xs"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-100 to-amber-100 border border-orange-200 text-[#FF6B00] font-extrabold text-sm flex items-center justify-center shrink-0">
+                          {initials}
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 font-mono text-[11px] font-bold">

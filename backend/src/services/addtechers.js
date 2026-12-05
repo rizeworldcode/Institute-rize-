@@ -21,6 +21,18 @@ function stripHashedPassword(doc) {
     return obj;
 }
 
+function sanitizeProfilePic(val) {
+    const str = String(val || "").trim();
+    if (!str) return "";
+    if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(str)) {
+        return str;
+    }
+    if (/^https?:\/\/\S+$/i.test(str)) {
+        return str;
+    }
+    return "";
+}
+
 exports.add_teacher = async (req, res) => {
     try {
         const {
@@ -30,6 +42,7 @@ exports.add_teacher = async (req, res) => {
             phone = "",
             email = "",
             address = "",
+            profile_pic = "",
             password = "",
             is_active = true,
         } = req.body;
@@ -62,6 +75,7 @@ exports.add_teacher = async (req, res) => {
             phone: String(phone || "").trim(),
             email: String(email || "").trim(),
             address: String(address || "").trim(),
+            profile_pic: sanitizeProfilePic(profile_pic),
             password: hashedPassword,
             plain_password: rawPassword,
             is_active: Boolean(is_active),
@@ -131,6 +145,7 @@ exports.updateTrainer = async (req, res) => {
             phone,
             email,
             address,
+            profile_pic,
             password,
             is_active,
         } = req.body;
@@ -169,6 +184,7 @@ exports.updateTrainer = async (req, res) => {
         if (phone !== undefined) trainer.phone = String(phone).trim();
         if (email !== undefined) trainer.email = String(email).trim();
         if (address !== undefined) trainer.address = String(address).trim();
+        if (profile_pic !== undefined) trainer.profile_pic = sanitizeProfilePic(profile_pic);
         if (is_active !== undefined) trainer.is_active = Boolean(is_active);
 
         if (password !== undefined && String(password).trim() !== "") {

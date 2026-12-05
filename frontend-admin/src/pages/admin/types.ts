@@ -217,6 +217,7 @@ export type Trainer = {
   phone: string;
   email: string;
   address: string;
+  profile_pic?: string;
   plain_password?: string;
   is_active?: boolean;
   created_at: string;

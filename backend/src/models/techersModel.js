@@ -25,6 +25,10 @@ const TecherSchema = new mongoose.Schema({
         type: String,
         default: "",
     },
+    profile_pic: {
+        type: String,
+        default: "",
+    },
     password: {
         type: String,
         default: "",
