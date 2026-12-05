@@ -2374,10 +2374,10 @@ export function StudentLeadCrmTab() {
                     setDateFilterMode("all");
                     setCustomDate("");
                   }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer shadow-2xs ${
+                  className={`h-7 sm:h-8 px-3 rounded-full text-[11px] transition-all cursor-pointer inline-flex items-center justify-center ${
                     dateFilterMode === "all"
-                      ? "bg-white text-neutral-950 font-black shadow-xs"
-                      : "bg-neutral-800/90 text-neutral-300 hover:bg-neutral-700 hover:text-white border border-neutral-700/80"
+                      ? "bg-white text-neutral-950 font-bold border border-white shadow-sm"
+                      : "bg-[#222228] text-neutral-300 font-semibold hover:bg-[#2d2d35] hover:text-white border border-neutral-700/80"
                   }`}
                 >
                   All Time
@@ -2389,10 +2389,10 @@ export function StudentLeadCrmTab() {
                     setDateFilterMode("today");
                     setCustomDate(todayStr);
                   }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer shadow-2xs ${
+                  className={`h-7 sm:h-8 px-3 rounded-full text-[11px] transition-all cursor-pointer inline-flex items-center justify-center ${
                     dateFilterMode === "today"
-                      ? "bg-[#ee591e] text-white font-black shadow-xs"
-                      : "bg-neutral-800/90 text-neutral-300 hover:bg-neutral-700 hover:text-white border border-neutral-700/80"
+                      ? "bg-[#ee591e] text-white font-bold border border-[#ee591e] shadow-sm shadow-orange-500/25"
+                      : "bg-[#222228] text-neutral-300 font-semibold hover:bg-[#2d2d35] hover:text-white border border-neutral-700/80"
                   }`}
                 >
                   Today
@@ -2405,10 +2405,10 @@ export function StudentLeadCrmTab() {
                     setDateFilterMode("yesterday");
                     setCustomDate(toLocalDateKey(y));
                   }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer shadow-2xs ${
+                  className={`h-7 sm:h-8 px-3 rounded-full text-[11px] transition-all cursor-pointer inline-flex items-center justify-center ${
                     dateFilterMode === "yesterday"
-                      ? "bg-amber-500 text-neutral-950 font-black shadow-xs"
-                      : "bg-neutral-800/90 text-neutral-300 hover:bg-neutral-700 hover:text-white border border-neutral-700/80"
+                      ? "bg-[#ee591e] text-white font-bold border border-[#ee591e] shadow-sm shadow-orange-500/25"
+                      : "bg-[#222228] text-neutral-300 font-semibold hover:bg-[#2d2d35] hover:text-white border border-neutral-700/80"
                   }`}
                 >
                   Yesterday
@@ -2419,10 +2419,10 @@ export function StudentLeadCrmTab() {
                     setDateFilterMode("7days");
                     setCustomDate("");
                   }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer shadow-2xs ${
+                  className={`h-7 sm:h-8 px-3 rounded-full text-[11px] transition-all cursor-pointer inline-flex items-center justify-center ${
                     dateFilterMode === "7days"
-                      ? "bg-blue-600 text-white font-black shadow-xs"
-                      : "bg-neutral-800/90 text-neutral-300 hover:bg-neutral-700 hover:text-white border border-neutral-700/80"
+                      ? "bg-[#ee591e] text-white font-bold border border-[#ee591e] shadow-sm shadow-orange-500/25"
+                      : "bg-[#222228] text-neutral-300 font-semibold hover:bg-[#2d2d35] hover:text-white border border-neutral-700/80"
                   }`}
                 >
                   Last 7 Days
@@ -2433,10 +2433,10 @@ export function StudentLeadCrmTab() {
                     setDateFilterMode("14days");
                     setCustomDate("");
                   }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer shadow-2xs ${
+                  className={`h-7 sm:h-8 px-3 rounded-full text-[11px] transition-all cursor-pointer inline-flex items-center justify-center ${
                     dateFilterMode === "14days"
-                      ? "bg-indigo-600 text-white font-black shadow-xs"
-                      : "bg-neutral-800/90 text-neutral-300 hover:bg-neutral-700 hover:text-white border border-neutral-700/80"
+                      ? "bg-[#ee591e] text-white font-bold border border-[#ee591e] shadow-sm shadow-orange-500/25"
+                      : "bg-[#222228] text-neutral-300 font-semibold hover:bg-[#2d2d35] hover:text-white border border-neutral-700/80"
                   }`}
                 >
                   Last 14 Days
@@ -2455,13 +2455,13 @@ export function StudentLeadCrmTab() {
                       ? `Show calls made on the last calling day (${lastCallDayInfo.dayLabel}), sorted by time`
                       : "No call history available yet"
                   }
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 ${
+                  className={`h-7 sm:h-8 px-3 rounded-full text-[11px] transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5 ${
                     dateFilterMode === "lastcall"
-                      ? "bg-emerald-600 text-white font-black shadow-xs"
-                      : "bg-neutral-800/90 text-emerald-300 hover:bg-neutral-700 hover:text-white border border-emerald-500/40"
+                      ? "bg-[#ee591e] text-white font-bold border border-[#ee591e] shadow-sm shadow-orange-500/25"
+                      : "bg-[#222228] text-neutral-300 font-semibold hover:bg-[#2d2d35] hover:text-white border border-neutral-700/80"
                   }`}
                 >
-                  <PhoneCall size={11} />
+                  <PhoneCall size={11} className={dateFilterMode === "lastcall" ? "text-white" : "text-[#ee591e]"} />
                   <span>{lastCallDayInfo ? `Last Call (${lastCallDayInfo.dayLabel})` : "Last Call"}</span>
                 </button>
 
@@ -2479,10 +2479,10 @@ export function StudentLeadCrmTab() {
                         setCustomDate("");
                       }
                     }}
-                    className={`text-[11px] font-semibold pl-2 pr-1.5 py-1 rounded-full border transition-all cursor-pointer focus:outline-none shadow-2xs [color-scheme:dark] ${
+                    className={`h-7 sm:h-8 text-[11px] font-semibold px-3 rounded-full border transition-all cursor-pointer focus:outline-none [color-scheme:dark] ${
                       dateFilterMode === "custom"
-                        ? "bg-orange-950/70 text-orange-200 border-orange-500 ring-2 ring-orange-500/30 font-bold"
-                        : "bg-neutral-800/90 text-neutral-200 border-neutral-700 hover:border-neutral-600"
+                        ? "bg-[#ee591e]/20 text-orange-200 border-[#ee591e] ring-2 ring-[#ee591e]/25 font-bold"
+                        : "bg-[#222228] text-neutral-200 border-neutral-700/80 hover:border-neutral-500 hover:bg-[#2d2d35]"
                     }`}
                     title="Select a specific date to view calls made on that date"
                   />
@@ -2495,7 +2495,7 @@ export function StudentLeadCrmTab() {
                       setDateFilterMode("all");
                       setCustomDate("");
                     }}
-                    className="text-[10px] font-bold text-rose-300 hover:text-white bg-rose-500/20 hover:bg-rose-500/30 px-2 py-1 rounded-full border border-rose-500/40 transition-all cursor-pointer flex items-center gap-0.5 shadow-2xs"
+                    className="h-7 sm:h-8 px-2.5 rounded-full text-[11px] font-semibold text-rose-300 hover:text-white bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/35 transition-all cursor-pointer inline-flex items-center gap-1"
                     title="Reset date filter"
                   >
                     <X size={11} /> Clear Date
@@ -2505,10 +2505,10 @@ export function StudentLeadCrmTab() {
                 <button
                   type="button"
                   onClick={() => exportLeadsToPdf(filteredLeads, callResponseFilter !== "All" ? callResponseFilter : "Calling_Response")}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer shadow-2xs flex items-center gap-1 shrink-0 ml-auto sm:ml-0"
+                  className="h-7 sm:h-8 px-3.5 rounded-full text-[11px] font-bold bg-[#ee591e]/15 hover:bg-[#ee591e] text-orange-200 hover:text-white border border-[#ee591e]/40 hover:border-[#ee591e] transition-all cursor-pointer shadow-xs inline-flex items-center gap-1.5 shrink-0 ml-auto sm:ml-0 group"
                   title={`Download PDF sheet of ${filteredLeads.length} leads matching current call & date selection`}
                 >
-                  <FileDown size={11} className="text-[#ee591e]" />
+                  <FileDown size={12} className="text-[#ee591e] group-hover:text-white transition-colors" />
                   <span>Download PDF ({filteredLeads.length})</span>
                 </button>
               </div>
