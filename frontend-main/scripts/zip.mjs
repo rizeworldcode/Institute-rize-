@@ -48,11 +48,18 @@ console.log('[Zip] Creating Hostinger packages (full dist.zip + lightweight dist
 
 Promise.all([
   buildArchive(updateZipFile, 'LIGHTWEIGHT UPDATE PACKAGE (Code + Assets + Sitemap)', (archive) => {
-    archive.directory(path.join(distDir, 'assets'), 'assets');
-    if (fs.existsSync(path.join(distDir, 'location'))) {
-      archive.directory(path.join(distDir, 'location'), 'location');
+    const assetsDir = path.join(distDir, 'assets');
+    if (fs.existsSync(assetsDir)) {
+      archive.directory(assetsDir, 'assets');
     }
-    archive.glob('*', { cwd: distDir, dot: true, nodir: true });
+    const locationDir = path.join(distDir, 'location');
+    if (fs.existsSync(locationDir)) {
+      archive.directory(locationDir, 'location');
+    }
+    archive.glob('*.{html,php,xml,txt,ico,png,webmanifest}', { cwd: distDir, dot: true, nodir: true });
+    if (fs.existsSync(path.join(distDir, '.htaccess'))) {
+      archive.file(path.join(distDir, '.htaccess'), { name: '.htaccess' });
+    }
   }),
   buildArchive(zipFile, 'FULL PACKAGE', (archive) => {
     archive.glob('**/*', { cwd: distDir, dot: true });
