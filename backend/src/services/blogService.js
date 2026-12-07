@@ -67,6 +67,10 @@ function sanitizeBlogHtml(html) {
     '$1="#"'
   );
 
+  // Neutralize dangerous CSS expressions inside inline style attributes while preserving typography/color/layout styles
+  raw = raw.replace(/expression\s*\(/gi, "/*blocked*/(");
+  raw = raw.replace(/url\s*\(\s*["']?\s*javascript:/gi, "url(blocked:");
+
   return raw;
 }
 

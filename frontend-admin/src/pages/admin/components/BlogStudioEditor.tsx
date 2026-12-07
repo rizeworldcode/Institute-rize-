@@ -1,0 +1,1247 @@
+import { useState, useEffect, useRef } from "react";
+import {
+  HiSparkles as Sparkles,
+  HiArrowUpTray as Upload,
+  HiEye as Eye,
+  HiExclamationCircle as AlertCircle,
+  HiPhoto as Photo,
+  HiCog6Tooth as Settings,
+  HiTrash as Trash2,
+  HiClock as Clock,
+  HiTag as Tag,
+  HiStar as Star,
+  HiCalendarDays as Calendar,
+} from "react-icons/hi2";
+import {
+  RiBold,
+  RiItalic,
+  RiUnderline,
+  RiStrikethrough,
+  RiAlignLeft,
+  RiAlignCenter,
+  RiAlignRight,
+  RiAlignJustify,
+  RiListUnordered,
+  RiListOrdered,
+  RiTable2,
+  RiImageAddFill,
+  RiLinkM,
+  RiFormatClear,
+  RiSeparator,
+  RiPaintFill,
+  RiSendPlaneFill,
+  RiArrowLeftLine,
+  RiEdit2Fill,
+} from "react-icons/ri";
+import { BlogPostItem } from "../types";
+import { apiRequest } from "../../../utils/api";
+
+interface BlogStudioEditorProps {
+  editingBlog?: BlogPostItem | null;
+  onBack: () => void;
+  onSaved: () => void;
+}
+
+const BLOG_CATEGORIES = [
+  "Digital Marketing",
+  "AI & Tools",
+  "Marketing",
+  "Web Development",
+  "Design",
+  "SEO",
+  "Career Tips",
+];
+
+const FONT_FAMILIES = [
+  { label: "Default (Inter)", value: "Inter, sans-serif" },
+  { label: "Georgia (Serif)", value: "Georgia, serif" },
+  { label: "Times New Roman", value: "'Times New Roman', serif" },
+  { label: "Verdana", value: "Verdana, sans-serif" },
+  { label: "Courier New", value: "'Courier New', monospace" },
+];
+
+const FONT_SIZES = [
+  { label: "14px (Small)", value: "14px" },
+  { label: "16px (Medium)", value: "16px" },
+  { label: "18px (Large)", value: "18px" },
+  { label: "20px (XL)", value: "20px" },
+  { label: "24px (Title)", value: "24px" },
+];
+
+const TEXT_COLORS = [
+  { label: "Black", value: "#0f172a" },
+  { label: "Slate", value: "#475569" },
+  { label: "Navy", value: "#1e3a8a" },
+  { label: "Blue", value: "#2563eb" },
+  { label: "Violet", value: "#6d28d9" },
+  { label: "Pink", value: "#db2777" },
+  { label: "Red", value: "#dc2626" },
+  { label: "Orange", value: "#ea580c" },
+  { label: "Green", value: "#16a34a" },
+];
+
+const HIGHLIGHT_COLORS = [
+  { label: "None", value: "transparent" },
+  { label: "Yellow", value: "#fef08a" },
+  { label: "Green", value: "#bbf7d0" },
+  { label: "Blue", value: "#bfdbfe" },
+  { label: "Pink", value: "#fbcfe8" },
+  { label: "Lavender", value: "#ddd6fe" },
+  { label: "Peach", value: "#fed7aa" },
+];
+
+function slugifyTitle(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function estimateReadTime(html: string): string {
+  const plain = html.replace(/<[^>]+>/g, " ").trim();
+  const words = plain ? plain.split(/\s+/).length : 0;
+  const mins = Math.max(1, Math.ceil(words / 180));
+  return `${mins} min read`;
+}
+
+function optimizeImageFile(
+  file: File,
+  maxW = 1200,
+  maxH = 760
+): Promise<{ dataUrl: string; blob: Blob | null }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
+        const width = Math.max(1, Math.round(img.naturalWidth * scale));
+        const height = Math.max(1, Math.round(img.naturalHeight * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Canvas not supported"));
+          return;
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        canvas.toBlob((blob) => resolve({ dataUrl, blob }), "image/jpeg", 0.85);
+      };
+      img.onerror = () => reject(new Error("Invalid image file"));
+      img.src = String(reader.result || "");
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function BlogStudioEditor({
+  editingBlog,
+  onBack,
+  onSaved,
+}: BlogStudioEditorProps) {
+  const isEditing = Boolean(editingBlog);
+
+  const [mode, setMode] = useState<"editor" | "preview">("editor");
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [excerpt, setExcerpt] = useState("");
+  const [category, setCategory] = useState("Digital Marketing");
+  const [status, setStatus] = useState<"published" | "draft">("published");
+  const [tagsText, setTagsText] = useState("");
+  const [readTime, setReadTime] = useState("5 min read");
+  const [date, setDate] = useState("");
+  const [featured, setFeatured] = useState(false);
+  const [coverImg, setCoverImg] = useState("");
+  const [showCoverUrlInput, setShowCoverUrlInput] = useState(false);
+  const [coverUrlInput, setCoverUrlInput] = useState("");
+
+  // MS Word WYSIWYG state
+  const [contentHtml, setContentHtml] = useState("");
+  const [fontFamily, setFontFamily] = useState(FONT_FAMILIES[0].value);
+  const [fontSize, setFontSize] = useState("16px");
+  const [activeBlock, setActiveBlock] = useState("P");
+
+  // Inline popovers for Link & Table
+  const [showLinkBox, setShowLinkBox] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("https://");
+  const [linkLabel, setLinkLabel] = useState("");
+  const [showTableBox, setShowTableBox] = useState(false);
+  const [tableRows, setTableRows] = useState(3);
+  const [tableCols, setTableCols] = useState(3);
+
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const savedRangeRef = useRef<Range | null>(null);
+  const inlineImageInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Sync fields when opening/switching blog
+  useEffect(() => {
+    if (editingBlog) {
+      setTitle(editingBlog.title || "");
+      setSlug(editingBlog.slug || "");
+      setSlugTouched(true);
+      setExcerpt(editingBlog.excerpt || "");
+      setCategory(editingBlog.category || "Digital Marketing");
+      setStatus(editingBlog.is_published === false ? "draft" : "published");
+      setTagsText((editingBlog.keywords || []).join(", "));
+      setReadTime(editingBlog.readTime || "5 min read");
+      setDate(editingBlog.date || "");
+      setFeatured(Boolean(editingBlog.featured));
+      setCoverImg(editingBlog.img || "");
+      setContentHtml(editingBlog.content || "");
+    } else {
+      const todayLabel = new Date().toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      });
+      setTitle("");
+      setSlug("");
+      setSlugTouched(false);
+      setExcerpt("");
+      setCategory("Digital Marketing");
+      setStatus("published");
+      setTagsText("");
+      setReadTime("5 min read");
+      setDate(todayLabel);
+      setFeatured(false);
+      setCoverImg("");
+      setContentHtml("");
+    }
+    setMode("editor");
+    setError("");
+  }, [editingBlog]);
+
+  // Populate contentEditable DOM when entering editor mode or switching editingBlog
+  useEffect(() => {
+    if (mode === "editor" && editorRef.current) {
+      if (editorRef.current.innerHTML !== contentHtml) {
+        editorRef.current.innerHTML = contentHtml;
+      }
+    }
+  }, [mode, editingBlog]);
+
+  const saveSelection = () => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.anchorNode)) {
+      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+    }
+  };
+
+  const restoreSelection = () => {
+    editorRef.current?.focus();
+    const sel = window.getSelection();
+    if (sel && savedRangeRef.current) {
+      sel.removeAllRanges();
+      sel.addRange(savedRangeRef.current);
+    }
+  };
+
+  const syncFromEditor = () => {
+    if (!editorRef.current) return;
+    const html = editorRef.current.innerHTML;
+    setContentHtml(html);
+    if (!isEditing) {
+      setReadTime(estimateReadTime(html));
+    }
+  };
+
+  const runExec = (command: string, value?: string) => {
+    restoreSelection();
+    try {
+      document.execCommand("styleWithCSS", false, "true");
+    } catch {
+      // Ignore if unsupported
+    }
+    document.execCommand(command, false, value);
+    saveSelection();
+    syncFromEditor();
+  };
+
+  const applyBlockTag = (tag: "P" | "H1" | "H2" | "H3") => {
+    setActiveBlock(tag);
+    runExec("formatBlock", tag === "P" ? "<p>" : `<${tag.toLowerCase()}>`);
+  };
+
+  const applyFontSizePx = (px: string) => {
+    setFontSize(px);
+    restoreSelection();
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+
+    if (range.collapsed) {
+      // Insert styled span at caret for continued typing
+      const span = document.createElement("span");
+      span.style.fontSize = px;
+      span.innerHTML = "&#8203;";
+      range.insertNode(span);
+      const newRange = document.createRange();
+      newRange.setStart(span.firstChild!, 1);
+      newRange.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(newRange);
+    } else {
+      document.execCommand("fontSize", false, "7");
+      const fonts = editorRef.current?.querySelectorAll('font[size="7"]');
+      fonts?.forEach((el) => {
+        const span = document.createElement("span");
+        span.style.fontSize = px;
+        span.innerHTML = el.innerHTML;
+        el.replaceWith(span);
+      });
+    }
+    saveSelection();
+    syncFromEditor();
+  };
+
+  const insertHtmlAtCursor = (html: string) => {
+    restoreSelection();
+    document.execCommand("insertHTML", false, html);
+    saveSelection();
+    syncFromEditor();
+  };
+
+  const uploadOrConvertImage = async (
+    file: File,
+    maxW = 1200,
+    maxH = 760
+  ): Promise<string> => {
+    const { dataUrl, blob } = await optimizeImageFile(file, maxW, maxH);
+    if (blob) {
+      const formData = new FormData();
+      formData.append("image", blob, "blog-image.jpg");
+      try {
+        const res = await apiRequest("/admin/blogs/upload-image", {
+          method: "POST",
+          body: formData,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.url) {
+            return data.url;
+          }
+        }
+      } catch {
+        // Fallback to compressed data URL saved in MongoDB
+      }
+    }
+    return dataUrl;
+  };
+
+  const handleCoverImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Please choose a JPG, PNG, or WebP cover image.");
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      setError("Cover image must be smaller than 12 MB.");
+      return;
+    }
+    setError("");
+    setUploadingImage(true);
+    try {
+      const url = await uploadOrConvertImage(file, 1200, 760);
+      setCoverImg(url);
+    } catch {
+      setError("Could not process cover image.");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleInlineImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Please select a JPG, PNG, or WebP image.");
+      return;
+    }
+    setError("");
+    setUploadingImage(true);
+    try {
+      const url = await uploadOrConvertImage(file, 960, 640);
+      insertHtmlAtCursor(
+        `<p><img src="${url}" alt="Article visual" style="max-width:100%;height:auto;border-radius:12px;margin:12px 0;" /></p><p><br></p>`
+      );
+    } catch {
+      setError("Could not insert image into editor.");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleInsertTable = () => {
+    const rows = Math.min(12, Math.max(2, Number(tableRows) || 3));
+    const cols = Math.min(8, Math.max(1, Number(tableCols) || 3));
+
+    const headerCells = Array.from({ length: cols }, (_, c) => {
+      return `<th style="border:1px solid #cbd5e1;padding:10px 12px;background:#f8fafc;font-weight:700;text-align:left;">Heading ${c + 1}</th>`;
+    }).join("");
+
+    const bodyRows = Array.from({ length: rows - 1 }, (_, r) => {
+      const tds = Array.from({ length: cols }, (_, c) => {
+        return `<td style="border:1px solid #cbd5e1;padding:10px 12px;">Row ${r + 1}, Col ${c + 1}</td>`;
+      }).join("");
+      return `<tr>${tds}</tr>`;
+    }).join("");
+
+    const tableHtml = `<table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;"><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table><p><br></p>`;
+    insertHtmlAtCursor(tableHtml);
+    setShowTableBox(false);
+  };
+
+  const handleInsertLink = () => {
+    const cleanUrl = linkUrl.trim();
+    if (!cleanUrl || cleanUrl === "https://") return;
+    const text = linkLabel.trim() || cleanUrl;
+    insertHtmlAtCursor(
+      `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;font-weight:600;">${text}</a>`
+    );
+    setLinkUrl("https://");
+    setLinkLabel("");
+    setShowLinkBox(false);
+  };
+
+  const handleTitleChange = (val: string) => {
+    setTitle(val);
+    if (!slugTouched) {
+      setSlug(slugifyTitle(val));
+    }
+  };
+
+  const handlePublish = async () => {
+    setError("");
+    const currentHtml =
+      mode === "editor" && editorRef.current
+        ? editorRef.current.innerHTML
+        : contentHtml;
+
+    if (!title.trim()) {
+      setError("Please enter an Article Title before publishing.");
+      return;
+    }
+
+    const strippedPlain = currentHtml.replace(/<[^>]+>/g, "").trim();
+    const hasImg = /<img\b/i.test(currentHtml);
+    if (!strippedPlain && !hasImg) {
+      setError("Please write your blog post content in the MS Word editor.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const payload = {
+        title: title.trim(),
+        slug: slugifyTitle(slug || title),
+        excerpt: excerpt.trim(),
+        category: category.trim() || "Digital Marketing",
+        readTime: readTime.trim() || estimateReadTime(currentHtml),
+        date:
+          date.trim() ||
+          new Date().toLocaleDateString("en-US", {
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+          }),
+        featured,
+        img: coverImg.trim(),
+        content: currentHtml,
+        keywords: tagsText
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
+        is_published: status === "published",
+      };
+
+      const endpoint = isEditing
+        ? `/admin/blogs/${editingBlog!._id}`
+        : "/admin/blogs";
+      const method = isEditing ? "PUT" : "POST";
+
+      const res = await apiRequest(endpoint, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.message || "Failed to publish blog.");
+        return;
+      }
+      onSaved();
+    } catch (err) {
+      console.error("Publish blog error:", err);
+      setError("Network error while saving article.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="rounded-3xl bg-gradient-to-br from-[#f6f3ff] via-[#f8fafc] to-[#eef2ff] p-3 sm:p-5 border border-indigo-100/80 shadow-sm space-y-5">
+      {/* Top Violet-Blue Marketing Blog Studio Banner */}
+      <div className="rounded-3xl bg-gradient-to-r from-[#6d28d9] via-[#5b21b6] to-[#2563eb] p-5 sm:p-7 text-white shadow-lg shadow-indigo-500/15 relative overflow-hidden">
+        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold uppercase tracking-wider text-white">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              Marketing Department Portal
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Marketing Blog Studio
+            </h1>
+            <p className="text-xs sm:text-sm text-indigo-100 leading-relaxed">
+              Create, format, and publish MS Word-styled articles, SEO blog posts, and company announcements with rich typography and image support.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 self-start sm:self-center px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold backdrop-blur-sm transition-colors cursor-pointer shrink-0"
+          >
+            <RiArrowLeftLine className="w-4 h-4" />
+            <span>Back to All Blogs</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Mode Switch & Publish Action Bar */}
+      <div className="bg-white/95 rounded-2xl border border-indigo-100/80 shadow-xs px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+          <button
+            type="button"
+            onClick={() => setMode("editor")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-all ${
+              mode === "editor"
+                ? "bg-white text-[#6d28d9] shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <RiEdit2Fill className="w-3.5 h-3.5" />
+            <span>MS Word Editor</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              syncFromEditor();
+              setMode("preview");
+            }}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-all ${
+              mode === "preview"
+                ? "bg-white text-[#6d28d9] shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>Reader Preview</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          disabled={submitting || uploadingImage}
+          onClick={handlePublish}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#4f46e5] hover:from-[#5b21b6] hover:to-[#4338ca] text-white text-xs font-extrabold uppercase tracking-wider shadow-md shadow-indigo-500/20 cursor-pointer transition-all disabled:opacity-60"
+        >
+          <RiSendPlaneFill className="w-4 h-4" />
+          <span>
+            {submitting
+              ? "Saving..."
+              : isEditing
+              ? "Update Article"
+              : status === "published"
+              ? "Publish Article"
+              : "Save Draft"}
+          </span>
+        </button>
+      </div>
+
+      {error && (
+        <div className="flex items-center gap-2 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* Main 2-Column Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT COLUMN (Title + MS Word Editor / Preview) */}
+        <div className="lg:col-span-8 space-y-5">
+          {mode === "editor" ? (
+            <>
+              {/* Title & Subheading Card */}
+              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-indigo-100/80 shadow-xs space-y-4">
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">
+                    Article Title *
+                  </label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => handleTitleChange(e.target.value)}
+                    placeholder="Enter powerful blog title here..."
+                    className="w-full px-4 py-3 text-base font-semibold text-slate-800 rounded-2xl bg-gradient-to-b from-slate-100/80 to-white border border-slate-200 shadow-inner focus:outline-none focus:ring-2 focus:ring-[#6d28d9]/25 focus:border-[#6d28d9] placeholder:text-slate-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">
+                    Subheading / Brief Summary
+                  </label>
+                  <input
+                    type="text"
+                    value={excerpt}
+                    onChange={(e) => setExcerpt(e.target.value)}
+                    placeholder="Brief excerpt or sub-headline..."
+                    className="w-full px-4 py-2.5 text-sm text-slate-700 rounded-2xl bg-gradient-to-b from-slate-100/80 to-white border border-slate-200 shadow-inner focus:outline-none focus:ring-2 focus:ring-[#6d28d9]/25 focus:border-[#6d28d9] placeholder:text-slate-400"
+                  />
+                </div>
+              </div>
+
+              {/* MS Word Style Content Editor Card */}
+              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-indigo-100/80 shadow-xs space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#5b21b6]">
+                    <Sparkles className="w-4 h-4 text-[#6d28d9]" />
+                    <span>MS Word Style Content Editor</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={inlineImageInputRef}
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png,image/webp"
+                      onChange={handleInlineImageSelect}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveSelection();
+                        inlineImageInputRef.current?.click();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#6d28d9] border border-purple-200/80 text-[11px] font-bold cursor-pointer transition-colors"
+                    >
+                      <RiImageAddFill className="w-3.5 h-3.5" />
+                      <span>{uploadingImage ? "Uploading..." : "Insert Image"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveSelection();
+                        setShowTableBox((prev) => !prev);
+                        setShowLinkBox(false);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-[11px] font-bold cursor-pointer transition-colors"
+                    >
+                      <RiTable2 className="w-3.5 h-3.5" />
+                      <span>Insert Table</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* MS Word Ribbon Row 1: Font, Size, Headings, Clear Format */}
+                <div className="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-2 flex flex-wrap items-center gap-2">
+                  <select
+                    value={fontFamily}
+                    onChange={(e) => {
+                      setFontFamily(e.target.value);
+                      runExec("fontName", e.target.value);
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#6d28d9] cursor-pointer"
+                    title="Font Family"
+                  >
+                    {FONT_FAMILIES.map((f) => (
+                      <option key={f.label} value={f.value}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={fontSize}
+                    onChange={(e) => applyFontSizePx(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#6d28d9] cursor-pointer"
+                    title="Font Size"
+                  >
+                    {FONT_SIZES.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block" />
+
+                  <div className="flex items-center gap-1">
+                    {(["P", "H1", "H2", "H3"] as const).map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => applyBlockTag(tag)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                          activeBlock === tag
+                            ? "bg-[#6d28d9] text-white shadow-2xs"
+                            : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+                        }`}
+                        title={tag === "P" ? "Normal Paragraph" : `Heading ${tag.slice(1)}`}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={() => runExec("removeFormat")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      title="Clear Formatting"
+                    >
+                      <RiFormatClear className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* MS Word Ribbon Row 2: B I U S, Align, Lists, Table/Image/Link/Line, Text & Highlight Colors */}
+                <div className="bg-slate-50/70 border border-slate-200/90 rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => runExec("bold")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Bold"
+                    >
+                      <RiBold className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runExec("italic")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Italic"
+                    >
+                      <RiItalic className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runExec("underline")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Underline"
+                    >
+                      <RiUnderline className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runExec("strikeThrough")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Strikethrough"
+                    >
+                      <RiStrikethrough className="w-3.5 h-3.5" />
+                    </button>
+
+                    <div className="h-5 w-px bg-slate-200 mx-1" />
+
+                    <button
+                      type="button"
+                      onClick={() => runExec("justifyLeft")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Align Left"
+                    >
+                      <RiAlignLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runExec("justifyCenter")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Align Center"
+                    >
+                      <RiAlignCenter className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runExec("justifyRight")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Align Right"
+                    >
+                      <RiAlignRight className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runExec("justifyFull")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Justify"
+                    >
+                      <RiAlignJustify className="w-3.5 h-3.5" />
+                    </button>
+
+                    <div className="h-5 w-px bg-slate-200 mx-1" />
+
+                    <button
+                      type="button"
+                      onClick={() => runExec("insertUnorderedList")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Bullet List"
+                    >
+                      <RiListUnordered className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runExec("insertOrderedList")}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      title="Numbered List"
+                    >
+                      <RiListOrdered className="w-3.5 h-3.5" />
+                    </button>
+
+                    <div className="h-5 w-px bg-slate-200 mx-1" />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveSelection();
+                        setShowTableBox((prev) => !prev);
+                        setShowLinkBox(false);
+                      }}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-blue-700 hover:bg-blue-50 cursor-pointer"
+                      title="Insert Table"
+                    >
+                      <RiTable2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveSelection();
+                        inlineImageInputRef.current?.click();
+                      }}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-[#6d28d9] hover:bg-purple-50 cursor-pointer"
+                      title="Insert Image"
+                    >
+                      <RiImageAddFill className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveSelection();
+                        setShowLinkBox((prev) => !prev);
+                        setShowTableBox(false);
+                      }}
+                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 cursor-pointer"
+                      title="Insert Link"
+                    >
+                      <RiLinkM className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runExec("insertHorizontalRule")}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer"
+                      title="Insert Divider Line"
+                    >
+                      <RiSeparator className="w-3.5 h-3.5" />
+                      <span>Line</span>
+                    </button>
+                  </div>
+
+                  {/* Text Color & Highlight Swatches */}
+                  <div className="flex flex-wrap items-center gap-3 pl-1">
+                    <div className="flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 mr-0.5">
+                        <RiPaintFill className="w-3 h-3" /> Text:
+                      </span>
+                      {TEXT_COLORS.map((c) => (
+                        <button
+                          key={c.value}
+                          type="button"
+                          onClick={() => runExec("foreColor", c.value)}
+                          style={{ backgroundColor: c.value }}
+                          className="w-3.5 h-3.5 rounded-full border border-black/15 hover:scale-125 transition-transform cursor-pointer"
+                          title={`Text Color: ${c.label}`}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] font-bold text-slate-500 mr-0.5">
+                        Highlight:
+                      </span>
+                      {HIGHLIGHT_COLORS.map((h) => (
+                        <button
+                          key={h.value}
+                          type="button"
+                          onClick={() => runExec("hiliteColor", h.value)}
+                          style={{
+                            backgroundColor: h.value === "transparent" ? "#ffffff" : h.value,
+                          }}
+                          className="w-3.5 h-3.5 rounded-sm border border-slate-300 hover:scale-125 transition-transform cursor-pointer"
+                          title={`Highlight: ${h.label}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Inline Link Box */}
+                {showLinkBox && (
+                  <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={linkLabel}
+                      onChange={(e) => setLinkLabel(e.target.value)}
+                      placeholder="Link text (e.g. Join Master Course)"
+                      className="flex-1 min-w-[160px] px-3 py-1.5 text-xs bg-white rounded-xl border border-indigo-200 focus:outline-none focus:border-[#6d28d9]"
+                    />
+                    <input
+                      type="url"
+                      value={linkUrl}
+                      onChange={(e) => setLinkUrl(e.target.value)}
+                      placeholder="https://rizeworldinstitute.in/courses"
+                      className="flex-1 min-w-[180px] px-3 py-1.5 text-xs bg-white rounded-xl border border-indigo-200 focus:outline-none focus:border-[#6d28d9]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleInsertLink}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#6d28d9] text-white text-xs font-bold cursor-pointer hover:bg-[#5b21b6]"
+                    >
+                      Insert Link
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowLinkBox(false)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+
+                {/* Inline Table Box */}
+                {showTableBox && (
+                  <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                      <span>Rows:</span>
+                      <input
+                        type="number"
+                        min={2}
+                        max={12}
+                        value={tableRows}
+                        onChange={(e) => setTableRows(Number(e.target.value))}
+                        className="w-16 px-2 py-1 rounded-lg bg-white border border-blue-200 text-xs"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                      <span>Columns:</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={8}
+                        value={tableCols}
+                        onChange={(e) => setTableCols(Number(e.target.value))}
+                        className="w-16 px-2 py-1 rounded-lg bg-white border border-blue-200 text-xs"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleInsertTable}
+                      className="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer hover:bg-blue-700"
+                    >
+                      Add Table
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowTableBox(false)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+
+                {/* Live MS Word Document Area */}
+                <div
+                  ref={editorRef}
+                  contentEditable
+                  suppressContentEditableWarning
+                  onInput={syncFromEditor}
+                  onKeyUp={saveSelection}
+                  onMouseUp={saveSelection}
+                  onBlur={saveSelection}
+                  data-placeholder="Write your engaging blog post here..."
+                  className="msword-editor w-full min-h-[420px] rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 text-[15px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#6d28d9]/20 focus:border-[#6d28d9]/60 shadow-inner"
+                />
+              </div>
+            </>
+          ) : (
+            /* READER PREVIEW CARD */
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-indigo-100/80 shadow-xs space-y-6">
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-bold uppercase tracking-wider inline-flex items-center gap-1">
+                  <Tag className="w-3 h-3" /> {category}
+                </span>
+                <span className="text-slate-500 font-medium inline-flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" /> {readTime}
+                </span>
+                <span className="text-slate-500 font-medium inline-flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5" /> {date || "Today"}
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
+                {title || "Untitled Blog Article"}
+              </h1>
+
+              {excerpt && (
+                <p className="text-base text-slate-600 leading-relaxed font-medium">
+                  {excerpt}
+                </p>
+              )}
+
+              {coverImg && (
+                <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                  <img
+                    src={coverImg}
+                    alt={title || "Cover preview"}
+                    className="w-full max-h-[420px] object-cover"
+                  />
+                </div>
+              )}
+
+              <div
+                className="msword-editor text-slate-700 border-t border-slate-100 pt-6"
+                dangerouslySetInnerHTML={{
+                  __html:
+                    contentHtml ||
+                    '<p class="text-slate-400 italic">No article content written yet.</p>',
+                }}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT COLUMN (Cover Feature Image + Publishing Settings) */}
+        <div className="lg:col-span-4 space-y-5">
+          {/* COVER FEATURE IMAGE CARD */}
+          <div className="bg-white rounded-3xl p-5 border border-indigo-100/80 shadow-xs space-y-3.5">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#5b21b6]">
+              <Photo className="w-4 h-4 text-[#6d28d9]" />
+              <span>Cover Feature Image</span>
+            </div>
+
+            {coverImg ? (
+              <div className="space-y-2.5">
+                <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 aspect-[16/10]">
+                  <img
+                    src={coverImg}
+                    alt={title || "Cover feature"}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-bold cursor-pointer transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingImage ? "Uploading..." : "Change File"}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png,image/webp"
+                      onChange={handleCoverImageSelect}
+                      className="hidden"
+                      disabled={uploadingImage}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setCoverImg("")}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Remove</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border-2 border-dashed border-slate-200 hover:border-[#6d28d9]/50 transition-colors p-6 text-center bg-slate-50/50 space-y-2.5">
+                <div className="w-10 h-10 rounded-full bg-purple-50 text-[#6d28d9] flex items-center justify-center mx-auto">
+                  <Upload className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-700">
+                    Upload Header Image
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    JPEG or PNG up to 12MB
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-bold cursor-pointer shadow-xs transition-colors">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingImage ? "Uploading..." : "Choose File"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/jpg,image/png,image/webp"
+                    onChange={handleCoverImageSelect}
+                    className="hidden"
+                    disabled={uploadingImage}
+                  />
+                </label>
+              </div>
+            )}
+
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => setShowCoverUrlInput((prev) => !prev)}
+                className="text-[11px] font-semibold text-[#6d28d9] hover:underline cursor-pointer"
+              >
+                {showCoverUrlInput ? "Hide Image URL input" : "Or paste an image URL"}
+              </button>
+              {showCoverUrlInput && (
+                <div className="flex items-center gap-1.5 mt-2">
+                  <input
+                    type="url"
+                    value={coverUrlInput}
+                    onChange={(e) => setCoverUrlInput(e.target.value)}
+                    placeholder="https://example.com/cover.jpg"
+                    className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#6d28d9]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (coverUrlInput.trim()) {
+                        setCoverImg(coverUrlInput.trim());
+                        setShowCoverUrlInput(false);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Set
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* PUBLISHING SETTINGS CARD */}
+          <div className="bg-white rounded-3xl p-5 border border-indigo-100/80 shadow-xs space-y-4">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#5b21b6]">
+              <Settings className="w-4 h-4 text-[#6d28d9]" />
+              <span>Publishing Settings</span>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+                Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#6d28d9]"
+              >
+                {BLOG_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+                Status
+              </label>
+              <select
+                value={status}
+                onChange={(e) =>
+                  setStatus(e.target.value === "draft" ? "draft" : "published")
+                }
+                className="w-full px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#6d28d9]"
+              >
+                <option value="published">Published (Public)</option>
+                <option value="draft">Draft (Hidden)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+                Tags (Comma Separated)
+              </label>
+              <input
+                type="text"
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
+                placeholder="Marketing, Growth, Tips"
+                className="w-full px-3.5 py-2.5 text-sm text-slate-700 rounded-2xl bg-gradient-to-b from-slate-100/80 to-white border border-slate-200 shadow-inner focus:outline-none focus:border-[#6d28d9] placeholder:text-slate-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+                URL Slug (Sitemap Auto-Sync)
+              </label>
+              <input
+                type="text"
+                value={slug}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(slugifyTitle(e.target.value));
+                }}
+                placeholder="your-blog-url-slug"
+                className="w-full px-3.5 py-2 text-xs font-mono text-slate-700 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#6d28d9]"
+              />
+              <p className="text-[10px] text-slate-400 mt-1 truncate">
+                https://rizeworldinstitute.in/blog/{slug || "your-blog-slug"}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                  Read Time
+                </label>
+                <input
+                  type="text"
+                  value={readTime}
+                  onChange={(e) => setReadTime(e.target.value)}
+                  className="w-full px-3 py-2 text-xs text-slate-700 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#6d28d9]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                  Featured
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setFeatured((prev) => !prev)}
+                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                    featured
+                      ? "bg-amber-500 text-white"
+                      : "bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <Star className="w-3.5 h-3.5" />
+                  <span>{featured ? "Yes" : "Normal"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -15,7 +15,7 @@ import {
 import { RiEdit2Fill as Edit2, RiExternalLinkFill as ExternalLink } from "react-icons/ri";
 import { BlogPostItem } from "../types";
 import { apiRequest } from "../../../utils/api";
-import { BlogModal } from "../modals/BlogModal";
+import { BlogStudioEditor } from "../components/BlogStudioEditor";
 
 export function BlogsTab() {
   const [blogs, setBlogs] = useState<BlogPostItem[]>([]);
@@ -24,7 +24,7 @@ export function BlogsTab() {
   const [statusFilter, setStatusFilter] = useState<"All" | "Published" | "Draft">("All");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [editingBlog, setEditingBlog] = useState<BlogPostItem | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -130,6 +130,23 @@ export function BlogsTab() {
     return { total, published, drafts, featured };
   }, [blogs]);
 
+  if (isStudioOpen) {
+    return (
+      <BlogStudioEditor
+        editingBlog={editingBlog}
+        onBack={() => {
+          setIsStudioOpen(false);
+          setEditingBlog(null);
+        }}
+        onSaved={() => {
+          setIsStudioOpen(false);
+          setEditingBlog(null);
+          fetchBlogs();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
@@ -175,12 +192,12 @@ export function BlogsTab() {
             type="button"
             onClick={() => {
               setEditingBlog(null);
-              setIsModalOpen(true);
+              setIsStudioOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF6B00] hover:bg-[#e56000] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#4f46e5] hover:from-[#5b21b6] hover:to-[#4338ca] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Blog</span>
+            <span>Open Blog Studio</span>
           </button>
         </div>
       </div>
@@ -283,9 +300,9 @@ export function BlogsTab() {
             type="button"
             onClick={() => {
               setEditingBlog(null);
-              setIsModalOpen(true);
+              setIsStudioOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF6B00] text-white text-xs font-bold hover:bg-[#e56000] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#4f46e5] text-white text-xs font-bold hover:from-[#5b21b6] hover:to-[#4338ca] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Write First Blog</span>
@@ -405,10 +422,10 @@ export function BlogsTab() {
                       type="button"
                       onClick={() => {
                         setEditingBlog(blog);
-                        setIsModalOpen(true);
+                        setIsStudioOpen(true);
                       }}
-                      className="p-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-[#FF6B00] hover:border-[#FF6B00]/40 hover:bg-orange-50/50 cursor-pointer transition-colors"
-                      title="Edit Blog"
+                      className="p-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-[#6d28d9] hover:border-purple-200 hover:bg-purple-50/50 cursor-pointer transition-colors"
+                      title="Edit in Blog Studio"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
@@ -429,17 +446,6 @@ export function BlogsTab() {
           })}
         </div>
       )}
-
-      {/* Add / Edit Blog Modal */}
-      <BlogModal
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setEditingBlog(null);
-        }}
-        onSuccess={fetchBlogs}
-        editingBlog={editingBlog}
-      />
     </div>
   );
 }

@@ -443,3 +443,93 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* MS Word Style Content Editor & Reader Preview Typography */
+.msword-editor h1 {
+  font-size: 1.95rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 1rem 0 0.65rem;
+  line-height: 1.25;
+}
+
+.msword-editor h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0.9rem 0 0.55rem;
+  line-height: 1.3;
+}
+
+.msword-editor h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0.8rem 0 0.45rem;
+  line-height: 1.35;
+}
+
+.msword-editor p {
+  margin-bottom: 0.75rem;
+  line-height: 1.75;
+}
+
+.msword-editor ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.65rem 0 0.9rem;
+}
+
+.msword-editor ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.65rem 0 0.9rem;
+}
+
+.msword-editor li {
+  margin-bottom: 0.35rem;
+}
+
+.msword-editor a {
+  color: #2563eb;
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.msword-editor hr {
+  border: none;
+  border-top: 1px solid #cbd5e1;
+  margin: 1.25rem 0;
+}
+
+.msword-editor table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+}
+
+.msword-editor th,
+.msword-editor td {
+  border: 1px solid #cbd5e1;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+}
+
+.msword-editor th {
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+.msword-editor img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin: 0.9rem 0;
+}
+
+.msword-editor:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}

@@ -365,6 +365,15 @@ body {
 }
 
 /* Blog Content Styling */
+.blog-content h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #0a0a0a;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  line-height: 1.25;
+}
+
 .blog-content h2 {
   font-size: 1.6rem;
   font-weight: 800;
@@ -411,6 +420,33 @@ body {
 .blog-content strong {
   color: #262626;
   font-weight: 700;
+}
+
+.blog-content hr {
+  border: none;
+  border-top: 1px solid #e5e5e5;
+  margin: 1.75rem 0;
+}
+
+.blog-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin: 1.25rem 0;
+}
+
+.blog-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+}
+
+.blog-content table th,
+.blog-content table td {
+  border: 1px solid #e5e5e5;
+  padding: 0.65rem 0.85rem;
+  text-align: left;
 }
 
 /* Dark Callout Cards & Admissions Cards inside Blog Content */
