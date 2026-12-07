@@ -26,6 +26,7 @@ const handleJWTExpiredError = () =>
 
 const sendErrorDev = (err, req, res) => {
   res.status(err.statusCode).json({
+    success: false,
     status: err.status,
     error: err,
     message: err.message,
@@ -37,6 +38,7 @@ const sendErrorProd = (err, req, res) => {
   // Operational, trusted error: send message to client
   if (err.isOperational) {
     res.status(err.statusCode).json({
+      success: false,
       status: err.status,
       message: err.message,
     });
@@ -44,6 +46,7 @@ const sendErrorProd = (err, req, res) => {
     // Programming or other unknown error: don't leak error details
     logger.error('ERROR 💥', err);
     res.status(500).json({
+      success: false,
       status: 'error',
       message: 'Something went very wrong!',
     });
@@ -56,9 +59,10 @@ module.exports = (err, req, res, next) => {
 
   if (process.env.NODE_ENV === 'development') {
     sendErrorDev(err, req, res);
-  } else if (process.env.NODE_ENV === 'production') {
+  } else {
     let error = { ...err };
     error.message = err.message;
+    error.name = err.name;
 
     if (error.name === 'CastError') error = handleCastErrorDB(error);
     if (error.code === 11000) error = handleDuplicateFieldsDB(error);

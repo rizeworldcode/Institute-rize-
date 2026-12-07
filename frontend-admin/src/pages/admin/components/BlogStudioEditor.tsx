@@ -466,11 +466,19 @@ export function BlogStudioEditor({
         : "/admin/blogs";
       const method = isEditing ? "PUT" : "POST";
 
-      const res = await apiRequest(endpoint, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+      let res: Response;
+      try {
+        res = await apiRequest(endpoint, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
       const rawText = await res.text();
       let data: any = null;
       try {
