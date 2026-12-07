@@ -13,6 +13,62 @@ function viteSeoPrerenderPlugin(): Plugin {
   return {
     name: "vite-seo-prerender-plugin",
     apply: "serve",
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const urlPath = (req.url || "").split("?")[0];
+        if (urlPath !== "/sitemap.xml") {
+          return next();
+        }
+
+        try {
+          const staticFile = path.resolve(__dirname, "public/sitemap-static.xml");
+          const staticXml = fs.existsSync(staticFile)
+            ? fs.readFileSync(staticFile, "utf-8")
+            : '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>';
+
+          let dynamicUrls = "";
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 3000);
+            const backendRes = await fetch("http://localhost:3001/sitemap-blogs.xml", {
+              signal: controller.signal,
+            });
+            clearTimeout(timer);
+            if (backendRes.ok) {
+              const remoteXml = await backendRes.text();
+              const matches = remoteXml.match(/<url\b[^>]*>[\s\S]*?<\/url>/gi);
+              if (matches && matches.length > 0) {
+                const existingLocs = new Set(
+                  Array.from(staticXml.matchAll(/<loc>(.*?)<\/loc>/gi)).map((m) => m[1])
+                );
+                dynamicUrls = matches
+                  .filter((block) => {
+                    const m = block.match(/<loc>(.*?)<\/loc>/i);
+                    if (!m) return false;
+                    if (existingLocs.has(m[1])) return false;
+                    existingLocs.add(m[1]);
+                    return true;
+                  })
+                  .join("\n");
+              }
+            }
+          } catch {
+            // Fall back cleanly to static sitemap if local backend isn't running
+          }
+
+          const finalXml =
+            dynamicUrls && staticXml.includes("</urlset>")
+              ? staticXml.replace("</urlset>", `${dynamicUrls}\n</urlset>`)
+              : staticXml;
+
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/xml; charset=utf-8");
+          res.end(finalXml);
+        } catch (err) {
+          next(err);
+        }
+      });
+    },
     transformIndexHtml(html, ctx) {
       const rawUrl = ctx.originalUrl || (ctx as any).url || ctx.path || "/";
       const cleanPath = rawUrl.split("?")[0].replace(/\/$/, "") || "/";

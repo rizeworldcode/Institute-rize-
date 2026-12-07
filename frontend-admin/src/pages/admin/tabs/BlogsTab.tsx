@@ -18,6 +18,12 @@ import { BlogPostItem } from "../types";
 import { apiRequest } from "../../../utils/api";
 import { BlogStudioEditor } from "../components/BlogStudioEditor";
 
+const WEBSITE_ORIGIN =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+    ? "http://localhost:5174"
+    : "https://rizeworldinstitute.in";
+
 export function BlogsTab() {
   const [blogs, setBlogs] = useState<BlogPostItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -168,7 +174,7 @@ export function BlogsTab() {
 
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="https://rizeworldinstitute.in/sitemap.xml"
+            href={`${WEBSITE_ORIGIN}/sitemap.xml`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5DDD0] bg-[#FAF8F4] hover:bg-[#F2ECE0] text-xs font-semibold text-[#18181B] transition-colors"
@@ -493,7 +499,7 @@ export function BlogsTab() {
 
                     {published && (
                       <a
-                        href={`https://rizeworldinstitute.in/blog/${blog.slug}`}
+                        href={`${WEBSITE_ORIGIN}/blog/${blog.slug}`}
                         target="_blank"
                         rel="noreferrer"
                         className="p-2 rounded-full border border-[#E5DDD0] bg-white text-[#57534E] hover:text-[#18181B] hover:border-[#18181B]/40 transition-colors"
