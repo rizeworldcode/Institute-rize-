@@ -111,10 +111,11 @@ function optimizeImageFile(
   file: File,
   maxW = 1200,
   maxH = 760
-): Promise<{ dataUrl: string; blob: Blob | null }> {
+): Promise<{ dataUrl: string }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
+      const rawUrl = String(reader.result || "");
       const img = new Image();
       img.onload = () => {
         const scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
@@ -126,7 +127,7 @@ function optimizeImageFile(
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         if (!ctx) {
-          reject(new Error("Canvas not supported"));
+          resolve({ dataUrl: rawUrl });
           return;
         }
         ctx.fillStyle = "#ffffff";
@@ -134,10 +135,10 @@ function optimizeImageFile(
         ctx.drawImage(img, 0, 0, width, height);
 
         const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-        canvas.toBlob((blob) => resolve({ dataUrl, blob }), "image/jpeg", 0.85);
+        resolve({ dataUrl });
       };
       img.onerror = () => reject(new Error("Invalid image file"));
-      img.src = String(reader.result || "");
+      img.src = rawUrl;
     };
     reader.onerror = () => reject(new Error("Failed to read file"));
     reader.readAsDataURL(file);
@@ -321,25 +322,7 @@ export function BlogStudioEditor({
     maxW = 1200,
     maxH = 760
   ): Promise<string> => {
-    const { dataUrl, blob } = await optimizeImageFile(file, maxW, maxH);
-    if (blob) {
-      const formData = new FormData();
-      formData.append("image", blob, "blog-image.jpg");
-      try {
-        const res = await apiRequest("/admin/blogs/upload-image", {
-          method: "POST",
-          body: formData,
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success && data.url) {
-            return data.url;
-          }
-        }
-      } catch {
-        // Fallback to compressed data URL saved in MongoDB
-      }
-    }
+    const { dataUrl } = await optimizeImageFile(file, maxW, maxH);
     return dataUrl;
   };
 
@@ -347,12 +330,15 @@ export function BlogStudioEditor({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Please choose a JPG, PNG, or WebP cover image.");
+    const isImageFile =
+      file.type.startsWith("image/") ||
+      /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name);
+    if (!isImageFile) {
+      setError("Please choose a valid image file (JPG, PNG, or WebP).");
       return;
     }
-    if (file.size > 12 * 1024 * 1024) {
-      setError("Cover image must be smaller than 12 MB.");
+    if (file.size > 15 * 1024 * 1024) {
+      setError("Cover image must be smaller than 15 MB.");
       return;
     }
     setError("");
@@ -361,7 +347,7 @@ export function BlogStudioEditor({
       const url = await uploadOrConvertImage(file, 1200, 760);
       setCoverImg(url);
     } catch {
-      setError("Could not process cover image.");
+      setError("Could not process cover image. Please try another photo.");
     } finally {
       setUploadingImage(false);
     }
@@ -371,8 +357,11 @@ export function BlogStudioEditor({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Please select a JPG, PNG, or WebP image.");
+    const isImageFile =
+      file.type.startsWith("image/") ||
+      /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name);
+    if (!isImageFile) {
+      setError("Please select a valid image file (JPG, PNG, or WebP).");
       return;
     }
     setError("");
@@ -482,15 +471,28 @@ export function BlogStudioEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setError(data.message || "Failed to publish blog.");
+      const rawText = await res.text();
+      let data: any = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        data = null;
+      }
+
+      if (res.status === 404) {
+        setError(
+          "Backend blog API (/admin/blogs) not found (404). Please restart your backend server so the new blog routes load."
+        );
+        return;
+      }
+      if (!res.ok || !data?.success) {
+        setError(data?.message || `Failed to publish blog (HTTP ${res.status}).`);
         return;
       }
       onSaved();
     } catch (err) {
       console.error("Publish blog error:", err);
-      setError("Network error while saving article.");
+      setError("Could not reach backend server. Make sure backend is running and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -633,7 +635,7 @@ export function BlogStudioEditor({
                     <input
                       ref={inlineImageInputRef}
                       type="file"
-                      accept="image/jpeg,image/jpg,image/png,image/webp"
+                      accept="image/*"
                       onChange={handleInlineImageSelect}
                       className="hidden"
                     />
@@ -1063,7 +1065,7 @@ export function BlogStudioEditor({
                     <span>{uploadingImage ? "Uploading..." : "Change File"}</span>
                     <input
                       type="file"
-                      accept="image/jpeg,image/jpg,image/png,image/webp"
+                      accept="image/*"
                       onChange={handleCoverImageSelect}
                       className="hidden"
                       disabled={uploadingImage}
