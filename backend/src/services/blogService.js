@@ -218,6 +218,7 @@ exports.adminCreateBlog = async (req) => {
     content = "",
     keywords = [],
     is_published = true,
+    author_name = "",
   } = req.body;
 
   const trimmedTitle = String(title || "").trim();
@@ -244,7 +245,7 @@ exports.adminCreateBlog = async (req) => {
     content: cleanContent,
     keywords: normalizeKeywords(keywords),
     is_published: is_published !== false,
-    author_name: String(req.user?.name || req.user?.email || "Admin").trim(),
+    author_name: String(author_name || req.user?.name || req.user?.email || "Admin").trim(),
     author_email: String(req.user?.email || "").trim(),
   });
 
@@ -287,6 +288,7 @@ exports.adminUpdateBlog = async (req) => {
     content,
     keywords,
     is_published,
+    author_name,
   } = req.body;
 
   if (title !== undefined) {
@@ -317,6 +319,10 @@ exports.adminUpdateBlog = async (req) => {
   }
   if (keywords !== undefined) blog.keywords = normalizeKeywords(keywords);
   if (is_published !== undefined) blog.is_published = Boolean(is_published);
+  if (author_name !== undefined) {
+    const trimmedAuthor = String(author_name || "").trim();
+    if (trimmedAuthor) blog.author_name = trimmedAuthor;
+  }
 
   blog.updated_at = new Date();
   const updated = await blog.save();

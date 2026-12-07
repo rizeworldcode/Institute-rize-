@@ -11,6 +11,7 @@ import {
   FaUserTie as User,
   FaImage as Photo,
   FaCircleCheck as CheckCircle,
+  FaCalendarDays as Calendar,
 } from "react-icons/fa6";
 import { RiEdit2Fill as Edit2, RiExternalLinkFill as ExternalLink } from "react-icons/ri";
 import { BlogPostItem } from "../types";
@@ -456,9 +457,19 @@ export function BlogsTab() {
                     </div>
                     <div className="min-w-0">
                       <p className="text-[11px] font-bold text-[#18181B] truncate">
-                        {blog.author_name || "Admin"}
+                        Written by {blog.author_name || "Admin"}
                       </p>
-                      <p className="text-[10px] text-[#78716C]">{blog.date}</p>
+                      <p className="text-[10px] text-[#78716C] inline-flex items-center gap-1 font-medium">
+                        <Calendar className="w-2.5 h-2.5 text-[#EC864A]" />
+                        <span>
+                          {blog.date ||
+                            new Date(blog.created_at).toLocaleDateString("en-US", {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                        </span>
+                      </p>
                     </div>
                   </div>
 

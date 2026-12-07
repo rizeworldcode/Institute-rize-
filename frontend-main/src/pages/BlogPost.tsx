@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { Tag, Clock, Calendar, ArrowRight, Award, ArrowLeft, CornerDownRight } from "lucide-react";
+import { Tag, Clock, Calendar, ArrowRight, Award, ArrowLeft, CornerDownRight, User } from "lucide-react";
 import SEO from "../components/SEO";
 import { posts as staticPosts, BlogPost as BlogPostType } from "../data/posts";
 import { getApiUrl } from "../utils/api";
@@ -39,6 +39,7 @@ export default function BlogPost() {
             gridImg: b.img || "/images/roadmap.jpg",
             content: b.content || "",
             keywords: Array.isArray(b.keywords) ? b.keywords : [],
+            author_name: b.author_name || "",
           }));
           setDbPostsList(mapped);
           const match = mapped.find((p) => p.slug === slug) || null;
@@ -137,6 +138,11 @@ export default function BlogPost() {
               <span className="text-xs text-neutral-500 font-medium flex items-center gap-1">
                 <Calendar size={12} /> {post.date}
               </span>
+              {post.author_name && (
+                <span className="text-xs text-neutral-700 font-semibold flex items-center gap-1 bg-neutral-100 px-2.5 py-0.5 rounded-full">
+                  <User size={11} /> Written by {post.author_name}
+                </span>
+              )}
             </div>
 
             {/* Title */}

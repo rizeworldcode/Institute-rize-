@@ -10,6 +10,7 @@ export interface BlogPost {
   gridImg?: string;
   content: string;
   keywords: string[];
+  author_name?: string;
 }
 
 export const posts: BlogPost[] = [

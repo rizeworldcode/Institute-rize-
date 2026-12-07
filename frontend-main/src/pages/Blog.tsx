@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Search, Tag, TrendingUp, Clock, CornerDownRight } from "lucide-react";
+import { Search, Tag, TrendingUp, Clock, CornerDownRight, Calendar, User } from "lucide-react";
 import Reveal from "../components/Reveal";
 import SEO from "../components/SEO";
 import { posts as staticPosts, BlogPost } from "../data/posts";
@@ -33,6 +33,7 @@ export default function Blog() {
               gridImg: b.img || "/images/roadmap.jpg",
               content: b.content || "",
               keywords: Array.isArray(b.keywords) ? b.keywords : [],
+              author_name: b.author_name || "",
             }))
           );
         }
@@ -210,7 +211,19 @@ export default function Blog() {
                     <h3 className="font-display text-lg font-bold text-neutral-900 leading-snug mb-3 group-hover:text-blue-600 transition-colors">
                       {p.title}
                     </h3>
-                    <p className="text-xs text-neutral-500 leading-relaxed mb-6">{p.excerpt}</p>
+                    <p className="text-xs text-neutral-500 leading-relaxed mb-4">{p.excerpt}</p>
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-500 font-medium mb-4">
+                      {p.date && (
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar size={11} className="text-neutral-400" /> {p.date}
+                        </span>
+                      )}
+                      {p.author_name && (
+                        <span className="inline-flex items-center gap-1">
+                          <User size={11} className="text-neutral-400" /> Written by {p.author_name}
+                        </span>
+                      )}
+                    </div>
                     <div className="mt-auto pt-5 border-t border-neutral-100 flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-[11px] text-neutral-450 font-bold">
                         <Clock size={11} /> {p.readTime}

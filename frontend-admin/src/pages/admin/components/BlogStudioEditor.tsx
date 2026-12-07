@@ -11,6 +11,7 @@ import {
   FaTag as Tag,
   FaStar as Star,
   FaCalendarDays as Calendar,
+  FaUserTie as User,
   FaTable as RiTable2,
   FaLink as RiLinkM,
   FaFillDrip as RiPaintFill,
@@ -97,6 +98,46 @@ function sanitizeManualSlug(value: string): string {
     .replace(/\s+/g, "-");
 }
 
+function toInputDateValue(dateStr: string): string {
+  const d = dateStr ? new Date(dateStr) : new Date();
+  if (isNaN(d.getTime())) {
+    const now = new Date();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${now.getFullYear()}-${m}-${day}`;
+  }
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function formatReadableBlogDate(isoDateStr: string): string {
+  if (!isoDateStr) return "";
+  const parts = isoDateStr.split("-");
+  let d: Date;
+  if (parts.length === 3 && /^\d{4}$/.test(parts[0])) {
+    d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  } else {
+    d = new Date(isoDateStr);
+  }
+  if (isNaN(d.getTime())) return isoDateStr;
+  return d.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function getDatePartsBreakdown(dateStr: string) {
+  const d = dateStr ? new Date(dateStr) : new Date();
+  if (isNaN(d.getTime())) return null;
+  return {
+    day: d.toLocaleDateString("en-US", { day: "2-digit" }),
+    month: d.toLocaleDateString("en-US", { month: "long" }),
+    year: String(d.getFullYear()),
+  };
+}
+
 function estimateReadTime(html: string): string {
   const plain = html.replace(/<[^>]+>/g, " ").trim();
   const words = plain ? plain.split(/\s+/).length : 0;
@@ -159,6 +200,8 @@ export function BlogStudioEditor({
   const [tagsText, setTagsText] = useState("");
   const [readTime, setReadTime] = useState("5 min read");
   const [date, setDate] = useState("");
+  const [dateInputValue, setDateInputValue] = useState("");
+  const [authorName, setAuthorName] = useState("");
   const [featured, setFeatured] = useState(false);
   const [coverImg, setCoverImg] = useState("");
   const [showCoverUrlInput, setShowCoverUrlInput] = useState(false);
@@ -197,16 +240,21 @@ export function BlogStudioEditor({
       setStatus(editingBlog.is_published === false ? "draft" : "published");
       setTagsText((editingBlog.keywords || []).join(", "));
       setReadTime(editingBlog.readTime || "5 min read");
-      setDate(editingBlog.date || "");
+      const existingDate = editingBlog.date || formatReadableBlogDate(toInputDateValue(""));
+      setDate(existingDate);
+      setDateInputValue(toInputDateValue(existingDate));
+      setAuthorName(
+        editingBlog.author_name ||
+          localStorage.getItem("adminName") ||
+          localStorage.getItem("adminEmail") ||
+          "RizeWorld Team"
+      );
       setFeatured(Boolean(editingBlog.featured));
       setCoverImg(editingBlog.img || "");
       setContentHtml(editingBlog.content || "");
     } else {
-      const todayLabel = new Date().toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      });
+      const todayIso = toInputDateValue("");
+      const todayLabel = formatReadableBlogDate(todayIso);
       setTitle("");
       setSlug("");
       setSlugTouched(false);
@@ -216,6 +264,12 @@ export function BlogStudioEditor({
       setTagsText("");
       setReadTime("5 min read");
       setDate(todayLabel);
+      setDateInputValue(todayIso);
+      setAuthorName(
+        localStorage.getItem("adminName") ||
+          localStorage.getItem("adminEmail") ||
+          "RizeWorld Team"
+      );
       setFeatured(false);
       setCoverImg("");
       setContentHtml("");
@@ -455,6 +509,7 @@ export function BlogStudioEditor({
           .split(",")
           .map((t) => t.trim())
           .filter(Boolean),
+        author_name: authorName.trim(),
         is_published: status === "published",
       };
 
@@ -1010,6 +1065,11 @@ export function BlogStudioEditor({
                 <span className="text-[#78716C] font-medium inline-flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" /> {date || "Today"}
                 </span>
+                {authorName && (
+                  <span className="text-[#18181B] font-semibold inline-flex items-center gap-1 bg-[#FAF8F4] px-2.5 py-0.5 rounded-full border border-[#EAE2D3]">
+                    <User className="w-3 h-3 text-[#EC864A]" /> Written by {authorName}
+                  </span>
+                )}
               </div>
 
               <h1 className="text-2xl sm:text-4xl font-extrabold text-[#18181B] leading-tight">
@@ -1219,6 +1279,54 @@ export function BlogStudioEditor({
               <p className="text-[10px] text-[#9A9287] mt-0.5">
                 Supports lowercase letters, numbers, hyphens (-), underscores (_), and @.
               </p>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1.5">
+                Written By (Author Name)
+              </label>
+              <div className="relative">
+                <User className="w-3.5 h-3.5 text-[#78716C] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={authorName}
+                  onChange={(e) => setAuthorName(e.target.value)}
+                  placeholder="Enter writer's name..."
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm font-medium text-[#18181B] rounded-2xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A] placeholder:text-[#9A9287]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1.5">
+                Publish Date (Date, Month &amp; Year)
+              </label>
+              <div className="relative">
+                <Calendar className="w-3.5 h-3.5 text-[#78716C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="date"
+                  value={dateInputValue}
+                  onChange={(e) => {
+                    const iso = e.target.value;
+                    setDateInputValue(iso);
+                    if (iso) {
+                      setDate(formatReadableBlogDate(iso));
+                    }
+                  }}
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm font-medium text-[#18181B] rounded-2xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A]"
+                />
+              </div>
+              {(() => {
+                const parts = getDatePartsBreakdown(date);
+                if (!parts) return null;
+                return (
+                  <p className="text-[10px] text-[#78716C] mt-1 font-medium">
+                    Date: <span className="font-bold text-[#18181B]">{parts.day}</span> · Month:{" "}
+                    <span className="font-bold text-[#18181B]">{parts.month}</span> · Year:{" "}
+                    <span className="font-bold text-[#18181B]">{parts.year}</span>
+                  </p>
+                );
+              })()}
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">
