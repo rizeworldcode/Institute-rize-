@@ -497,20 +497,20 @@ export function BlogStudioEditor({
   };
 
   return (
-    <div className="rounded-3xl bg-gradient-to-br from-[#f6f3ff] via-[#f8fafc] to-[#eef2ff] p-3 sm:p-5 border border-indigo-100/80 shadow-sm space-y-5">
-      {/* Top Violet-Blue Marketing Blog Studio Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#6d28d9] via-[#5b21b6] to-[#2563eb] p-5 sm:p-7 text-white shadow-lg shadow-indigo-500/15 relative overflow-hidden">
-        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+    <div className="rounded-[32px] bg-[#F7F4ED] p-3 sm:p-5 border border-[#EAE2D3] shadow-xs space-y-5">
+      {/* Warm Editorial Reference Banner (Peach -> Buttercream -> Cream) */}
+      <div className="rounded-[26px] bg-gradient-to-r from-[#FBBBA4] via-[#FCE4B4] to-[#FAF7F0] p-5 sm:p-7 text-[#18181B] border border-[#EAE2D3] shadow-2xs relative overflow-hidden">
+        <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/30 blur-2xl pointer-events-none" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold uppercase tracking-wider text-white">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#18181B] text-white text-[10px] font-bold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 text-[#EC864A]" />
               Marketing Department Portal
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B]">
               Marketing Blog Studio
             </h1>
-            <p className="text-xs sm:text-sm text-indigo-100 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#44403C] leading-relaxed font-medium">
               Create, format, and publish MS Word-styled articles, SEO blog posts, and company announcements with rich typography and image support.
             </p>
           </div>
@@ -518,7 +518,7 @@ export function BlogStudioEditor({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 self-start sm:self-center px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold backdrop-blur-sm transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 self-start sm:self-center px-4 py-2.5 rounded-full bg-white hover:bg-[#FAF8F4] border border-[#E5DDD0] text-[#18181B] text-xs font-bold shadow-2xs transition-colors cursor-pointer shrink-0"
           >
             <RiArrowLeftLine className="w-4 h-4" />
             <span>Back to All Blogs</span>
@@ -527,15 +527,15 @@ export function BlogStudioEditor({
       </div>
 
       {/* Mode Switch & Publish Action Bar */}
-      <div className="bg-white/95 rounded-2xl border border-indigo-100/80 shadow-xs px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
+      <div className="bg-white rounded-[22px] border border-[#EAE2D3] shadow-2xs px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 bg-[#F2ECE0] p-1 rounded-full">
           <button
             type="button"
             onClick={() => setMode("editor")}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-all ${
+            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-all ${
               mode === "editor"
-                ? "bg-white text-[#6d28d9] shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-[#18181B] text-white shadow-2xs"
+                : "text-[#57534E] hover:text-[#18181B]"
             }`}
           >
             <RiEdit2Fill className="w-3.5 h-3.5" />
@@ -547,10 +547,10 @@ export function BlogStudioEditor({
               syncFromEditor();
               setMode("preview");
             }}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-all ${
+            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-all ${
               mode === "preview"
-                ? "bg-white text-[#6d28d9] shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-[#18181B] text-white shadow-2xs"
+                : "text-[#57534E] hover:text-[#18181B]"
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
@@ -562,7 +562,7 @@ export function BlogStudioEditor({
           type="button"
           disabled={submitting || uploadingImage}
           onClick={handlePublish}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#4f46e5] hover:from-[#5b21b6] hover:to-[#4338ca] text-white text-xs font-extrabold uppercase tracking-wider shadow-md shadow-indigo-500/20 cursor-pointer transition-all disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#EC864A] hover:bg-[#DF7438] text-white text-xs font-extrabold uppercase tracking-wider shadow-sm shadow-[#EC864A]/25 cursor-pointer transition-all disabled:opacity-60"
         >
           <RiSendPlaneFill className="w-4 h-4" />
           <span>
@@ -591,9 +591,9 @@ export function BlogStudioEditor({
           {mode === "editor" ? (
             <>
               {/* Title & Subheading Card */}
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-indigo-100/80 shadow-xs space-y-4">
+              <div className="bg-white rounded-[26px] p-5 sm:p-6 border border-[#EAE2D3] shadow-2xs space-y-4">
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#57534E] mb-2">
                     Article Title *
                   </label>
                   <input
@@ -601,12 +601,12 @@ export function BlogStudioEditor({
                     value={title}
                     onChange={(e) => handleTitleChange(e.target.value)}
                     placeholder="Enter powerful blog title here..."
-                    className="w-full px-4 py-3 text-base font-semibold text-slate-800 rounded-2xl bg-gradient-to-b from-slate-100/80 to-white border border-slate-200 shadow-inner focus:outline-none focus:ring-2 focus:ring-[#6d28d9]/25 focus:border-[#6d28d9] placeholder:text-slate-400"
+                    className="w-full px-4 py-3 text-base font-semibold text-[#18181B] rounded-2xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:ring-2 focus:ring-[#EC864A]/25 focus:border-[#EC864A] placeholder:text-[#9A9287]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#57534E] mb-2">
                     Subheading / Brief Summary
                   </label>
                   <input
@@ -614,16 +614,18 @@ export function BlogStudioEditor({
                     value={excerpt}
                     onChange={(e) => setExcerpt(e.target.value)}
                     placeholder="Brief excerpt or sub-headline..."
-                    className="w-full px-4 py-2.5 text-sm text-slate-700 rounded-2xl bg-gradient-to-b from-slate-100/80 to-white border border-slate-200 shadow-inner focus:outline-none focus:ring-2 focus:ring-[#6d28d9]/25 focus:border-[#6d28d9] placeholder:text-slate-400"
+                    className="w-full px-4 py-2.5 text-sm text-[#44403C] rounded-2xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:ring-2 focus:ring-[#EC864A]/25 focus:border-[#EC864A] placeholder:text-[#9A9287]"
                   />
                 </div>
               </div>
 
               {/* MS Word Style Content Editor Card */}
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-indigo-100/80 shadow-xs space-y-3">
+              <div className="bg-white rounded-[26px] p-5 sm:p-6 border border-[#EAE2D3] shadow-2xs space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#5b21b6]">
-                    <Sparkles className="w-4 h-4 text-[#6d28d9]" />
+                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#18181B]">
+                    <span className="w-6 h-6 rounded-full bg-[#FCE4B4] text-[#18181B] flex items-center justify-center">
+                      <Sparkles className="w-3.5 h-3.5 text-[#EC864A]" />
+                    </span>
                     <span>MS Word Style Content Editor</span>
                   </div>
 
@@ -641,9 +643,9 @@ export function BlogStudioEditor({
                         saveSelection();
                         inlineImageInputRef.current?.click();
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#6d28d9] border border-purple-200/80 text-[11px] font-bold cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FBBBA4]/45 hover:bg-[#FBBBA4]/70 text-[#18181B] border border-[#FBBBA4] text-[11px] font-bold cursor-pointer transition-colors"
                     >
-                      <RiImageAddFill className="w-3.5 h-3.5" />
+                      <RiImageAddFill className="w-3.5 h-3.5 text-[#18181B]" />
                       <span>{uploadingImage ? "Uploading..." : "Insert Image"}</span>
                     </button>
                     <button
@@ -653,23 +655,23 @@ export function BlogStudioEditor({
                         setShowTableBox((prev) => !prev);
                         setShowLinkBox(false);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-[11px] font-bold cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FCE4B4]/60 hover:bg-[#FCE4B4] text-[#18181B] border border-[#F3D393] text-[11px] font-bold cursor-pointer transition-colors"
                     >
-                      <RiTable2 className="w-3.5 h-3.5" />
+                      <RiTable2 className="w-3.5 h-3.5 text-[#18181B]" />
                       <span>Insert Table</span>
                     </button>
                   </div>
                 </div>
 
                 {/* MS Word Ribbon Row 1: Font, Size, Headings, Clear Format */}
-                <div className="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-2 flex flex-wrap items-center gap-2">
+                <div className="bg-[#FAF8F4] border border-[#EAE2D3] rounded-2xl p-2 flex flex-wrap items-center gap-2">
                   <select
                     value={fontFamily}
                     onChange={(e) => {
                       setFontFamily(e.target.value);
                       runExec("fontName", e.target.value);
                     }}
-                    className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#6d28d9] cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-white border border-[#E5DDD0] text-xs font-semibold text-[#18181B] focus:outline-none focus:border-[#EC864A] cursor-pointer"
                     title="Font Family"
                   >
                     {FONT_FAMILIES.map((f) => (
@@ -682,7 +684,7 @@ export function BlogStudioEditor({
                   <select
                     value={fontSize}
                     onChange={(e) => applyFontSizePx(e.target.value)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#6d28d9] cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-white border border-[#E5DDD0] text-xs font-semibold text-[#18181B] focus:outline-none focus:border-[#EC864A] cursor-pointer"
                     title="Font Size"
                   >
                     {FONT_SIZES.map((s) => (
@@ -692,7 +694,7 @@ export function BlogStudioEditor({
                     ))}
                   </select>
 
-                  <div className="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block" />
+                  <div className="h-5 w-px bg-[#E5DDD0] mx-0.5 hidden sm:block" />
 
                   <div className="flex items-center gap-1">
                     {(["P", "H1", "H2", "H3"] as const).map((tag) => (
@@ -702,8 +704,8 @@ export function BlogStudioEditor({
                         onClick={() => applyBlockTag(tag)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                           activeBlock === tag
-                            ? "bg-[#6d28d9] text-white shadow-2xs"
-                            : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+                            ? "bg-[#18181B] text-white shadow-2xs"
+                            : "bg-white border border-[#E5DDD0] text-[#44403C] hover:bg-[#F2ECE0]"
                         }`}
                         title={tag === "P" ? "Normal Paragraph" : `Heading ${tag.slice(1)}`}
                       >
@@ -714,7 +716,7 @@ export function BlogStudioEditor({
                     <button
                       type="button"
                       onClick={() => runExec("removeFormat")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#57534E] hover:bg-[#F2ECE0] cursor-pointer"
                       title="Clear Formatting"
                     >
                       <RiFormatClear className="w-3.5 h-3.5" />
@@ -723,12 +725,12 @@ export function BlogStudioEditor({
                 </div>
 
                 {/* MS Word Ribbon Row 2: B I U S, Align, Lists, Table/Image/Link/Line, Text & Highlight Colors */}
-                <div className="bg-slate-50/70 border border-slate-200/90 rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-[#FAF8F4] border border-[#EAE2D3] rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1">
                     <button
                       type="button"
                       onClick={() => runExec("bold")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Bold"
                     >
                       <RiBold className="w-3.5 h-3.5" />
@@ -736,7 +738,7 @@ export function BlogStudioEditor({
                     <button
                       type="button"
                       onClick={() => runExec("italic")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Italic"
                     >
                       <RiItalic className="w-3.5 h-3.5" />
@@ -744,7 +746,7 @@ export function BlogStudioEditor({
                     <button
                       type="button"
                       onClick={() => runExec("underline")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Underline"
                     >
                       <RiUnderline className="w-3.5 h-3.5" />
@@ -752,18 +754,18 @@ export function BlogStudioEditor({
                     <button
                       type="button"
                       onClick={() => runExec("strikeThrough")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Strikethrough"
                     >
                       <RiStrikethrough className="w-3.5 h-3.5" />
                     </button>
 
-                    <div className="h-5 w-px bg-slate-200 mx-1" />
+                    <div className="h-5 w-px bg-[#E5DDD0] mx-1" />
 
                     <button
                       type="button"
                       onClick={() => runExec("justifyLeft")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Align Left"
                     >
                       <RiAlignLeft className="w-3.5 h-3.5" />
@@ -771,7 +773,7 @@ export function BlogStudioEditor({
                     <button
                       type="button"
                       onClick={() => runExec("justifyCenter")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Align Center"
                     >
                       <RiAlignCenter className="w-3.5 h-3.5" />
@@ -779,7 +781,7 @@ export function BlogStudioEditor({
                     <button
                       type="button"
                       onClick={() => runExec("justifyRight")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Align Right"
                     >
                       <RiAlignRight className="w-3.5 h-3.5" />
@@ -787,18 +789,18 @@ export function BlogStudioEditor({
                     <button
                       type="button"
                       onClick={() => runExec("justifyFull")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Justify"
                     >
                       <RiAlignJustify className="w-3.5 h-3.5" />
                     </button>
 
-                    <div className="h-5 w-px bg-slate-200 mx-1" />
+                    <div className="h-5 w-px bg-[#E5DDD0] mx-1" />
 
                     <button
                       type="button"
                       onClick={() => runExec("insertUnorderedList")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Bullet List"
                     >
                       <RiListUnordered className="w-3.5 h-3.5" />
@@ -806,13 +808,13 @@ export function BlogStudioEditor({
                     <button
                       type="button"
                       onClick={() => runExec("insertOrderedList")}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-[#6d28d9] cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Numbered List"
                     >
                       <RiListOrdered className="w-3.5 h-3.5" />
                     </button>
 
-                    <div className="h-5 w-px bg-slate-200 mx-1" />
+                    <div className="h-5 w-px bg-[#E5DDD0] mx-1" />
 
                     <button
                       type="button"
@@ -821,7 +823,7 @@ export function BlogStudioEditor({
                         setShowTableBox((prev) => !prev);
                         setShowLinkBox(false);
                       }}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-blue-700 hover:bg-blue-50 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Insert Table"
                     >
                       <RiTable2 className="w-3.5 h-3.5" />
@@ -832,7 +834,7 @@ export function BlogStudioEditor({
                         saveSelection();
                         inlineImageInputRef.current?.click();
                       }}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-[#6d28d9] hover:bg-purple-50 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#EC864A] hover:bg-[#FBBBA4]/40 cursor-pointer"
                       title="Insert Image"
                     >
                       <RiImageAddFill className="w-3.5 h-3.5" />
@@ -844,7 +846,7 @@ export function BlogStudioEditor({
                         setShowLinkBox((prev) => !prev);
                         setShowTableBox(false);
                       }}
-                      className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-[#E5DDD0] text-[#18181B] hover:bg-[#FCE4B4]/60 cursor-pointer"
                       title="Insert Link"
                     >
                       <RiLinkM className="w-3.5 h-3.5" />
@@ -852,7 +854,7 @@ export function BlogStudioEditor({
                     <button
                       type="button"
                       onClick={() => runExec("insertHorizontalRule")}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#E5DDD0] text-[#44403C] hover:bg-[#F2ECE0] text-[11px] font-semibold cursor-pointer"
                       title="Insert Divider Line"
                     >
                       <RiSeparator className="w-3.5 h-3.5" />
@@ -863,7 +865,7 @@ export function BlogStudioEditor({
                   {/* Text Color & Highlight Swatches */}
                   <div className="flex flex-wrap items-center gap-3 pl-1">
                     <div className="flex items-center gap-1">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 mr-0.5">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#78716C] mr-0.5">
                         <RiPaintFill className="w-3 h-3" /> Text:
                       </span>
                       {TEXT_COLORS.map((c) => (
@@ -879,7 +881,7 @@ export function BlogStudioEditor({
                     </div>
 
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] font-bold text-slate-500 mr-0.5">
+                      <span className="text-[10px] font-bold text-[#78716C] mr-0.5">
                         Highlight:
                       </span>
                       {HIGHLIGHT_COLORS.map((h) => (
@@ -890,7 +892,7 @@ export function BlogStudioEditor({
                           style={{
                             backgroundColor: h.value === "transparent" ? "#ffffff" : h.value,
                           }}
-                          className="w-3.5 h-3.5 rounded-sm border border-slate-300 hover:scale-125 transition-transform cursor-pointer"
+                          className="w-3.5 h-3.5 rounded-sm border border-[#D6CEC0] hover:scale-125 transition-transform cursor-pointer"
                           title={`Highlight: ${h.label}`}
                         />
                       ))}
@@ -900,32 +902,32 @@ export function BlogStudioEditor({
 
                 {/* Inline Link Box */}
                 {showLinkBox && (
-                  <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center gap-2">
+                  <div className="p-3 rounded-2xl bg-[#FAF8F4] border border-[#E5DDD0] flex flex-wrap items-center gap-2">
                     <input
                       type="text"
                       value={linkLabel}
                       onChange={(e) => setLinkLabel(e.target.value)}
                       placeholder="Link text (e.g. Join Master Course)"
-                      className="flex-1 min-w-[160px] px-3 py-1.5 text-xs bg-white rounded-xl border border-indigo-200 focus:outline-none focus:border-[#6d28d9]"
+                      className="flex-1 min-w-[160px] px-3 py-1.5 text-xs bg-white rounded-xl border border-[#E5DDD0] focus:outline-none focus:border-[#EC864A]"
                     />
                     <input
                       type="url"
                       value={linkUrl}
                       onChange={(e) => setLinkUrl(e.target.value)}
                       placeholder="https://rizeworldinstitute.in/courses"
-                      className="flex-1 min-w-[180px] px-3 py-1.5 text-xs bg-white rounded-xl border border-indigo-200 focus:outline-none focus:border-[#6d28d9]"
+                      className="flex-1 min-w-[180px] px-3 py-1.5 text-xs bg-white rounded-xl border border-[#E5DDD0] focus:outline-none focus:border-[#EC864A]"
                     />
                     <button
                       type="button"
                       onClick={handleInsertLink}
-                      className="px-3.5 py-1.5 rounded-xl bg-[#6d28d9] text-white text-xs font-bold cursor-pointer hover:bg-[#5b21b6]"
+                      className="px-3.5 py-1.5 rounded-full bg-[#EC864A] text-white text-xs font-bold cursor-pointer hover:bg-[#DF7438]"
                     >
                       Insert Link
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowLinkBox(false)}
-                      className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                      className="px-3 py-1.5 rounded-full bg-white border border-[#E5DDD0] text-xs font-semibold text-[#57534E] cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -934,8 +936,8 @@ export function BlogStudioEditor({
 
                 {/* Inline Table Box */}
                 {showTableBox && (
-                  <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                  <div className="p-3 rounded-2xl bg-[#FAF8F4] border border-[#E5DDD0] flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
                       <span>Rows:</span>
                       <input
                         type="number"
@@ -943,10 +945,10 @@ export function BlogStudioEditor({
                         max={12}
                         value={tableRows}
                         onChange={(e) => setTableRows(Number(e.target.value))}
-                        className="w-16 px-2 py-1 rounded-lg bg-white border border-blue-200 text-xs"
+                        className="w-16 px-2 py-1 rounded-lg bg-white border border-[#E5DDD0] text-xs"
                       />
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
                       <span>Columns:</span>
                       <input
                         type="number"
@@ -954,20 +956,20 @@ export function BlogStudioEditor({
                         max={8}
                         value={tableCols}
                         onChange={(e) => setTableCols(Number(e.target.value))}
-                        className="w-16 px-2 py-1 rounded-lg bg-white border border-blue-200 text-xs"
+                        className="w-16 px-2 py-1 rounded-lg bg-white border border-[#E5DDD0] text-xs"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={handleInsertTable}
-                      className="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer hover:bg-blue-700"
+                      className="px-3.5 py-1.5 rounded-full bg-[#18181B] text-white text-xs font-bold cursor-pointer hover:bg-black"
                     >
                       Add Table
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowTableBox(false)}
-                      className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                      className="px-3 py-1.5 rounded-full bg-white border border-[#E5DDD0] text-xs font-semibold text-[#57534E] cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -984,37 +986,37 @@ export function BlogStudioEditor({
                   onMouseUp={saveSelection}
                   onBlur={saveSelection}
                   data-placeholder="Write your engaging blog post here..."
-                  className="msword-editor w-full min-h-[420px] rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 text-[15px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#6d28d9]/20 focus:border-[#6d28d9]/60 shadow-inner"
+                  className="msword-editor w-full min-h-[420px] rounded-2xl border border-[#EAE2D3] bg-white p-5 sm:p-6 text-[15px] text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#EC864A]/20 focus:border-[#EC864A]/60"
                 />
               </div>
             </>
           ) : (
             /* READER PREVIEW CARD */
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-indigo-100/80 shadow-xs space-y-6">
+            <div className="bg-white rounded-[26px] p-6 sm:p-8 border border-[#EAE2D3] shadow-2xs space-y-6">
               <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-bold uppercase tracking-wider inline-flex items-center gap-1">
+                <span className="px-3 py-1 rounded-full bg-[#FCE4B4] text-[#18181B] font-bold uppercase tracking-wider inline-flex items-center gap-1">
                   <Tag className="w-3 h-3" /> {category}
                 </span>
-                <span className="text-slate-500 font-medium inline-flex items-center gap-1">
+                <span className="text-[#78716C] font-medium inline-flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5" /> {readTime}
                 </span>
-                <span className="text-slate-500 font-medium inline-flex items-center gap-1">
+                <span className="text-[#78716C] font-medium inline-flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" /> {date || "Today"}
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
+              <h1 className="text-2xl sm:text-4xl font-extrabold text-[#18181B] leading-tight">
                 {title || "Untitled Blog Article"}
               </h1>
 
               {excerpt && (
-                <p className="text-base text-slate-600 leading-relaxed font-medium">
+                <p className="text-base text-[#57534E] leading-relaxed font-medium">
                   {excerpt}
                 </p>
               )}
 
               {coverImg && (
-                <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                <div className="rounded-2xl overflow-hidden border border-[#EAE2D3] bg-[#FAF8F4]">
                   <img
                     src={coverImg}
                     alt={title || "Cover preview"}
@@ -1024,11 +1026,11 @@ export function BlogStudioEditor({
               )}
 
               <div
-                className="msword-editor text-slate-700 border-t border-slate-100 pt-6"
+                className="msword-editor text-[#292524] border-t border-[#EAE2D3] pt-6"
                 dangerouslySetInnerHTML={{
                   __html:
                     contentHtml ||
-                    '<p class="text-slate-400 italic">No article content written yet.</p>',
+                    '<p class="text-[#78716C] italic">No article content written yet.</p>',
                 }}
               />
             </div>
@@ -1038,15 +1040,17 @@ export function BlogStudioEditor({
         {/* RIGHT COLUMN (Cover Feature Image + Publishing Settings) */}
         <div className="lg:col-span-4 space-y-5">
           {/* COVER FEATURE IMAGE CARD */}
-          <div className="bg-white rounded-3xl p-5 border border-indigo-100/80 shadow-xs space-y-3.5">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#5b21b6]">
-              <Photo className="w-4 h-4 text-[#6d28d9]" />
+          <div className="bg-white rounded-[26px] p-5 border border-[#EAE2D3] shadow-2xs space-y-3.5">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#18181B]">
+              <span className="w-6 h-6 rounded-full bg-[#FBBBA4]/60 text-[#18181B] flex items-center justify-center">
+                <Photo className="w-3.5 h-3.5" />
+              </span>
               <span>Cover Feature Image</span>
             </div>
 
             {coverImg ? (
               <div className="space-y-2.5">
-                <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 aspect-[16/10]">
+                <div className="relative rounded-2xl overflow-hidden border border-[#EAE2D3] bg-[#FAF8F4] aspect-[16/10]">
                   <img
                     src={coverImg}
                     alt={title || "Cover feature"}
@@ -1054,7 +1058,7 @@ export function BlogStudioEditor({
                   />
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-bold cursor-pointer transition-colors">
+                  <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#EC864A] hover:bg-[#DF7438] text-white text-xs font-bold cursor-pointer transition-colors">
                     <Upload className="w-3.5 h-3.5" />
                     <span>{uploadingImage ? "Uploading..." : "Change File"}</span>
                     <input
@@ -1068,7 +1072,7 @@ export function BlogStudioEditor({
                   <button
                     type="button"
                     onClick={() => setCoverImg("")}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Remove</span>
@@ -1076,19 +1080,19 @@ export function BlogStudioEditor({
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl border-2 border-dashed border-slate-200 hover:border-[#6d28d9]/50 transition-colors p-6 text-center bg-slate-50/50 space-y-2.5">
-                <div className="w-10 h-10 rounded-full bg-purple-50 text-[#6d28d9] flex items-center justify-center mx-auto">
+              <div className="rounded-2xl border-2 border-dashed border-[#DDD4C3] hover:border-[#EC864A] transition-colors p-6 text-center bg-[#FAF8F4] space-y-2.5">
+                <div className="w-10 h-10 rounded-full bg-[#FCE4B4] text-[#18181B] flex items-center justify-center mx-auto">
                   <Upload className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-700">
+                  <p className="text-xs font-bold text-[#18181B]">
                     Upload Header Image
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-[#78716C] mt-0.5">
                     JPEG or PNG up to 12MB
                   </p>
                 </div>
-                <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-bold cursor-pointer shadow-xs transition-colors">
+                <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#EC864A] hover:bg-[#DF7438] text-white text-xs font-bold cursor-pointer shadow-xs transition-colors">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{uploadingImage ? "Uploading..." : "Choose File"}</span>
                   <input
@@ -1106,7 +1110,7 @@ export function BlogStudioEditor({
               <button
                 type="button"
                 onClick={() => setShowCoverUrlInput((prev) => !prev)}
-                className="text-[11px] font-semibold text-[#6d28d9] hover:underline cursor-pointer"
+                className="text-[11px] font-semibold text-[#EC864A] hover:underline cursor-pointer"
               >
                 {showCoverUrlInput ? "Hide Image URL input" : "Or paste an image URL"}
               </button>
@@ -1117,7 +1121,7 @@ export function BlogStudioEditor({
                     value={coverUrlInput}
                     onChange={(e) => setCoverUrlInput(e.target.value)}
                     placeholder="https://example.com/cover.jpg"
-                    className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#6d28d9]"
+                    className="flex-1 px-3 py-1.5 text-xs rounded-full border border-[#E5DDD0] bg-[#FAF8F4] focus:outline-none focus:border-[#EC864A]"
                   />
                   <button
                     type="button"
@@ -1127,7 +1131,7 @@ export function BlogStudioEditor({
                         setShowCoverUrlInput(false);
                       }
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-full bg-[#18181B] text-white text-xs font-semibold cursor-pointer"
                   >
                     Set
                   </button>
@@ -1137,20 +1141,22 @@ export function BlogStudioEditor({
           </div>
 
           {/* PUBLISHING SETTINGS CARD */}
-          <div className="bg-white rounded-3xl p-5 border border-indigo-100/80 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#5b21b6]">
-              <Settings className="w-4 h-4 text-[#6d28d9]" />
+          <div className="bg-white rounded-[26px] p-5 border border-[#EAE2D3] shadow-2xs space-y-4">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#18181B]">
+              <span className="w-6 h-6 rounded-full bg-[#FCE4B4] text-[#18181B] flex items-center justify-center">
+                <Settings className="w-3.5 h-3.5" />
+              </span>
               <span>Publishing Settings</span>
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1.5">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#6d28d9]"
+                className="w-full px-3.5 py-2.5 text-sm font-medium text-[#18181B] rounded-2xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A]"
               >
                 {BLOG_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -1161,7 +1167,7 @@ export function BlogStudioEditor({
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1.5">
                 Status
               </label>
               <select
@@ -1169,7 +1175,7 @@ export function BlogStudioEditor({
                 onChange={(e) =>
                   setStatus(e.target.value === "draft" ? "draft" : "published")
                 }
-                className="w-full px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#6d28d9]"
+                className="w-full px-3.5 py-2.5 text-sm font-medium text-[#18181B] rounded-2xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A]"
               >
                 <option value="published">Published (Public)</option>
                 <option value="draft">Draft (Hidden)</option>
@@ -1177,7 +1183,7 @@ export function BlogStudioEditor({
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1.5">
                 Tags (Comma Separated)
               </label>
               <input
@@ -1185,12 +1191,12 @@ export function BlogStudioEditor({
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
                 placeholder="Marketing, Growth, Tips"
-                className="w-full px-3.5 py-2.5 text-sm text-slate-700 rounded-2xl bg-gradient-to-b from-slate-100/80 to-white border border-slate-200 shadow-inner focus:outline-none focus:border-[#6d28d9] placeholder:text-slate-400"
+                className="w-full px-3.5 py-2.5 text-sm text-[#18181B] rounded-2xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A] placeholder:text-[#9A9287]"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1.5">
                 URL Slug (Sitemap Auto-Sync)
               </label>
               <input
@@ -1201,28 +1207,28 @@ export function BlogStudioEditor({
                   setSlug(slugifyTitle(e.target.value));
                 }}
                 placeholder="your-blog-url-slug"
-                className="w-full px-3.5 py-2 text-xs font-mono text-slate-700 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#6d28d9]"
+                className="w-full px-3.5 py-2 text-xs font-mono text-[#18181B] rounded-xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A]"
               />
-              <p className="text-[10px] text-slate-400 mt-1 truncate">
+              <p className="text-[10px] text-[#78716C] mt-1 truncate">
                 https://rizeworldinstitute.in/blog/{slug || "your-blog-slug"}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <div>
-                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1">
                   Read Time
                 </label>
                 <input
                   type="text"
                   value={readTime}
                   onChange={(e) => setReadTime(e.target.value)}
-                  className="w-full px-3 py-2 text-xs text-slate-700 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#6d28d9]"
+                  className="w-full px-3 py-2 text-xs text-[#18181B] rounded-xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A]"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1">
                   Featured
                 </label>
                 <button
@@ -1230,8 +1236,8 @@ export function BlogStudioEditor({
                   onClick={() => setFeatured((prev) => !prev)}
                   className={`w-full px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
                     featured
-                      ? "bg-amber-500 text-white"
-                      : "bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100"
+                      ? "bg-[#EC864A] text-white"
+                      : "bg-[#FAF8F4] border border-[#EAE2D3] text-[#44403C] hover:bg-[#F2ECE0]"
                   }`}
                 >
                   <Star className="w-3.5 h-3.5" />

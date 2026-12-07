@@ -148,18 +148,18 @@ export function BlogsTab() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="rounded-[30px] bg-[#F7F4ED] border border-[#EAE2D3] p-4 sm:p-6 space-y-5 shadow-xs">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-[24px] border border-[#EAE2D3] shadow-2xs">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF6B00] to-amber-500 flex items-center justify-center text-white shadow-md shadow-[#FF6B00]/20">
+          <div className="w-11 h-11 rounded-full bg-[#18181B] flex items-center justify-center text-white shadow-xs shrink-0">
             <Newspaper className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight">
+            <h1 className="text-xl font-extrabold text-[#18181B] tracking-tight">
               Blogs &amp; Website Publishing
             </h1>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-[#78716C] font-medium">
               Employees &amp; Admins can publish articles directly to website &amp; sitemap.xml
             </p>
           </div>
@@ -170,18 +170,18 @@ export function BlogsTab() {
             href="https://rizeworldinstitute.in/sitemap.xml"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-700 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5DDD0] bg-[#FAF8F4] hover:bg-[#F2ECE0] text-xs font-semibold text-[#18181B] transition-colors"
             title="Open live website sitemap.xml"
           >
-            <Globe className="w-3.5 h-3.5 text-emerald-600" />
+            <Globe className="w-3.5 h-3.5 text-[#EC864A]" />
             <span>View Sitemap</span>
-            <ExternalLink className="w-3 h-3 text-gray-400" />
+            <ExternalLink className="w-3 h-3 text-[#78716C]" />
           </a>
 
           <button
             type="button"
             onClick={fetchBlogs}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5DDD0] bg-white hover:bg-[#FAF8F4] text-xs font-semibold text-[#18181B] transition-colors cursor-pointer"
             title="Refresh blogs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -194,7 +194,7 @@ export function BlogsTab() {
               setEditingBlog(null);
               setIsStudioOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#4f46e5] hover:from-[#5b21b6] hover:to-[#4338ca] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#EC864A] hover:bg-[#DF7438] text-white text-xs font-bold shadow-sm shadow-[#EC864A]/25 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Open Blog Studio</span>
@@ -202,44 +202,109 @@ export function BlogsTab() {
         </div>
       </div>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-            Total DB Blogs
-          </p>
-          <p className="text-2xl font-extrabold text-gray-900 mt-1">{stats.total}</p>
+      {/* Quick Stats — Reference Peach, Buttercream, Clean White & Terracotta Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-[#FBBBA4] rounded-[24px] p-5 text-[#18181B] flex flex-col justify-between min-h-[126px] shadow-2xs relative overflow-hidden">
+          <div className="flex items-center justify-between gap-2">
+            <span className="w-8 h-8 rounded-full bg-[#18181B] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+              {stats.total}
+            </span>
+            <Newspaper className="w-4 h-4 text-[#18181B]/70" />
+          </div>
+          <div className="mt-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#18181B]/70">
+              Total DB Blogs
+            </p>
+            <p className="text-2xl font-extrabold text-[#18181B] mt-0.5">{stats.total}</p>
+            <div className="mt-2.5 h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
+              <div className="h-full bg-[#18181B] rounded-full w-3/4" />
+            </div>
+          </div>
         </div>
-        <div className="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200/80 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-            Published Live
-          </p>
-          <p className="text-2xl font-extrabold text-emerald-800 mt-1">{stats.published}</p>
+
+        <div className="bg-[#FCE4B4] rounded-[24px] p-5 text-[#18181B] flex flex-col justify-between min-h-[126px] shadow-2xs relative overflow-hidden">
+          <div className="flex items-center justify-between gap-2">
+            <span className="w-8 h-8 rounded-full border border-[#18181B]/40 bg-white/60 text-[#18181B] text-[11px] font-bold flex items-center justify-center shrink-0">
+              +{stats.published}
+            </span>
+            <Globe className="w-4 h-4 text-[#18181B]/70" />
+          </div>
+          <div className="mt-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#18181B]/70">
+              Published Live
+            </p>
+            <p className="text-2xl font-extrabold text-[#18181B] mt-0.5">{stats.published}</p>
+            <div className="mt-2.5 h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
+              <div
+                className="h-full bg-[#18181B] rounded-full transition-all"
+                style={{
+                  width: `${stats.total > 0 ? Math.round((stats.published / stats.total) * 100) : 0}%`,
+                }}
+              />
+            </div>
+          </div>
         </div>
-        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Drafts
-          </p>
-          <p className="text-2xl font-extrabold text-slate-700 mt-1">{stats.drafts}</p>
+
+        <div className="bg-white rounded-[24px] p-5 border border-[#EAE2D3] text-[#18181B] flex flex-col justify-between min-h-[126px] shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#78716C]">
+              <span className="w-2 h-2 rounded-full bg-[#EC864A]" />
+              Drafts
+            </span>
+            <Clock className="w-4 h-4 text-[#78716C]" />
+          </div>
+          <div className="mt-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#78716C]">
+              Drafts
+            </p>
+            <p className="text-2xl font-extrabold text-[#18181B] mt-0.5">{stats.drafts}</p>
+            <div className="mt-2.5 h-1.5 w-full rounded-full bg-[#F2ECE0] overflow-hidden">
+              <div
+                className="h-full bg-[#78716C] rounded-full transition-all"
+                style={{
+                  width: `${stats.total > 0 ? Math.round((stats.drafts / stats.total) * 100) : 0}%`,
+                }}
+              />
+            </div>
+          </div>
         </div>
-        <div className="bg-amber-50/70 rounded-2xl p-4 border border-amber-200/80 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
-            Featured
-          </p>
-          <p className="text-2xl font-extrabold text-amber-800 mt-1">{stats.featured}</p>
+
+        <div className="bg-[#EC864A] rounded-[24px] p-5 text-white flex flex-col justify-between min-h-[126px] shadow-2xs relative overflow-hidden">
+          <div className="absolute -right-4 -bottom-4 w-20 h-20 rounded-full border-[6px] border-white/15 pointer-events-none" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white/90">
+              <span className="w-2 h-2 rounded-full bg-white" />
+              Featured
+            </span>
+            <Star className="w-4 h-4 text-white" />
+          </div>
+          <div className="mt-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-white/85">
+              Featured
+            </p>
+            <p className="text-2xl font-extrabold text-white mt-0.5">{stats.featured}</p>
+            <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/25 overflow-hidden">
+              <div
+                className="h-full bg-white rounded-full transition-all"
+                style={{
+                  width: `${stats.total > 0 ? Math.round((stats.featured / stats.total) * 100) : 0}%`,
+                }}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-white p-3.5 rounded-2xl border border-gray-200/80 shadow-sm">
+      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-white p-3.5 rounded-[22px] border border-[#EAE2D3] shadow-2xs">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#78716C] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by blog title, slug, category or author..."
-            className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF6B00]/20 focus:border-[#FF6B00]"
+            className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-full bg-[#FAF8F4] border border-[#EAE2D3] text-[#18181B] placeholder:text-[#9A9287] focus:outline-none focus:ring-2 focus:ring-[#EC864A]/25 focus:border-[#EC864A]"
           />
         </div>
 
@@ -247,7 +312,7 @@ export function BlogsTab() {
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:border-[#FF6B00]"
+            className="px-3.5 py-2 rounded-full border border-[#EAE2D3] bg-[#FAF8F4] text-xs font-semibold text-[#18181B] focus:outline-none focus:border-[#EC864A]"
           >
             {categories.map((cat) => (
               <option key={cat} value={cat}>
@@ -256,16 +321,16 @@ export function BlogsTab() {
             ))}
           </select>
 
-          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-[#F2ECE0] p-1 rounded-full">
             {(["All", "Published", "Draft"] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                className={`px-3.5 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
                   statusFilter === st
-                    ? "bg-white text-gray-900 shadow-sm"
-                    : "text-gray-600 hover:text-gray-900"
+                    ? "bg-[#18181B] text-white shadow-2xs"
+                    : "text-[#57534E] hover:text-[#18181B]"
                 }`}
               >
                 {st}
@@ -281,17 +346,17 @@ export function BlogsTab() {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-72 rounded-2xl bg-white border border-gray-200 animate-pulse p-5"
+              className="h-72 rounded-[26px] bg-white border border-[#EAE2D3] animate-pulse p-5"
             />
           ))}
         </div>
       ) : filteredBlogs.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-gray-300 p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#FF6B00] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white rounded-[26px] border border-dashed border-[#DDD4C3] p-12 text-center">
+          <div className="w-12 h-12 rounded-full bg-[#FBBBA4]/40 text-[#18181B] flex items-center justify-center mx-auto mb-3">
             <Newspaper className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-gray-900">No blog posts yet</h3>
-          <p className="text-xs text-gray-500 mt-1 mb-4">
+          <h3 className="text-base font-bold text-[#18181B]">No blog posts yet</h3>
+          <p className="text-xs text-[#78716C] mt-1 mb-4">
             {search || statusFilter !== "All" || categoryFilter !== "All"
               ? "Try adjusting your search or filters."
               : "Publish your first blog post and it will appear live on the website and sitemap.xml."}
@@ -302,7 +367,7 @@ export function BlogsTab() {
               setEditingBlog(null);
               setIsStudioOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#4f46e5] text-white text-xs font-bold hover:from-[#5b21b6] hover:to-[#4338ca] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#EC864A] hover:bg-[#DF7438] text-white text-xs font-bold cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>Write First Blog</span>
@@ -315,11 +380,11 @@ export function BlogsTab() {
             return (
               <div
                 key={blog._id}
-                className="bg-white rounded-2xl border border-gray-200/90 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between"
+                className="bg-white rounded-[26px] border border-[#EAE2D3] shadow-2xs hover:shadow-md hover:border-[#EC864A]/60 transition-all overflow-hidden flex flex-col justify-between"
               >
                 <div>
                   {/* Cover Thumbnail */}
-                  <div className="relative h-40 bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
+                  <div className="relative h-44 bg-[#F2ECE0] overflow-hidden">
                     {blog.img ? (
                       <img
                         src={blog.img}
@@ -327,7 +392,7 @@ export function BlogsTab() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-gray-400">
+                      <div className="w-full h-full flex flex-col items-center justify-center text-[#8C8376]">
                         <Photo className="w-8 h-8 mb-1" />
                         <span className="text-[11px] font-medium">No Cover Image</span>
                       </div>
@@ -335,16 +400,21 @@ export function BlogsTab() {
 
                     <div className="absolute top-3 left-3 flex items-center gap-1.5">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-xs ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold shadow-xs ${
                           published
-                            ? "bg-emerald-600 text-white"
-                            : "bg-gray-800 text-white"
+                            ? "bg-white/95 text-[#18181B]"
+                            : "bg-[#18181B]/90 text-white"
                         }`}
                       >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            published ? "bg-emerald-500" : "bg-[#EC864A]"
+                          }`}
+                        />
                         {published ? "Published Live" : "Draft"}
                       </span>
                       {blog.featured && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold shadow-xs">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EC864A] text-white text-[10px] font-bold shadow-xs">
                           <Star className="w-3 h-3" />
                           Featured
                         </span>
@@ -352,40 +422,44 @@ export function BlogsTab() {
                     </div>
                   </div>
 
-                  <div className="p-4 space-y-2.5">
+                  <div className="p-4 sm:p-5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold border border-blue-100">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FCE4B4]/70 text-[#18181B] font-bold">
                         {blog.category || "AI & Tools"}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-gray-400 font-medium">
+                      <span className="inline-flex items-center gap-1 text-[#78716C] font-medium">
                         <Clock className="w-3 h-3" />
                         {blog.readTime || "5 min read"}
                       </span>
                     </div>
 
-                    <h3 className="text-sm font-bold text-gray-900 line-clamp-2 leading-snug">
+                    <h3 className="text-sm font-bold text-[#18181B] line-clamp-2 leading-snug">
                       {blog.title}
                     </h3>
 
                     {blog.excerpt && (
-                      <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-[#78716C] line-clamp-2 leading-relaxed">
                         {blog.excerpt}
                       </p>
                     )}
 
-                    <div className="text-[11px] text-gray-400 font-mono truncate bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-100">
+                    <div className="text-[11px] text-[#78716C] font-mono truncate bg-[#FAF8F4] px-3 py-1.5 rounded-full border border-[#EAE2D3]">
                       /blog/{blog.slug}
                     </div>
                   </div>
                 </div>
 
-                <div className="px-4 py-3 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-gray-600 flex items-center gap-1 truncate">
-                      <User className="w-3 h-3 text-gray-400 shrink-0" />
-                      <span className="truncate">{blog.author_name || "Admin"}</span>
-                    </p>
-                    <p className="text-[10px] text-gray-400">{blog.date}</p>
+                <div className="px-4 sm:px-5 py-3 bg-[#FAF8F4] border-t border-[#EAE2D3] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-7 h-7 rounded-full bg-[#FBBBA4] text-[#18181B] text-[10px] font-bold flex items-center justify-center shrink-0">
+                      <User className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-[#18181B] truncate">
+                        {blog.author_name || "Admin"}
+                      </p>
+                      <p className="text-[10px] text-[#78716C]">{blog.date}</p>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
@@ -393,15 +467,15 @@ export function BlogsTab() {
                       type="button"
                       disabled={togglingId === blog._id}
                       onClick={() => handleTogglePublish(blog)}
-                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors disabled:opacity-50 ${
+                      className={`px-2.5 py-1.5 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors disabled:opacity-50 ${
                         published
-                          ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                          : "bg-white border-gray-200 text-gray-700 hover:bg-gray-100"
+                          ? "bg-[#FCE4B4]/70 border-[#EC864A]/30 text-[#18181B] hover:bg-[#FCE4B4]"
+                          : "bg-white border-[#E5DDD0] text-[#18181B] hover:bg-[#F2ECE0]"
                       }`}
                       title={published ? "Move to Draft" : "Publish to Website"}
                     >
                       <span className="inline-flex items-center gap-1">
-                        <CheckCircle className="w-3 h-3" />
+                        <CheckCircle className="w-3 h-3 text-[#EC864A]" />
                         {published ? "Live" : "Publish"}
                       </span>
                     </button>
@@ -411,7 +485,7 @@ export function BlogsTab() {
                         href={`https://rizeworldinstitute.in/blog/${blog.slug}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-blue-600 hover:border-blue-200 transition-colors"
+                        className="p-2 rounded-full border border-[#E5DDD0] bg-white text-[#57534E] hover:text-[#18181B] hover:border-[#18181B]/40 transition-colors"
                         title="Open live blog post"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -424,7 +498,7 @@ export function BlogsTab() {
                         setEditingBlog(blog);
                         setIsStudioOpen(true);
                       }}
-                      className="p-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-[#6d28d9] hover:border-purple-200 hover:bg-purple-50/50 cursor-pointer transition-colors"
+                      className="p-2 rounded-full border border-[#E5DDD0] bg-white text-[#57534E] hover:text-[#EC864A] hover:border-[#EC864A]/50 hover:bg-[#FFF5EE] cursor-pointer transition-colors"
                       title="Edit in Blog Studio"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -434,7 +508,7 @@ export function BlogsTab() {
                       type="button"
                       disabled={deletingId === blog._id}
                       onClick={() => handleDeleteBlog(blog)}
-                      className="p-2 rounded-lg border border-gray-200 bg-white text-gray-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
+                      className="p-2 rounded-full border border-[#E5DDD0] bg-white text-[#57534E] hover:text-red-600 hover:border-red-200 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
                       title="Delete Blog"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
