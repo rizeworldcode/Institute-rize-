@@ -12,14 +12,14 @@ import {
   FaStar as Star,
   FaCalendarDays as Calendar,
   FaUserTie as User,
+  FaGlobe as Globe,
+  FaCopy as Copy,
+  FaCheck as Check,
   FaTable as RiTable2,
   FaLink as RiLinkM,
   FaFillDrip as RiPaintFill,
   FaPaperPlane as RiSendPlaneFill,
   FaArrowLeft as RiArrowLeftLine,
-  FaGlobe as Globe,
-  FaCopy as CopyIcon,
-  FaCheck as CheckIcon,
 } from "react-icons/fa6";
 import {
   RiBold,
@@ -1326,132 +1326,6 @@ export function BlogStudioEditor({
               </p>
             </div>
 
-            {/* SITEMAP URL & ENTRY CARD */}
-            {(() => {
-              const cleanSlug =
-                sanitizeManualSlug(slug).trim() || slugifyTitle(title) || "your-blog-slug";
-              const prodLocUrl = `https://rizeworldinstitute.in/blog/${cleanSlug}`;
-              const openBlogUrl = `${WEBSITE_ORIGIN}/blog/${cleanSlug}`;
-              const lastmodIso =
-                dateInputValue || toInputDateValue(editingBlog?.updated_at || "");
-              const encodedImgLoc =
-                coverImg && (/^https?:\/\//i.test(coverImg) || coverImg.startsWith("/"))
-                  ? encodeURI(
-                      coverImg.startsWith("http")
-                        ? coverImg
-                        : `https://rizeworldinstitute.in${coverImg}`
-                    )
-                  : "";
-              const xmlSnippet = `<url>\n  <loc>${prodLocUrl}</loc>\n  <lastmod>${lastmodIso}</lastmod>\n  <changefreq>monthly</changefreq>\n  <priority>0.8</priority>${
-                encodedImgLoc
-                  ? `\n  <image:image>\n    <image:loc>${encodedImgLoc}</image:loc>\n    <image:title>${title || cleanSlug}</image:title>\n  </image:image>`
-                  : ""
-              }\n</url>`;
-
-              const handleCopy = (kind: "url" | "xml", text: string) => {
-                navigator.clipboard?.writeText(text);
-                setCopiedKey(kind);
-                setTimeout(() => setCopiedKey(null), 1800);
-              };
-
-              return (
-                <div className="rounded-2xl border border-[#EAE2D3] bg-[#FAF8F4] p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#18181B]">
-                      <Globe className="w-3 h-3 text-[#EC864A]" />
-                      Blog Sitemap URL
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                        status === "published"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-amber-100 text-amber-800"
-                      }`}
-                    >
-                      {status === "published" ? "In Sitemap" : "Draft (Hidden)"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 bg-white border border-[#EAE2D3] rounded-xl px-2.5 py-1.5">
-                    <span className="flex-1 text-[11px] font-mono text-[#18181B] truncate">
-                      {prodLocUrl}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy("url", prodLocUrl)}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FAF8F4] hover:bg-[#F2ECE0] text-[10px] font-bold text-[#18181B] cursor-pointer shrink-0"
-                      title="Copy blog sitemap URL"
-                    >
-                      {copiedKey === "url" ? (
-                        <>
-                          <CheckIcon className="w-2.5 h-2.5 text-emerald-600" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <CopyIcon className="w-2.5 h-2.5 text-[#78716C]" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                    {status === "published" && (
-                      <a
-                        href={openBlogUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#EC864A] hover:bg-[#DF7438] text-[10px] font-bold text-white shrink-0"
-                        title="Open blog page"
-                      >
-                        <span>Open</span>
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
-                    )}
-                  </div>
-
-                  <div className="bg-white border border-[#EAE2D3] rounded-xl p-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-[#78716C]">
-                        Sitemap XML Entry
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy("xml", xmlSnippet)}
-                        className="inline-flex items-center gap-1 text-[10px] font-bold text-[#EC864A] hover:underline cursor-pointer"
-                      >
-                        {copiedKey === "xml" ? "Copied XML!" : "Copy XML"}
-                      </button>
-                    </div>
-                    <pre className="text-[10px] leading-relaxed font-mono text-[#44403C] whitespace-pre-wrap break-all max-h-28 overflow-y-auto">
-                      {xmlSnippet}
-                    </pre>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[10px] font-semibold">
-                    <a
-                      href={`${WEBSITE_ORIGIN}/sitemap.xml`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[#18181B] hover:text-[#EC864A]"
-                    >
-                      <Globe className="w-2.5 h-2.5 text-[#EC864A]" />
-                      <span>Full Sitemap</span>
-                      <ExternalLink className="w-2.5 h-2.5 text-[#78716C]" />
-                    </a>
-                    <a
-                      href={`${WEBSITE_ORIGIN}/blog/sitemap.xml`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[#18181B] hover:text-[#EC864A]"
-                    >
-                      <Globe className="w-2.5 h-2.5 text-[#EC864A]" />
-                      <span>Blogs Sitemap</span>
-                      <ExternalLink className="w-2.5 h-2.5 text-[#78716C]" />
-                    </a>
-                  </div>
-                </div>
-              );
-            })()}
-
             <div>
               <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1.5">
                 Written By (Author Name)
@@ -1532,6 +1406,156 @@ export function BlogStudioEditor({
               </div>
             </div>
           </div>
+
+          {/* SITEMAP & LIVE URL CARD */}
+          {(() => {
+            const activeSlug = sanitizeManualSlug(slug).trim() || slugifyTitle(title) || "your-blog-slug";
+            const canonicalLoc = `https://rizeworldinstitute.in/blog/${activeSlug}`;
+            const openUrl = `${WEBSITE_ORIGIN}/blog/${activeSlug}`;
+            const lastmodIso =
+              dateInputValue ||
+              toInputDateValue(editingBlog?.updated_at || editingBlog?.created_at || date);
+            const cleanCover = coverImg.trim();
+            const hasXmlImage = /^https?:\/\//i.test(cleanCover) || cleanCover.startsWith("/");
+            const xmlImageLoc = hasXmlImage
+              ? encodeURI(
+                  cleanCover.startsWith("http")
+                    ? cleanCover
+                    : `https://rizeworldinstitute.in${cleanCover}`
+                )
+              : "";
+            const escapeXml = (str: string) =>
+              str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&apos;");
+            const xmlEntry = `<url>\n  <loc>${escapeXml(canonicalLoc)}</loc>\n  <lastmod>${lastmodIso}</lastmod>\n  <changefreq>monthly</changefreq>\n  <priority>0.8</priority>${
+              xmlImageLoc
+                ? `\n  <image:image>\n    <image:loc>${escapeXml(xmlImageLoc)}</image:loc>\n    <image:title>${escapeXml(title.trim() || "Blog Cover")}</image:title>\n  </image:image>`
+                : ""
+            }\n</url>`;
+
+            const handleCopyText = async (text: string, key: "url" | "xml") => {
+              try {
+                await navigator.clipboard.writeText(text);
+                setCopiedKey(key);
+                setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
+              } catch {
+                // Fallback ignored
+              }
+            };
+
+            return (
+              <div className="bg-white rounded-[26px] p-5 border border-[#EAE2D3] shadow-2xs space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#18181B]">
+                    <span className="w-6 h-6 rounded-full bg-[#FBBBA4]/70 text-[#18181B] flex items-center justify-center">
+                      <Globe className="w-3.5 h-3.5" />
+                    </span>
+                    <span>Sitemap &amp; Blog URL</span>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      status === "published"
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-amber-50 text-amber-700 border border-amber-200"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        status === "published" ? "bg-emerald-500" : "bg-amber-500"
+                      }`}
+                    />
+                    {status === "published" ? "In Sitemap" : "Draft (Hidden)"}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#78716C]">
+                      Blog Sitemap URL (&lt;loc&gt;)
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyText(canonicalLoc, "url")}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#E5DDD0] bg-[#FAF8F4] hover:bg-[#F2ECE0] text-[10px] font-bold text-[#18181B] cursor-pointer"
+                      >
+                        {copiedKey === "url" ? (
+                          <Check className="w-2.5 h-2.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="w-2.5 h-2.5" />
+                        )}
+                        <span>{copiedKey === "url" ? "Copied" : "Copy"}</span>
+                      </button>
+                      {status === "published" && (
+                        <a
+                          href={openUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#E5DDD0] bg-[#FAF8F4] hover:bg-[#F2ECE0] text-[10px] font-bold text-[#18181B]"
+                        >
+                          <span>Open</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  <div className="px-3 py-2 rounded-xl bg-[#FAF8F4] border border-[#EAE2D3] text-[11px] font-mono text-[#18181B] break-all select-all">
+                    {canonicalLoc}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#78716C]">
+                      Sitemap XML Entry
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyText(xmlEntry, "xml")}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#E5DDD0] bg-[#FAF8F4] hover:bg-[#F2ECE0] text-[10px] font-bold text-[#18181B] cursor-pointer"
+                    >
+                      {copiedKey === "xml" ? (
+                        <Check className="w-2.5 h-2.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-2.5 h-2.5" />
+                      )}
+                      <span>{copiedKey === "xml" ? "Copied" : "Copy XML"}</span>
+                    </button>
+                  </div>
+                  <pre className="p-2.5 rounded-xl bg-[#18181B] text-[#FCE4B4] text-[10px] font-mono overflow-x-auto leading-relaxed">
+                    {xmlEntry}
+                  </pre>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <a
+                    href={`${WEBSITE_ORIGIN}/sitemap.xml`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border border-[#E5DDD0] bg-[#FAF8F4] hover:bg-[#F2ECE0] text-[11px] font-bold text-[#18181B]"
+                  >
+                    <Globe className="w-3 h-3 text-[#EC864A]" />
+                    <span>/sitemap.xml</span>
+                    <ExternalLink className="w-2.5 h-2.5 text-[#78716C]" />
+                  </a>
+                  <a
+                    href={`${WEBSITE_ORIGIN}/blog/sitemap.xml`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border border-[#E5DDD0] bg-[#FAF8F4] hover:bg-[#F2ECE0] text-[11px] font-bold text-[#18181B]"
+                  >
+                    <Globe className="w-3 h-3 text-[#EC864A]" />
+                    <span>/blog/sitemap.xml</span>
+                    <ExternalLink className="w-2.5 h-2.5 text-[#78716C]" />
+                  </a>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>
