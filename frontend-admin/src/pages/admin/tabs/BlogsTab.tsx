@@ -1,17 +1,17 @@
 import { useState, useEffect, useMemo } from "react";
 import {
-  HiPlus as Plus,
-  HiMagnifyingGlass as Search,
-  HiArrowPath as RefreshCw,
-  HiTrash as Trash2,
-  HiGlobeAlt as Globe,
-  HiClock as Clock,
-  HiStar as Star,
-  HiNewspaper as Newspaper,
-  HiUser as User,
-  HiPhoto as Photo,
-  HiCheckCircle as CheckCircle,
-} from "react-icons/hi2";
+  FaPlus as Plus,
+  FaMagnifyingGlass as Search,
+  FaArrowsRotate as RefreshCw,
+  FaTrashCan as Trash2,
+  FaGlobe as Globe,
+  FaClock as Clock,
+  FaStar as Star,
+  FaNewspaper as Newspaper,
+  FaUserTie as User,
+  FaImage as Photo,
+  FaCircleCheck as CheckCircle,
+} from "react-icons/fa6";
 import { RiEdit2Fill as Edit2, RiExternalLinkFill as ExternalLink } from "react-icons/ri";
 import { BlogPostItem } from "../types";
 import { apiRequest } from "../../../utils/api";
