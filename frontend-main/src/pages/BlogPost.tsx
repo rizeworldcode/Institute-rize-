@@ -24,7 +24,7 @@ export default function BlogPost() {
 
     const loadBlogData = async () => {
       try {
-        const res = await fetch(getApiUrl("/blogs"));
+        const res = await fetch(getApiUrl("/blogs"), { cache: "no-store" });
         const data = await res.json();
         if (!cancelled && res.ok && data.success && Array.isArray(data.data)) {
           const mapped: BlogPostType[] = data.data.map((b: any) => ({

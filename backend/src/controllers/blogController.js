@@ -25,10 +25,15 @@ function makeHandler(serviceFn) {
   };
 }
 
-exports.getPublicBlogs = makeHandler((req) => getPublicBlogs(req));
-exports.getPublicBlogBySlug = makeHandler((req) =>
-  getPublicBlogBySlug(req.params.slug)
-);
+exports.getPublicBlogs = async (req, res) => {
+  res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+  return makeHandler((r) => getPublicBlogs(r))(req, res);
+};
+
+exports.getPublicBlogBySlug = async (req, res) => {
+  res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+  return makeHandler((r) => getPublicBlogBySlug(r.params.slug))(req, res);
+};
 exports.adminGetAllBlogs = makeHandler((req) => adminGetAllBlogs(req));
 exports.adminCreateBlog = makeHandler((req) => adminCreateBlog(req));
 exports.adminUpdateBlog = makeHandler((req) => adminUpdateBlog(req));

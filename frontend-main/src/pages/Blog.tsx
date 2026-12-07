@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Search, Tag, TrendingUp, Clock, CornerDownRight, Calendar, User } from "lucide-react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Reveal from "../components/Reveal";
 import SEO from "../components/SEO";
 import { posts as staticPosts, BlogPost } from "../data/posts";
@@ -17,7 +18,7 @@ export default function Blog() {
     let cancelled = false;
     const fetchDbBlogs = async () => {
       try {
-        const res = await fetch(getApiUrl("/blogs"));
+        const res = await fetch(getApiUrl("/blogs"), { cache: "no-store" });
         const data = await res.json();
         if (!cancelled && res.ok && data.success && Array.isArray(data.data)) {
           setDbPosts(
@@ -69,6 +70,13 @@ export default function Blog() {
   });
 
   const featured = orderedPosts.find((p) => p.featured);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [orderedPosts.length, filter, search]);
 
   const blogSchema = [
     {
@@ -196,45 +204,44 @@ export default function Blog() {
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filtered.map((p, i) => (
-              <Reveal key={i} delay={i * 0.05}>
-                <Link
-                  to={`/blog/${p.slug}`}
-                  className="group bg-white border border-neutral-200 rounded-4xl p-6 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-550 h-full flex flex-col block"
-                >
-                  <div className="w-full aspect-[3/2] rounded-4xl overflow-hidden mb-5">
-                    <img src={p.gridImg || p.img} alt={p.title} className="w-full h-full object-cover" />
+              <Link
+                key={p.slug || i}
+                to={`/blog/${p.slug}`}
+                className="group bg-white border border-neutral-200 rounded-4xl p-6 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-550 h-full flex flex-col block"
+              >
+                <div className="w-full aspect-[3/2] rounded-4xl overflow-hidden mb-5">
+                  <img src={p.gridImg || p.img} alt={p.title} className="w-full h-full object-cover" />
+                </div>
+                <div className="flex-1 flex flex-col">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 border border-neutral-200/60 text-[10px] font-bold text-neutral-600 mb-4 self-start">
+                    <Tag size={10} className="text-neutral-500" /> {p.category}
+                  </span>
+                  <h3 className="font-display text-lg font-bold text-neutral-900 leading-snug mb-3 group-hover:text-blue-600 transition-colors">
+                    {p.title}
+                  </h3>
+                  <p className="text-xs text-neutral-500 leading-relaxed mb-4">{p.excerpt}</p>
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-500 font-medium mb-4">
+                    {p.date && (
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar size={11} className="text-neutral-400" /> {p.date}
+                      </span>
+                    )}
+                    {p.author_name && (
+                      <span className="inline-flex items-center gap-1">
+                        <User size={11} className="text-neutral-400" /> Written by {p.author_name}
+                      </span>
+                    )}
                   </div>
-                  <div className="flex-1 flex flex-col">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 border border-neutral-200/60 text-[10px] font-bold text-neutral-600 mb-4 self-start">
-                      <Tag size={10} className="text-neutral-500" /> {p.category}
+                  <div className="mt-auto pt-5 border-t border-neutral-100 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-[11px] text-neutral-450 font-bold">
+                      <Clock size={11} /> {p.readTime}
                     </span>
-                    <h3 className="font-display text-lg font-bold text-neutral-900 leading-snug mb-3 group-hover:text-blue-600 transition-colors">
-                      {p.title}
-                    </h3>
-                    <p className="text-xs text-neutral-500 leading-relaxed mb-4">{p.excerpt}</p>
-                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-500 font-medium mb-4">
-                      {p.date && (
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar size={11} className="text-neutral-400" /> {p.date}
-                        </span>
-                      )}
-                      {p.author_name && (
-                        <span className="inline-flex items-center gap-1">
-                          <User size={11} className="text-neutral-400" /> Written by {p.author_name}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-auto pt-5 border-t border-neutral-100 flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-[11px] text-neutral-450 font-bold">
-                        <Clock size={11} /> {p.readTime}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-neutral-200 text-[11px] font-bold text-neutral-700 group-hover:bg-neutral-900 group-hover:text-white group-hover:border-neutral-900 transition-all duration-300">
-                        <CornerDownRight size={11} className="text-neutral-500 group-hover:text-white" /> Analyse Guide
-                      </span>
-                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-neutral-200 text-[11px] font-bold text-neutral-700 group-hover:bg-neutral-900 group-hover:text-white group-hover:border-neutral-900 transition-all duration-300">
+                      <CornerDownRight size={11} className="text-neutral-500 group-hover:text-white" /> Analyse Guide
+                    </span>
                   </div>
-                </Link>
-              </Reveal>
+                </div>
+              </Link>
             ))}
           </div>
 
