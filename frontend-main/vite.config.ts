@@ -15,8 +15,12 @@ function viteSeoPrerenderPlugin(): Plugin {
     apply: "serve",
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        const urlPath = (req.url || "").split("?")[0];
-        if (urlPath !== "/sitemap.xml") {
+        const urlPath = (req.url || "").split("?")[0].replace(/\/+$/, "") || "/";
+        if (
+          urlPath !== "/sitemap.xml" &&
+          urlPath !== "/blog/sitemap.xml" &&
+          urlPath !== "/sitemap-blogs.xml"
+        ) {
           return next();
         }
 
@@ -26,43 +30,65 @@ function viteSeoPrerenderPlugin(): Plugin {
             ? fs.readFileSync(staticFile, "utf-8")
             : '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>';
 
-          let dynamicUrls = "";
-          try {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 3000);
-            const backendRes = await fetch("http://localhost:3001/sitemap-blogs.xml", {
-              signal: controller.signal,
-            });
-            clearTimeout(timer);
-            if (backendRes.ok) {
-              const remoteXml = await backendRes.text();
-              const matches = remoteXml.match(/<url\b[^>]*>[\s\S]*?<\/url>/gi);
-              if (matches && matches.length > 0) {
-                const existingLocs = new Set(
-                  Array.from(staticXml.matchAll(/<loc>(.*?)<\/loc>/gi)).map((m) => m[1])
-                );
-                dynamicUrls = matches
-                  .filter((block) => {
-                    const m = block.match(/<loc>(.*?)<\/loc>/i);
-                    if (!m) return false;
-                    if (existingLocs.has(m[1])) return false;
-                    existingLocs.add(m[1]);
-                    return true;
-                  })
-                  .join("\n");
+          let remoteMatches: string[] = [];
+          for (const target of [
+            "http://127.0.0.1:3001/sitemap-blogs.xml",
+            "http://localhost:3001/sitemap-blogs.xml",
+          ]) {
+            try {
+              const controller = new AbortController();
+              const timer = setTimeout(() => controller.abort(), 3000);
+              const backendRes = await fetch(target, { signal: controller.signal });
+              clearTimeout(timer);
+              if (backendRes.ok) {
+                const remoteXml = await backendRes.text();
+                remoteMatches = remoteXml.match(/<url\b[^>]*>[\s\S]*?<\/url>/gi) || [];
+                break;
               }
+            } catch {
+              // Try next local host binding or fall back cleanly to static sitemap
             }
-          } catch {
-            // Fall back cleanly to static sitemap if local backend isn't running
           }
 
-          const finalXml =
-            dynamicUrls && staticXml.includes("</urlset>")
-              ? staticXml.replace("</urlset>", `${dynamicUrls}\n</urlset>`)
-              : staticXml;
+          const staticBlocks = staticXml.match(/<url\b[^>]*>[\s\S]*?<\/url>/gi) || [];
+          let finalXml: string;
+
+          if (urlPath === "/blog/sitemap.xml" || urlPath === "/sitemap-blogs.xml") {
+            const seenLocs = new Set<string>();
+            const blogBlocks: string[] = [];
+            for (const block of [...remoteMatches, ...staticBlocks]) {
+              const locMatch = block.match(/<loc>(.*?)<\/loc>/i);
+              const loc = locMatch ? locMatch[1] : "";
+              if (!loc || !loc.includes("/blog/") || seenLocs.has(loc)) continue;
+              seenLocs.add(loc);
+              blogBlocks.push(block);
+            }
+            finalXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${blogBlocks.join("\n")}\n</urlset>`;
+          } else {
+            let dynamicUrls = "";
+            if (remoteMatches.length > 0) {
+              const existingLocs = new Set(
+                Array.from(staticXml.matchAll(/<loc>(.*?)<\/loc>/gi)).map((m) => m[1])
+              );
+              dynamicUrls = remoteMatches
+                .filter((block) => {
+                  const m = block.match(/<loc>(.*?)<\/loc>/i);
+                  if (!m) return false;
+                  if (existingLocs.has(m[1])) return false;
+                  existingLocs.add(m[1]);
+                  return true;
+                })
+                .join("\n");
+            }
+            finalXml =
+              dynamicUrls && staticXml.includes("</urlset>")
+                ? staticXml.replace("</urlset>", `${dynamicUrls}\n</urlset>`)
+                : staticXml;
+          }
 
           res.statusCode = 200;
           res.setHeader("Content-Type", "application/xml; charset=utf-8");
+          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
           res.end(finalXml);
         } catch (err) {
           next(err);

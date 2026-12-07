@@ -228,9 +228,11 @@ export function BlogStudioEditor({
   const editorRef = useRef<HTMLDivElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const inlineImageInputRef = useRef<HTMLInputElement | null>(null);
+  const prevModeRef = useRef<"editor" | "preview">(mode);
 
   // Sync fields when opening/switching blog
   useEffect(() => {
+    const nextHtml = editingBlog ? editingBlog.content || "" : "";
     if (editingBlog) {
       setTitle(editingBlog.title || "");
       setSlug(editingBlog.slug || "");
@@ -251,7 +253,7 @@ export function BlogStudioEditor({
       );
       setFeatured(Boolean(editingBlog.featured));
       setCoverImg(editingBlog.img || "");
-      setContentHtml(editingBlog.content || "");
+      setContentHtml(nextHtml);
     } else {
       const todayIso = toInputDateValue("");
       const todayLabel = formatReadableBlogDate(todayIso);
@@ -274,18 +276,23 @@ export function BlogStudioEditor({
       setCoverImg("");
       setContentHtml("");
     }
+    if (editorRef.current) {
+      editorRef.current.innerHTML = nextHtml;
+    }
+    prevModeRef.current = "editor";
     setMode("editor");
     setError("");
   }, [editingBlog]);
 
-  // Populate contentEditable DOM when entering editor mode or switching editingBlog
+  // Repopulate contentEditable DOM when returning from Preview to MS Word Editor
   useEffect(() => {
-    if (mode === "editor" && editorRef.current) {
+    if (mode === "editor" && prevModeRef.current !== "editor" && editorRef.current) {
       if (editorRef.current.innerHTML !== contentHtml) {
         editorRef.current.innerHTML = contentHtml;
       }
     }
-  }, [mode, editingBlog]);
+    prevModeRef.current = mode;
+  }, [mode, contentHtml]);
 
   const saveSelection = () => {
     const sel = window.getSelection();

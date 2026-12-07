@@ -57,7 +57,36 @@ if ($dynamicUrlsXml !== "") {
   }
 }
 
-if ($dynamicUrlsXml !== "" && strpos($staticXml, "</urlset>") !== false) {
+$scope = isset($_GET["scope"]) ? $_GET["scope"] : "all";
+
+if ($scope === "blogs") {
+  $blogBlocks = [];
+  $seenLocs = [];
+  $allBlocks = [];
+
+  if ($dynamicUrlsXml !== "" && preg_match_all("/<url\b[^>]*>.*?<\/url>/is", $dynamicUrlsXml, $dynMatches)) {
+    $allBlocks = array_merge($allBlocks, $dynMatches[0]);
+  }
+  if (preg_match_all("/<url\b[^>]*>.*?<\/url>/is", $staticXml, $staticMatches)) {
+    $allBlocks = array_merge($allBlocks, $staticMatches[0]);
+  }
+
+  foreach ($allBlocks as $block) {
+    if (preg_match("/<loc>(.*?)<\/loc>/i", $block, $m)) {
+      $loc = $m[1];
+      if (strpos($loc, "/blog/") !== false && !isset($seenLocs[$loc])) {
+        $seenLocs[$loc] = true;
+        $blogBlocks[] = $block;
+      }
+    }
+  }
+
+  echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+    . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"' . "\n"
+    . '        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n"
+    . implode("\n", $blogBlocks) . "\n"
+    . "</urlset>";
+} elseif ($dynamicUrlsXml !== "" && strpos($staticXml, "</urlset>") !== false) {
   echo str_replace("</urlset>", $dynamicUrlsXml . "\n</urlset>", $staticXml);
 } else {
   echo $staticXml;

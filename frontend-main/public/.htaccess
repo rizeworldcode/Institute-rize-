@@ -13,8 +13,9 @@ Options -Indexes
   RewriteCond %{REQUEST_URI} ^(.+)/$
   RewriteRule ^ %1 [R=301,L]
 
-  # Serve live merged sitemap.xml (static pages + database blogs) via PHP
+  # Serve live merged sitemap.xml and blog-only sitemap via PHP
   RewriteRule ^sitemap\.xml$ /sitemap.php [L]
+  RewriteRule ^(blog/sitemap\.xml|sitemap-blogs\.xml)$ /sitemap.php?scope=blogs [L]
 
   # Skip real files and index.html
   RewriteRule ^index\.html$ - [L]
