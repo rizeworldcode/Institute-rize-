@@ -90,6 +90,13 @@ function slugifyTitle(value: string): string {
     .replace(/^-|-$/g, "");
 }
 
+function sanitizeManualSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s\-_@]/g, "")
+    .replace(/\s+/g, "-");
+}
+
 function estimateReadTime(html: string): string {
   const plain = html.replace(/<[^>]+>/g, " ").trim();
   const words = plain ? plain.split(/\s+/).length : 0;
@@ -430,7 +437,7 @@ export function BlogStudioEditor({
     try {
       const payload = {
         title: title.trim(),
-        slug: slugifyTitle(slug || title),
+        slug: sanitizeManualSlug(slug).trim() || slugifyTitle(title),
         excerpt: excerpt.trim(),
         category: category.trim() || "Digital Marketing",
         readTime: readTime.trim() || estimateReadTime(currentHtml),
@@ -1200,22 +1207,17 @@ export function BlogStudioEditor({
                 value={slug}
                 onChange={(e) => {
                   setSlugTouched(true);
-                  const typingSlug = e.target.value
-                    .toLowerCase()
-                    .replace(/[^a-z0-9\s-]/g, "")
-                    .replace(/\s+/g, "-")
-                    .replace(/-+/g, "-");
-                  setSlug(typingSlug);
+                  setSlug(sanitizeManualSlug(e.target.value));
                 }}
-                onBlur={() => setSlug((prev) => slugifyTitle(prev))}
+                onBlur={() => setSlug((prev) => sanitizeManualSlug(prev).trim())}
                 placeholder="your-blog-url-slug"
                 className="w-full px-3.5 py-2 text-xs font-mono text-[#18181B] rounded-xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A]"
               />
               <p className="text-[10px] text-[#78716C] mt-1 truncate">
-                https://rizeworldinstitute.in/blog/{slugifyTitle(slug) || "your-blog-slug"}
+                https://rizeworldinstitute.in/blog/{sanitizeManualSlug(slug).trim() || "your-blog-slug"}
               </p>
               <p className="text-[10px] text-[#9A9287] mt-0.5">
-                SEO rule: only letters (a-z), numbers (0-9) &amp; hyphens (-) are valid in URLs.
+                Allowed: letters (a-z), numbers (0-9), -, --, _, @
               </p>
             </div>
 

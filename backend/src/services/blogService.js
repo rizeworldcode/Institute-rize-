@@ -6,6 +6,15 @@ function slugifyText(input) {
   return String(input || "")
     .toLowerCase()
     .trim()
+    .replace(/[^a-z0-9\s\-_@]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/^-+/, "");
+}
+
+function autoSlugFromTitle(title) {
+  return String(title || "")
+    .toLowerCase()
+    .trim()
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
@@ -13,7 +22,8 @@ function slugifyText(input) {
 }
 
 async function generateUniqueSlug(desiredSlug, title, excludeId = null) {
-  const base = slugifyText(desiredSlug || title) || `blog-${Date.now()}`;
+  const cleanedDesired = slugifyText(desiredSlug);
+  const base = cleanedDesired || autoSlugFromTitle(title) || `blog-${Date.now()}`;
   let candidate = base;
   let counter = 2;
 
