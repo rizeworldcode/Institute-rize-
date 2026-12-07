@@ -2,50 +2,58 @@ import { useEffect, useState, useMemo } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Tag, Clock, Calendar, ArrowRight, Award, ArrowLeft, CornerDownRight, User } from "lucide-react";
 import SEO from "../components/SEO";
-import { posts as staticPosts, BlogPost as BlogPostType } from "../data/posts";
+import type { BlogPost as BlogPostType } from "../data/posts";
 import { getApiUrl } from "../utils/api";
+
+function mapBlogRecord(b: any): BlogPostType {
+  return {
+    slug: b.slug,
+    title: b.title,
+    excerpt: b.excerpt || "",
+    category: b.category || "AI & Tools",
+    readTime: b.readTime || "5 min read",
+    date: b.date || "",
+    featured: Boolean(b.featured),
+    img: b.img || "/images/roadmap.jpg",
+    gridImg: b.img || "/images/roadmap.jpg",
+    content: b.content || "",
+    keywords: Array.isArray(b.keywords) ? b.keywords : [],
+    author_name: b.author_name || "",
+  };
+}
 
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  const staticMatch = useMemo(
-    () => staticPosts.find((p) => p.slug === slug) || null,
-    [slug]
-  );
-
   const [dbPost, setDbPost] = useState<BlogPostType | null>(null);
   const [dbPostsList, setDbPostsList] = useState<BlogPostType[]>([]);
-  const [apiLoaded, setApiLoaded] = useState(false);
   const [loadingDb, setLoadingDb] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     setLoadingDb(true);
+    setDbPost(null);
 
     const loadBlogData = async () => {
       try {
         const res = await fetch(getApiUrl("/blogs"), { cache: "no-store" });
         const data = await res.json();
         if (!cancelled && res.ok && data.success && Array.isArray(data.data)) {
-          const mapped: BlogPostType[] = data.data.map((b: any) => ({
-            slug: b.slug,
-            title: b.title,
-            excerpt: b.excerpt || "",
-            category: b.category || "AI & Tools",
-            readTime: b.readTime || "5 min read",
-            date: b.date || "",
-            featured: Boolean(b.featured),
-            img: b.img || "/images/roadmap.jpg",
-            gridImg: b.img || "/images/roadmap.jpg",
-            content: b.content || "",
-            keywords: Array.isArray(b.keywords) ? b.keywords : [],
-            author_name: b.author_name || "",
-          }));
+          const mapped: BlogPostType[] = data.data.map(mapBlogRecord);
           setDbPostsList(mapped);
-          const match = mapped.find((p) => p.slug === slug) || null;
-          setDbPost(match);
-          setApiLoaded(true);
+          let match = mapped.find((p) => p.slug === slug) || null;
+          if (!match && slug) {
+            const singleRes = await fetch(
+              getApiUrl(`/blogs/${encodeURIComponent(slug)}`),
+              { cache: "no-store" }
+            );
+            const singleData = await singleRes.json().catch(() => null);
+            if (!cancelled && singleRes.ok && singleData?.success && singleData?.data) {
+              match = mapBlogRecord(singleData.data);
+            }
+          }
+          if (!cancelled) setDbPost(match);
         }
       } catch (err) {
         console.error("Failed to fetch blog post from API:", err);
@@ -60,7 +68,7 @@ export default function BlogPost() {
     };
   }, [slug]);
 
-  const post = apiLoaded ? dbPost : dbPost || staticMatch;
+  const post = dbPost;
 
   useEffect(() => {
     if (!loadingDb && !post) {
@@ -69,9 +77,8 @@ export default function BlogPost() {
   }, [loadingDb, post, navigate]);
 
   const relatedPosts = useMemo(() => {
-    const sourceList = apiLoaded ? dbPostsList : [...staticPosts].reverse();
-    return sourceList.filter((p) => p.slug !== slug).slice(0, 4);
-  }, [apiLoaded, dbPostsList, slug]);
+    return dbPostsList.filter((p) => p.slug !== slug).slice(0, 4);
+  }, [dbPostsList, slug]);
 
   if (loadingDb && !post) {
     return (

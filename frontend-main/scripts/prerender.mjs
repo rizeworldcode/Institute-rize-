@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import esbuild from 'esbuild';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,114 +25,13 @@ function escapeAttr(str) {
     .replace(/>/g, '&gt;');
 }
 
-// 1. Extract blog posts from src/data/posts.ts using esbuild
-const postsFilePath = path.resolve(__dirname, '../src/data/posts.ts');
-let posts = [];
-try {
-  const res = esbuild.buildSync({
-    entryPoints: [postsFilePath],
-    write: false,
-    format: 'cjs',
-    target: 'es2020'
-  });
-  const m = { exports: {} };
-  const runModule = new Function('module', 'exports', res.outputFiles[0].text);
-  runModule(m, m.exports);
-  posts = m.exports.posts || [];
-  console.log(`[Prerender] Successfully extracted ${posts.length} blog posts from posts.ts`);
-} catch (err) {
-  console.error('[Prerender] Failed to parse posts.ts with esbuild:', err);
+// Remove any stale prerendered blog HTML files from previous builds so /blog/:slug is always served live from MongoDB
+const prerenderedBlogDir = path.join(distDir, 'blog');
+if (fs.existsSync(prerenderedBlogDir)) {
+  fs.rmSync(prerenderedBlogDir, { recursive: true, force: true });
 }
 
-// 2. Prerender all blog posts statically (full View Page Source & SEO ready)
-let blogCount = 0;
-for (const post of posts) {
-  const canonicalUrl = `https://rizeworldinstitute.in/blog/${post.slug}`;
-  const postTitle = `${post.title} | RizeWorld Blog`;
-  const postDescription = post.excerpt;
-  const postImage = post.img.startsWith('http')
-    ? post.img
-    : `https://rizeworldinstitute.in${post.img}`;
-
-  const blogSchema = JSON.stringify([
-    {
-      "@context": "https://schema.org",
-      "@type": "BlogPosting",
-      "headline": post.title,
-      "description": post.excerpt,
-      "datePublished": post.date,
-      "author": {
-        "@type": "Organization",
-        "name": "RizeWorld Institute",
-        "url": "https://rizeworldinstitute.in"
-      },
-      "publisher": {
-        "@type": "Organization",
-        "name": "RizeWorld Institute"
-      },
-      "keywords": post.keywords ? post.keywords.join(", ") : ""
-    }
-  ]);
-
-  const metaTags = `
-  <title>${escapeAttr(postTitle)}</title>
-  <meta name="description" content="${escapeAttr(postDescription)}" />
-  <meta id="meta-robots" name="robots" content="index, follow" />
-  <link rel="canonical" href="${canonicalUrl}" />
-  <meta property="og:title" content="${escapeAttr(postTitle)}" />
-  <meta property="og:description" content="${escapeAttr(postDescription)}" />
-  <meta property="og:url" content="${canonicalUrl}" />
-  <meta property="og:type" content="article" />
-  <meta property="og:image" content="${postImage}" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${escapeAttr(postTitle)}" />
-  <meta name="twitter:description" content="${escapeAttr(postDescription)}" />
-  <meta name="twitter:image" content="${postImage}" />
-  <script id="dynamic-jsonld-schemas" type="application/ld+json">${blogSchema}</script>
-`;
-
-  let postHtml = cleanIndexHtml;
-  postHtml = postHtml.replace(/<title>[\s\S]*?<\/title>/, '');
-  if (postHtml.includes('<meta name="description"')) {
-    postHtml = postHtml.replace(/<meta name="description"[^>]*>/, '');
-  }
-  postHtml = postHtml.replace('</head>', `${metaTags}\n</head>`);
-
-  const innerContent = `
-  <main class="pt-28 min-h-screen bg-white">
-    <section class="py-12 bg-white min-h-screen">
-      <div class="max-w-4xl mx-auto px-6">
-        <article class="prose prose-neutral max-w-none">
-          <div class="flex flex-wrap items-center gap-3 mb-4">
-            <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider">${escapeAttr(post.category)}</span>
-            <span class="text-xs text-neutral-500 font-medium">${escapeAttr(post.readTime)}</span>
-            <span class="text-xs text-neutral-500 font-medium">${escapeAttr(post.date)}</span>
-          </div>
-          <h1 class="font-display text-3xl md:text-5xl font-extrabold text-neutral-900 leading-tight mb-6">${escapeAttr(post.title)}</h1>
-          <div class="rounded-3xl overflow-hidden mb-10 shadow-sm bg-neutral-100">
-            <img src="${post.img}" alt="${escapeAttr(post.title)}" class="w-full h-auto object-cover" />
-          </div>
-          <div class="blog-content text-neutral-700 leading-relaxed text-base space-y-6">
-            ${post.content}
-          </div>
-        </article>
-      </div>
-    </section>
-  </main>
-`;
-
-  postHtml = postHtml.replace('<div id="root"></div>', `<div id="root">${innerContent}</div>`);
-
-  // Write flat file: dist/blog/<slug>.html
-  const flatFile = path.join(distDir, 'blog', `${post.slug}.html`);
-  fs.mkdirSync(path.dirname(flatFile), { recursive: true });
-  fs.writeFileSync(flatFile, postHtml, 'utf8');
-
-  blogCount++;
-}
-console.log(`[Prerender] Statically generated ${blogCount} flat blog HTML files with full SEO content!`);
-
-// 3. Known static pages metadata for SSR static shells
+// 1. Known static pages metadata for SSR static shells
 const staticPagesMeta = [
   {
     route: '/workshop',
