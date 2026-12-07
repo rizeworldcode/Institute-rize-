@@ -42,16 +42,6 @@ interface BlogStudioEditorProps {
   onSaved: () => void;
 }
 
-const BLOG_CATEGORIES = [
-  "Digital Marketing",
-  "AI & Tools",
-  "Marketing",
-  "Web Development",
-  "Design",
-  "SEO",
-  "Career Tips",
-];
-
 const FONT_FAMILIES = [
   { label: "Default (Inter)", value: "Inter, sans-serif" },
   { label: "Georgia (Serif)", value: "Georgia, serif" },
@@ -214,7 +204,7 @@ export function BlogStudioEditor({
       setSlug("");
       setSlugTouched(false);
       setExcerpt("");
-      setCategory("Digital Marketing");
+      setCategory("");
       setStatus("published");
       setTagsText("");
       setReadTime("5 min read");
@@ -1163,17 +1153,13 @@ export function BlogStudioEditor({
               <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#78716C] mb-1.5">
                 Category
               </label>
-              <select
+              <input
+                type="text"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm font-medium text-[#18181B] rounded-2xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A]"
-              >
-                {BLOG_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+                placeholder="e.g. Digital Marketing, SEO, AI Tools..."
+                className="w-full px-3.5 py-2.5 text-sm font-medium text-[#18181B] rounded-2xl bg-[#FAF8F4] border border-[#EAE2D3] focus:outline-none focus:border-[#EC864A] placeholder:text-[#9A9287]"
+              />
             </div>
 
             <div>
