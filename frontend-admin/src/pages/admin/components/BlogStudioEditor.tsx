@@ -505,13 +505,13 @@ export function BlogStudioEditor({
           <div className="space-y-2 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#18181B] text-white text-[10px] font-bold uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5 text-[#EC864A]" />
-              Marketing Department Portal
+              RizeWorld Institute Portal
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#18181B]">
-              Marketing Blog Studio
+              Institute Blog Studio
             </h1>
             <p className="text-xs sm:text-sm text-[#44403C] leading-relaxed font-medium">
-              Create, format, and publish MS Word-styled articles, SEO blog posts, and company announcements with rich typography and image support.
+              Create, format, and publish SEO-ready educational articles, course guides, student stories, and institute updates with rich typography and image support.
             </p>
           </div>
 
