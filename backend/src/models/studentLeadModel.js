@@ -39,7 +39,7 @@ const FollowupHistorySchema = new mongoose.Schema({
   },
   call_outcome: {
     type: String,
-    enum: ["Connected", "Yes for Demo", "Told Later", "No", "Not Connected", ""],
+    enum: ["Connected", "Yes for Demo", "Demo Completed", "Told Later", "No", "Not Connected", ""],
     default: "",
   },
 }, { _id: true });
@@ -136,7 +136,7 @@ const StudentLeadSchema = new mongoose.Schema({
   },
   call_outcome: {
     type: String,
-    enum: ["Connected", "Yes for Demo", "Told Later", "No", "Not Connected", ""],
+    enum: ["Connected", "Yes for Demo", "Demo Completed", "Told Later", "No", "Not Connected", ""],
     default: "",
   },
   status: {

@@ -329,6 +329,22 @@ export function StudentLeadCrmTab() {
     const isEdit = Boolean(selectedLeadForEdit && selectedLeadForEdit._id);
     const url = getApiUrl(isEdit ? `/student-leads/${selectedLeadForEdit!._id}` : "/student-leads");
     const method = isEdit ? "PUT" : "POST";
+    const previousLeads = leads;
+    const previousSelectedDetails = selectedLeadForDetails;
+    const previousSearch = search;
+    const previousStatusFilter = statusFilter;
+    const previousSourceFilter = sourceFilter;
+
+    const rollbackOptimisticState = () => {
+      setLeads(previousLeads);
+      saveLeadsToCacheAndNotify(previousLeads);
+      setSelectedLeadForDetails(previousSelectedDetails);
+      if (!isEdit) {
+        setSearch(previousSearch);
+        setStatusFilter(previousStatusFilter);
+        setSourceFilter(previousSourceFilter);
+      }
+    };
 
     // Optimistically update local state immediately so user sees their lead with 0ms delay
     let updatedLead: StudentLead;
@@ -416,7 +432,7 @@ export function StudentLeadCrmTab() {
       setSearchParams(searchParams, { replace: true });
     }
 
-    // Background sync with API
+    // Sync with backend API and roll back if rejected
     try {
       const res = await fetch(url, {
         method,
@@ -427,8 +443,8 @@ export function StudentLeadCrmTab() {
         body: JSON.stringify(formData),
       });
 
-      const data = await res.json();
-      if (data.success && data.data) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success && data?.data) {
         const serverLead = data.data;
         setLeads((prev) => {
           const index = prev.findIndex((l) => l._id === updatedLead._id || l._id === serverLead._id);
@@ -449,13 +465,14 @@ export function StudentLeadCrmTab() {
           return prev;
         });
         fetchStats();
-      } else {
-        console.warn("Backend response notice:", data.message || "Saved locally");
+        return true;
       }
-      return true;
-    } catch (err) {
-      console.warn("Saved locally (offline/sync notice):", err);
-      return true;
+
+      rollbackOptimisticState();
+      throw new Error(data?.message || `Failed to save student lead (HTTP ${res.status})`);
+    } catch (err: any) {
+      rollbackOptimisticState();
+      throw new Error(err?.message || "Failed to connect to server while saving lead.");
     }
   };
 
