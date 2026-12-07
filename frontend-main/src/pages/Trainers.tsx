@@ -1,19 +1,7 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Mail, Phone, GraduationCap, ExternalLink, ArrowRight } from "lucide-react";
+import { GraduationCap, ExternalLink, ArrowRight } from "lucide-react";
 import Reveal from "../components/Reveal";
-import { getApiUrl } from "../utils/api";
 import SEO from "../components/SEO";
-
-interface DBTeacher {
-  _id: string;
-  techer_name: string;
-  techer_ID: string;
-  course_name: string;
-  phone: string;
-  email: string;
-  address?: string;
-}
 
 const STATIC_MENTORS: {
   name: string;
@@ -62,26 +50,6 @@ const STATIC_MENTORS: {
 ];
 
 export default function Trainers() {
-  const [dbTeachers, setDbTeachers] = useState<DBTeacher[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchTeachers = async () => {
-      try {
-        const response = await fetch(getApiUrl("/allTeachers"));
-        const data = await response.json();
-        if (data.success && Array.isArray(data.data)) {
-          setDbTeachers(data.data);
-        }
-      } catch (err) {
-        console.error("Error fetching teachers from backend:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTeachers();
-  }, []);
-
   const trainerSchemas = [
     ...STATIC_MENTORS.map((mentor) => ({
       "@context": "https://schema.org",
@@ -205,51 +173,6 @@ export default function Trainers() {
           </div>
         </div>
       </section>
-
-      {/* Dynamic Teachers Section (from DB) */}
-      {(!loading && dbTeachers.length > 0) && (
-        <section className="py-16 relative border-t border-white/5">
-          <div className="max-w-7xl mx-auto px-6">
-            <Reveal>
-              <div className="flex items-center gap-3 mb-12">
-                <div className="w-1.5 h-8 bg-green-500 rounded-full" />
-                <h2 className="text-2xl md:text-3xl font-bold font-display">Faculty Directory</h2>
-              </div>
-            </Reveal>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {dbTeachers.map((teacher, index) => (
-                <Reveal key={teacher._id || index} delay={index * 0.1}>
-                  <div className="bg-[#121215]/50 backdrop-blur-xl border border-white/5 rounded-2xl p-6 hover:border-green-500/20 transition-all duration-300">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-12 h-12 rounded-xl bg-green-500/10 text-green-400 flex items-center justify-center font-bold text-lg border border-green-500/20 uppercase">
-                        {teacher.techer_name.charAt(0)}
-                      </div>
-                      <div>
-                        <h3 className="font-extrabold text-white">{teacher.techer_name}</h3>
-                        <span className="inline-block px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 text-[10px] font-bold mt-1 uppercase tracking-wider">
-                          {teacher.course_name}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 text-xs text-neutral-400 pt-3 border-t border-white/5">
-                      <div className="flex items-center gap-2">
-                        <Mail size={12} className="text-neutral-500" />
-                        <span>{teacher.email}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Phone size={12} className="text-neutral-500" />
-                        <span>{teacher.phone}</span>
-                      </div>
-                    </div>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* CTA Section */}
       <section className="py-24 bg-[#0a0a0c] relative overflow-hidden border-t border-white/5">
