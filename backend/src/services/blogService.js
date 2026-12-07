@@ -169,9 +169,10 @@ exports.getDynamicBlogSitemapXml = async () => {
       const lastmod = formatIsoDate(b.updated_at || b.created_at || b.date);
       let imageBlock = "";
       if (b.img && (/^https?:\/\//i.test(b.img) || b.img.startsWith("/"))) {
-        const imgLoc = b.img.startsWith("http")
+        const rawImgLoc = b.img.startsWith("http")
           ? b.img
           : `${SITE_BASE_URL}${b.img}`;
+        const imgLoc = encodeURI(rawImgLoc);
         imageBlock = `\n    <image:image>\n      <image:loc>${escapeXml(imgLoc)}</image:loc>\n      <image:title>${escapeXml(b.title)}</image:title>\n    </image:image>`;
       }
       return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>${imageBlock}\n  </url>`;

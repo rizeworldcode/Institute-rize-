@@ -16,11 +16,12 @@ export default function BlogPost() {
 
   const [dbPost, setDbPost] = useState<BlogPostType | null>(null);
   const [dbPostsList, setDbPostsList] = useState<BlogPostType[]>([]);
-  const [loadingDb, setLoadingDb] = useState(!staticMatch);
+  const [apiLoaded, setApiLoaded] = useState(false);
+  const [loadingDb, setLoadingDb] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    setLoadingDb(!staticMatch);
+    setLoadingDb(true);
 
     const loadBlogData = async () => {
       try {
@@ -44,6 +45,7 @@ export default function BlogPost() {
           setDbPostsList(mapped);
           const match = mapped.find((p) => p.slug === slug) || null;
           setDbPost(match);
+          setApiLoaded(true);
         }
       } catch (err) {
         console.error("Failed to fetch blog post from API:", err);
@@ -56,9 +58,9 @@ export default function BlogPost() {
     return () => {
       cancelled = true;
     };
-  }, [slug, staticMatch]);
+  }, [slug]);
 
-  const post = dbPost || staticMatch;
+  const post = apiLoaded ? dbPost : dbPost || staticMatch;
 
   useEffect(() => {
     if (!loadingDb && !post) {
@@ -67,13 +69,9 @@ export default function BlogPost() {
   }, [loadingDb, post, navigate]);
 
   const relatedPosts = useMemo(() => {
-    const dbSlugs = new Set(dbPostsList.map((p) => p.slug));
-    const merged = [
-      ...dbPostsList,
-      ...[...staticPosts].reverse().filter((p) => !dbSlugs.has(p.slug)),
-    ];
-    return merged.filter((p) => p.slug !== slug).slice(0, 4);
-  }, [dbPostsList, slug]);
+    const sourceList = apiLoaded ? dbPostsList : [...staticPosts].reverse();
+    return sourceList.filter((p) => p.slug !== slug).slice(0, 4);
+  }, [apiLoaded, dbPostsList, slug]);
 
   if (loadingDb && !post) {
     return (

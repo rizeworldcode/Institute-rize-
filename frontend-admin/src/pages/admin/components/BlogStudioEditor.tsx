@@ -81,6 +81,19 @@ const HIGHLIGHT_COLORS = [
   { label: "Peach", value: "#fed7aa" },
 ];
 
+const WEBSITE_ORIGIN =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+    ? "http://localhost:5174"
+    : "https://rizeworldinstitute.in";
+
+function resolveBlogImageUrl(img?: string): string {
+  const val = String(img || "").trim();
+  if (!val) return "";
+  if (val.startsWith("/")) return `${WEBSITE_ORIGIN}${val}`;
+  return val;
+}
+
 function slugifyTitle(value: string): string {
   return value
     .toLowerCase()
@@ -380,6 +393,26 @@ export function BlogStudioEditor({
     maxW = 1200,
     maxH = 760
   ): Promise<string> => {
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await apiRequest("/admin/blogs/upload-image", {
+        method: "POST",
+        body: formData,
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data?.success && data?.storage === "cloudinary" && data?.url) {
+          return String(data.url);
+        }
+      }
+    } catch {
+      // Fall back to compressed local JPEG data URL when Cloudinary isn't configured or unreachable
+    }
     const { dataUrl } = await optimizeImageFile(file, maxW, maxH);
     return dataUrl;
   };
@@ -1092,7 +1125,7 @@ export function BlogStudioEditor({
               {coverImg && (
                 <div className="rounded-2xl overflow-hidden border border-[#EAE2D3] bg-[#FAF8F4]">
                   <img
-                    src={coverImg}
+                    src={resolveBlogImageUrl(coverImg)}
                     alt={title || "Cover preview"}
                     className="w-full max-h-[420px] object-cover"
                   />
@@ -1126,7 +1159,7 @@ export function BlogStudioEditor({
               <div className="space-y-2.5">
                 <div className="relative rounded-2xl overflow-hidden border border-[#EAE2D3] bg-[#FAF8F4] aspect-[16/10]">
                   <img
-                    src={coverImg}
+                    src={resolveBlogImageUrl(coverImg)}
                     alt={title || "Cover feature"}
                     className="w-full h-full object-cover"
                   />

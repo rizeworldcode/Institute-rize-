@@ -24,6 +24,13 @@ const WEBSITE_ORIGIN =
     ? "http://localhost:5174"
     : "https://rizeworldinstitute.in";
 
+function resolveBlogImageUrl(img?: string): string {
+  const val = String(img || "").trim();
+  if (!val) return "";
+  if (val.startsWith("/")) return `${WEBSITE_ORIGIN}${val}`;
+  return val;
+}
+
 export function BlogsTab() {
   const [blogs, setBlogs] = useState<BlogPostItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -394,7 +401,7 @@ export function BlogsTab() {
                   <div className="relative h-44 bg-[#F2ECE0] overflow-hidden">
                     {blog.img ? (
                       <img
-                        src={blog.img}
+                        src={resolveBlogImageUrl(blog.img)}
                         alt={blog.title}
                         className="w-full h-full object-cover"
                       />

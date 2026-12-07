@@ -30,7 +30,7 @@ if (cloudinaryConfigured) {
     cloudinary: cloudinary,
     params: {
       folder: 'rizeworld',
-      allowed_formats: ['jpg', 'jpeg', 'png', 'pdf'],
+      allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
       transformation: [{ width: 1000, height: 1000, crop: 'limit' }], // Limit size
     },
   });

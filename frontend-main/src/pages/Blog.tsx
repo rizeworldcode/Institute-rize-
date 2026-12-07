@@ -13,6 +13,7 @@ export default function Blog() {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [dbPosts, setDbPosts] = useState<BlogPost[]>([]);
+  const [apiLoaded, setApiLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,6 +38,7 @@ export default function Blog() {
               author_name: b.author_name || "",
             }))
           );
+          setApiLoaded(true);
         }
       } catch (err) {
         console.error("Failed to fetch live blogs:", err);
@@ -49,10 +51,11 @@ export default function Blog() {
   }, []);
 
   const orderedPosts = useMemo(() => {
-    const dbSlugs = new Set(dbPosts.map((p) => p.slug));
-    const remainingStatic = [...staticPosts].reverse().filter((p) => !dbSlugs.has(p.slug));
-    return [...dbPosts, ...remainingStatic];
-  }, [dbPosts]);
+    if (apiLoaded) {
+      return dbPosts;
+    }
+    return [...staticPosts].reverse();
+  }, [apiLoaded, dbPosts]);
 
   const categories = useMemo(() => {
     const extra = orderedPosts
