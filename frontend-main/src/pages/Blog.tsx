@@ -1,17 +1,63 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Search, Tag, TrendingUp, Clock, CornerDownRight } from "lucide-react";
 import Reveal from "../components/Reveal";
 import SEO from "../components/SEO";
-import { posts } from "../data/posts";
+import { posts as staticPosts, BlogPost } from "../data/posts";
+import { getApiUrl } from "../utils/api";
 
-const categories = ["All", "AI & Tools", "Marketing", "Web Development", "Design", "SEO", "Career Tips"];
+const defaultCategories = ["All", "AI & Tools", "Marketing", "Web Development", "Design", "SEO", "Career Tips"];
 
 export default function Blog() {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
+  const [dbPosts, setDbPosts] = useState<BlogPost[]>([]);
 
-  const orderedPosts = [...posts].reverse();
+  useEffect(() => {
+    let cancelled = false;
+    const fetchDbBlogs = async () => {
+      try {
+        const res = await fetch(getApiUrl("/blogs"));
+        const data = await res.json();
+        if (!cancelled && res.ok && data.success && Array.isArray(data.data)) {
+          setDbPosts(
+            data.data.map((b: any) => ({
+              slug: b.slug,
+              title: b.title,
+              excerpt: b.excerpt || "",
+              category: b.category || "AI & Tools",
+              readTime: b.readTime || "5 min read",
+              date: b.date || "",
+              featured: Boolean(b.featured),
+              img: b.img || "/images/roadmap.jpg",
+              gridImg: b.img || "/images/roadmap.jpg",
+              content: b.content || "",
+              keywords: Array.isArray(b.keywords) ? b.keywords : [],
+            }))
+          );
+        }
+      } catch (err) {
+        console.error("Failed to fetch live blogs:", err);
+      }
+    };
+    fetchDbBlogs();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const orderedPosts = useMemo(() => {
+    const dbSlugs = new Set(dbPosts.map((p) => p.slug));
+    const remainingStatic = [...staticPosts].reverse().filter((p) => !dbSlugs.has(p.slug));
+    return [...dbPosts, ...remainingStatic];
+  }, [dbPosts]);
+
+  const categories = useMemo(() => {
+    const extra = orderedPosts
+      .map((p) => p.category)
+      .filter((c) => c && !defaultCategories.includes(c));
+    return [...defaultCategories, ...Array.from(new Set(extra))];
+  }, [orderedPosts]);
 
   const filtered = orderedPosts.filter((p) => {
     const matchCat = filter === "All" || p.category === filter;

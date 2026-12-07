@@ -387,7 +387,7 @@ exports.admin_dashboardGet = async (req, res) => {
             adminName: req?.user?.name || (req?.user?.role === 'staff' ? (req?.user?.name || 'Staff User') : 'Super Admin'),
             adminRole: req?.user?.role || (req?.user?.email?.toLowerCase() === 'bhavikbhai1922@gmail.com' ? 'superadmin' : 'staff'),
             permissions: req?.user?.role === 'staff' ? (req?.user?.permissions || []) : [
-                "dashboard", "add-student", "student-crm", "inquiry", "referred-by", "deleted-referrers", "deleted-students"
+                "dashboard", "add-student", "student-crm", "batches", "trainers", "blogs", "inquiry", "referred-by", "deleted-referrers", "deleted-students"
             ],
             studentsWithCertificates
         };

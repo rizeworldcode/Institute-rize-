@@ -15,7 +15,8 @@ import {
   HiUserMinus as UserMinus,
   HiKey as Key,
   HiArrowPath as RefreshCw,
-  HiSquare3Stack3D as Layers
+  HiSquare3Stack3D as Layers,
+  HiNewspaper as Newspaper
 } from "react-icons/hi2";
 import {
   RiEdit2Fill as Edit2,
@@ -65,6 +66,12 @@ export const BOTTOM_BAR_FEATURES: StaffPermission[] = [
     label: "Trainers", 
     description: "Add trainers, set login passwords & view credentials anytime", 
     icon: UserCheck 
+  },
+  { 
+    id: "blogs", 
+    label: "Blogs", 
+    description: "Create, edit, publish and manage website blogs & sitemap", 
+    icon: Newspaper 
   },
   { 
     id: "inquiry", 

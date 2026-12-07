@@ -31,7 +31,8 @@ import {
   HiKey as Key,
   HiSquare3Stack3D as Layers,
   HiAcademicCap as GraduationCap,
-  HiBolt as Zap
+  HiBolt as Zap,
+  HiNewspaper as Newspaper
 } from "react-icons/hi2";
 import {
   RiEdit2Fill as Edit2,
@@ -57,6 +58,7 @@ import { DeletedStudentsTab } from "./tabs/DeletedStudentsTab";
 import { StudentLeadCrmTab } from "./tabs/StudentLeadCrmTab";
 import { BatchesTab } from "./tabs/BatchesTab";
 import { TrainersTab } from "./tabs/TrainersTab";
+import { BlogsTab } from "./tabs/BlogsTab";
 import { ReferrerModal } from "./modals/ReferrerModal";
 import StaffManagementModal from "./modals/StaffManagementModal";
 import { getApiUrl, API_BASE_URL, apiRequest } from "../../utils/api";
@@ -2043,6 +2045,16 @@ export default function AdminDashboard() {
                     }`}
                   >
                     <UserCheck size={18} /> Trainers
+                  </button>
+                )}
+                {hasAccess("blogs") && (
+                  <button
+                    onClick={() => { navigate("/admin/dashboard/blogs"); setIsSidebarOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                      activeTab === "blogs" ? "bg-[#18181b] text-white shadow-xs" : "text-neutral-600 hover:bg-neutral-100"
+                    }`}
+                  >
+                    <Newspaper size={18} /> Blogs
                   </button>
                 )}
                 {hasAccess("inquiry") && (
@@ -4841,11 +4853,17 @@ export default function AdminDashboard() {
              <TrainersTab />
           )}
 
+          {/* BLOGS MANAGEMENT PAGE */}
+          {activeTab === "blogs" && hasAccess("blogs") && (
+             <BlogsTab />
+          )}
+
           {/* ACCESS RESTRICTED NOTICE (IF CURRENT TAB NOT PERMITTED) */}
           {((activeTab === "dashboard" && !hasAccess("dashboard")) ||
             ((activeTab === "student-crm" || activeTab === "student-leads") && !hasAccess("student-crm")) ||
             (activeTab === "batches" && !hasAccess("batches")) ||
             (activeTab === "trainers" && !hasAccess("trainers")) ||
+            (activeTab === "blogs" && !hasAccess("blogs")) ||
             (activeTab === "inquiry" && !hasAccess("inquiry")) ||
             (activeTab === "referred-by" && !hasAccess("referred-by")) ||
             (activeTab === "deleted-referrers" && !hasAccess("deleted-referrers")) ||
@@ -5100,6 +5118,19 @@ export default function AdminDashboard() {
                 }`}
               >
                 Trainers
+              </button>
+            )}
+
+            {hasAccess("blogs") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/blogs")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "blogs"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-bold"
+                }`}
+              >
+                Blogs
               </button>
             )}
 

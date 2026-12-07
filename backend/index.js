@@ -46,15 +46,21 @@ app.use('/health', (req, res, next) => next()); // Skip limiting for health chec
 app.use('/api', limiter);
 
 // Body parser
-app.use(express.json({ limit: '5mb' }));
-app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
 // Data sanitization against NoSQL query injection
 app.use(mongoSanitize());
 
-// Data sanitization against XSS
-app.use(xss());
+// Data sanitization against XSS (blog routes apply dedicated HTML sanitizer preserving safe article markup)
+const xssMiddleware = xss();
+app.use((req, res, next) => {
+  if (req.path.startsWith('/admin/blogs')) {
+    return next();
+  }
+  return xssMiddleware(req, res, next);
+});
 
 // Prevent parameter pollution
 app.use(hpp({
@@ -133,6 +139,7 @@ app.use("/", require("./src/routes/inquiry.js"));
 app.use("/", require("./src/routes/certificate.js"));
 app.use("/", require("./src/routes/studentLead.js"));
 app.use("/", require("./src/routes/batchRoutes.js"));
+app.use("/", require("./src/routes/blogRoutes.js"));
 
 // Handle unhandled routes
 app.all('*', (req, res, next) => {

@@ -1,20 +1,88 @@
-import { useEffect } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Tag, Clock, Calendar, ArrowRight, Award, ArrowLeft, CornerDownRight } from "lucide-react";
 import SEO from "../components/SEO";
-import { posts } from "../data/posts";
+import { posts as staticPosts, BlogPost as BlogPostType } from "../data/posts";
+import { getApiUrl } from "../utils/api";
 
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  const post = posts.find((p) => p.slug === slug);
+  const staticMatch = useMemo(
+    () => staticPosts.find((p) => p.slug === slug) || null,
+    [slug]
+  );
+
+  const [dbPost, setDbPost] = useState<BlogPostType | null>(null);
+  const [dbPostsList, setDbPostsList] = useState<BlogPostType[]>([]);
+  const [loadingDb, setLoadingDb] = useState(!staticMatch);
 
   useEffect(() => {
-    if (!post) {
+    let cancelled = false;
+    setLoadingDb(!staticMatch);
+
+    const loadBlogData = async () => {
+      try {
+        const res = await fetch(getApiUrl("/blogs"));
+        const data = await res.json();
+        if (!cancelled && res.ok && data.success && Array.isArray(data.data)) {
+          const mapped: BlogPostType[] = data.data.map((b: any) => ({
+            slug: b.slug,
+            title: b.title,
+            excerpt: b.excerpt || "",
+            category: b.category || "AI & Tools",
+            readTime: b.readTime || "5 min read",
+            date: b.date || "",
+            featured: Boolean(b.featured),
+            img: b.img || "/images/roadmap.jpg",
+            gridImg: b.img || "/images/roadmap.jpg",
+            content: b.content || "",
+            keywords: Array.isArray(b.keywords) ? b.keywords : [],
+          }));
+          setDbPostsList(mapped);
+          const match = mapped.find((p) => p.slug === slug) || null;
+          setDbPost(match);
+        }
+      } catch (err) {
+        console.error("Failed to fetch blog post from API:", err);
+      } finally {
+        if (!cancelled) setLoadingDb(false);
+      }
+    };
+
+    loadBlogData();
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, staticMatch]);
+
+  const post = dbPost || staticMatch;
+
+  useEffect(() => {
+    if (!loadingDb && !post) {
       navigate("/blog", { replace: true });
     }
-  }, [post, navigate]);
+  }, [loadingDb, post, navigate]);
+
+  const relatedPosts = useMemo(() => {
+    const dbSlugs = new Set(dbPostsList.map((p) => p.slug));
+    const merged = [
+      ...dbPostsList,
+      ...[...staticPosts].reverse().filter((p) => !dbSlugs.has(p.slug)),
+    ];
+    return merged.filter((p) => p.slug !== slug).slice(0, 4);
+  }, [dbPostsList, slug]);
+
+  if (loadingDb && !post) {
+    return (
+      <main className="pt-28 min-h-screen bg-white flex items-center justify-center">
+        <div className="text-sm font-semibold text-neutral-500 animate-pulse">
+          Loading article...
+        </div>
+      </main>
+    );
+  }
 
   if (!post) return null;
 
@@ -140,11 +208,7 @@ export default function BlogPost() {
           <div className="mt-14">
             <h4 className="font-display font-bold text-neutral-900 mb-6 text-xl">More Articles</h4>
             <div className="grid md:grid-cols-2 gap-6">
-              {[...posts]
-                .reverse()
-                .filter((p) => p.slug !== post.slug)
-                .slice(0, 4)
-                .map((p) => (
+              {relatedPosts.map((p) => (
                   <Link
                     key={p.slug}
                     to={`/blog/${p.slug}`}

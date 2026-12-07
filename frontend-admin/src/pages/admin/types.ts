@@ -224,4 +224,23 @@ export type Trainer = {
   updated_at?: string;
 };
 
+export type BlogPostItem = {
+  _id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  category: string;
+  readTime: string;
+  date: string;
+  featured: boolean;
+  img: string;
+  content: string;
+  keywords: string[];
+  is_published: boolean;
+  author_name?: string;
+  author_email?: string;
+  created_at: string;
+  updated_at?: string;
+};
+
 
