@@ -1217,7 +1217,7 @@ export function BlogStudioEditor({
                 https://rizeworldinstitute.in/blog/{sanitizeManualSlug(slug).trim() || "your-blog-slug"}
               </p>
               <p className="text-[10px] text-[#9A9287] mt-0.5">
-                Allowed: letters (a-z), numbers (0-9), -, --, _, @
+                Supports lowercase letters, numbers, hyphens (-), underscores (_), and @.
               </p>
             </div>
 
