@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   HiXMark as X,
   HiMagnifyingGlass as Search,
@@ -13,7 +13,10 @@ import {
   HiArrowsRightLeft as ArrowRightLeft,
   HiSquare3Stack3D as Layers,
   HiClock as Clock,
-  HiCalendarDays as Calendar
+  HiCalendarDays as Calendar,
+  HiPlus as Plus,
+  HiMinus as Minus,
+  HiArrowPath as ResetIcon
 } from "react-icons/hi2";
 import { FaCamera as CameraIcon } from "react-icons/fa6";
 import { Batch, BatchStudent, Student } from "../types";
@@ -29,6 +32,43 @@ interface BatchStudentsModalProps {
   onBatchUpdated: (updatedBatch: Batch, alsoRefreshAll?: boolean) => void;
   onStudentModulesChanged?: (studentId: string, completedModules: string[]) => void;
 }
+
+interface PhotoAdjusterState {
+  studentId: string;
+  studentName: string;
+  imageSrc: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  zoom: number;
+  offsetX: number;
+  offsetY: number;
+}
+
+const CROP_VIEWPORT_SIZE = 240;
+const OUTPUT_AVATAR_SIZE = 320;
+
+const clampCropMetrics = (
+  naturalWidth: number,
+  naturalHeight: number,
+  zoom: number,
+  offsetX: number,
+  offsetY: number
+) => {
+  const safeW = Math.max(1, naturalWidth);
+  const safeH = Math.max(1, naturalHeight);
+  const baseScale = Math.max(CROP_VIEWPORT_SIZE / safeW, CROP_VIEWPORT_SIZE / safeH);
+  const renderedW = safeW * baseScale * zoom;
+  const renderedH = safeH * baseScale * zoom;
+  const maxX = Math.max(0, (renderedW - CROP_VIEWPORT_SIZE) / 2);
+  const maxY = Math.max(0, (renderedH - CROP_VIEWPORT_SIZE) / 2);
+
+  return {
+    renderedW,
+    renderedH,
+    offsetX: Math.min(maxX, Math.max(-maxX, offsetX)),
+    offsetY: Math.min(maxY, Math.max(-maxY, offsetY)),
+  };
+};
 
 export function BatchStudentsModal({
   isOpen,
@@ -48,7 +88,13 @@ export function BatchStudentsModal({
   const [loading, setLoading] = useState(false);
   const [savingStudentId, setSavingStudentId] = useState<string | null>(null);
   const [savingPhotoStudentId, setSavingPhotoStudentId] = useState<string | null>(null);
-  const [pendingPhotoMap, setPendingPhotoMap] = useState<Record<string, string>>({});
+  const [photoAdjuster, setPhotoAdjuster] = useState<PhotoAdjusterState | null>(null);
+  const cropDragRef = useRef<{
+    startX: number;
+    startY: number;
+    origOffsetX: number;
+    origOffsetY: number;
+  } | null>(null);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
@@ -96,40 +142,89 @@ export function BatchStudentsModal({
     // If this batch has a current_module, offer convenient default when user enters Assign tab
     setTransferTargetStudent(null);
     setSelectedTargetBatchId("");
-    setPendingPhotoMap({});
+    setPhotoAdjuster(null);
   }, [batch, allRegisteredStudents, isOpen]);
 
-  const compressStudentAvatar = (file: File): Promise<string> =>
+  const openPhotoAdjusterFromSource = (
+    studentId: string,
+    studentName: string,
+    imageSrc: string
+  ) => {
+    const img = new Image();
+    if (!imageSrc.startsWith("data:")) {
+      img.crossOrigin = "anonymous";
+    }
+    img.onload = () => {
+      setError("");
+      setPhotoAdjuster({
+        studentId,
+        studentName,
+        imageSrc,
+        naturalWidth: img.naturalWidth || 320,
+        naturalHeight: img.naturalHeight || 320,
+        zoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+      });
+    };
+    img.onerror = () => {
+      setError("Could not load selected image file.");
+    };
+    img.src = imageSrc;
+  };
+
+  const openPhotoAdjusterFromFile = (studentId: string, studentName: string, file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      openPhotoAdjusterFromSource(studentId, studentName, String(reader.result || ""));
+    };
+    reader.onerror = () => {
+      setError("Failed to read selected image file.");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const exportAdjustedAvatar = (editor: PhotoAdjusterState): Promise<string> =>
     new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const size = 320;
-          const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) {
-            resolve(String(reader.result || ""));
-            return;
-          }
-          const minSide = Math.min(img.naturalWidth, img.naturalHeight);
-          const sx = Math.round((img.naturalWidth - minSide) / 2);
-          const sy = Math.round((img.naturalHeight - minSide) / 2);
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, size, size);
-          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-          resolve(canvas.toDataURL("image/jpeg", 0.85));
-        };
-        img.onerror = () => reject(new Error("Invalid image file"));
-        img.src = String(reader.result || "");
+      const img = new Image();
+      if (!editor.imageSrc.startsWith("data:")) {
+        img.crossOrigin = "anonymous";
+      }
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = OUTPUT_AVATAR_SIZE;
+        canvas.height = OUTPUT_AVATAR_SIZE;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(editor.imageSrc);
+          return;
+        }
+        const { renderedW, renderedH, offsetX, offsetY } = clampCropMetrics(
+          editor.naturalWidth,
+          editor.naturalHeight,
+          editor.zoom,
+          editor.offsetX,
+          editor.offsetY
+        );
+        const ratio = OUTPUT_AVATAR_SIZE / CROP_VIEWPORT_SIZE;
+        const dx = ((CROP_VIEWPORT_SIZE - renderedW) / 2 + offsetX) * ratio;
+        const dy = ((CROP_VIEWPORT_SIZE - renderedH) / 2 + offsetY) * ratio;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, OUTPUT_AVATAR_SIZE, OUTPUT_AVATAR_SIZE);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, dx, dy, renderedW * ratio, renderedH * ratio);
+        resolve(canvas.toDataURL("image/jpeg", 0.88));
       };
-      reader.onerror = () => reject(new Error("Failed to read file"));
-      reader.readAsDataURL(file);
+      img.onerror = () => reject(new Error("Could not render adjusted image"));
+      img.src = editor.imageSrc;
     });
 
-  const handleSaveStudentProfilePhoto = async (studentId: string, photoDataUrl: string) => {
+  const handleSaveStudentProfilePhoto = async (
+    studentId: string,
+    photoDataUrl: string
+  ): Promise<boolean> => {
     setSavingPhotoStudentId(studentId);
     setError("");
     try {
@@ -145,11 +240,6 @@ export function BatchStudentsModal({
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success) {
         const savedUrl = data.data?.profile_photo ?? photoDataUrl;
-        setPendingPhotoMap((prev) => {
-          const next = { ...prev };
-          delete next[studentId];
-          return next;
-        });
         const updatedBatch: Batch = {
           ...batch,
           students: (batch.students || []).map((bs) =>
@@ -157,17 +247,33 @@ export function BatchStudentsModal({
           ),
         };
         onBatchUpdated(updatedBatch, true);
-        onStudentModulesChanged?.(studentId, []);
+        onStudentModulesChanged?.(studentId, localModulesMap[studentId] || []);
         setSuccessMsg(savedUrl ? "Student profile photo saved" : "Student profile photo removed");
         setTimeout(() => setSuccessMsg(""), 2500);
+        return true;
       } else {
         setError(data?.message || "Failed to save student profile photo");
+        return false;
       }
     } catch (err) {
       console.error("Save student photo error:", err);
       setError("Network error saving student profile photo");
+      return false;
     } finally {
       setSavingPhotoStudentId(null);
+    }
+  };
+
+  const handleSaveAdjustedPhoto = async () => {
+    if (!photoAdjuster) return;
+    try {
+      const cropped = await exportAdjustedAvatar(photoAdjuster);
+      const ok = await handleSaveStudentProfilePhoto(photoAdjuster.studentId, cropped);
+      if (ok) {
+        setPhotoAdjuster(null);
+      }
+    } catch {
+      setError("Could not process adjusted profile image.");
     }
   };
 
@@ -816,59 +922,54 @@ export function BatchStudentsModal({
                               {/* Student Info */}
                               <td className="py-3.5 px-4 whitespace-nowrap">
                                 {(() => {
-                                  const hasPendingPhoto = Object.prototype.hasOwnProperty.call(
-                                    pendingPhotoMap,
-                                    st.student_id
-                                  );
-                                  const displayPhoto = hasPendingPhoto
-                                    ? pendingPhotoMap[st.student_id]
-                                    : st.profile_photo || "";
+                                  const displayPhoto = st.profile_photo || "";
                                   const isOnlineBatch = batch.mode === "Online";
                                   const isSavingThisPhoto = savingPhotoStudentId === st.student_id;
 
                                   return (
-                                    <div className="flex items-start gap-3">
+                                    <div className="flex items-center gap-3.5">
                                       {isOnlineBatch ? (
-                                        <label
-                                          title={`Click to ${displayPhoto ? "change" : "upload"} profile photo for ${st.student_name}`}
-                                          className={`relative w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border overflow-hidden cursor-pointer group ${avatarStyle}`}
-                                        >
-                                          {displayPhoto ? (
-                                            <img
-                                              src={displayPhoto}
-                                              alt={st.student_name}
-                                              className="w-full h-full object-cover"
+                                        <div className="relative shrink-0">
+                                          <label
+                                            title={`Click to ${displayPhoto ? "change" : "upload"} profile photo for ${st.student_name}`}
+                                            className={`relative w-14 h-14 rounded-full font-bold text-base flex items-center justify-center shrink-0 border-2 shadow-2xs overflow-hidden cursor-pointer group ${avatarStyle}`}
+                                          >
+                                            {displayPhoto ? (
+                                              <img
+                                                src={displayPhoto}
+                                                alt={st.student_name}
+                                                className="w-full h-full object-cover"
+                                              />
+                                            ) : (
+                                              <span>{st.student_name.charAt(0).toUpperCase()}</span>
+                                            )}
+                                            <span className="absolute inset-0 bg-black/45 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                              <CameraIcon size={15} />
+                                            </span>
+                                            <input
+                                              type="file"
+                                              accept="image/jpeg,image/jpg,image/png,image/webp"
+                                              className="hidden"
+                                              disabled={isSavingThisPhoto}
+                                              onChange={(e) => {
+                                                const file = e.target.files?.[0];
+                                                e.target.value = "";
+                                                if (!file) return;
+                                                openPhotoAdjusterFromFile(
+                                                  st.student_id,
+                                                  st.student_name,
+                                                  file
+                                                );
+                                              }}
                                             />
-                                          ) : (
-                                            <span>{st.student_name.charAt(0).toUpperCase()}</span>
-                                          )}
-                                          <span className="absolute inset-0 bg-black/45 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <CameraIcon size={12} />
+                                          </label>
+                                          <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-neutral-900 text-white border-2 border-white flex items-center justify-center shadow-xs">
+                                            <CameraIcon size={9} />
                                           </span>
-                                          <input
-                                            type="file"
-                                            accept="image/jpeg,image/jpg,image/png,image/webp"
-                                            className="hidden"
-                                            disabled={isSavingThisPhoto}
-                                            onChange={async (e) => {
-                                              const file = e.target.files?.[0];
-                                              e.target.value = "";
-                                              if (!file) return;
-                                              try {
-                                                const compressed = await compressStudentAvatar(file);
-                                                setPendingPhotoMap((prev) => ({
-                                                  ...prev,
-                                                  [st.student_id]: compressed,
-                                                }));
-                                              } catch {
-                                                setError("Could not process selected image file.");
-                                              }
-                                            }}
-                                          />
-                                        </label>
+                                        </div>
                                       ) : (
                                         <div
-                                          className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border overflow-hidden ${avatarStyle}`}
+                                          className={`w-12 h-12 rounded-full font-bold text-sm flex items-center justify-center shrink-0 border overflow-hidden ${avatarStyle}`}
                                         >
                                           {displayPhoto ? (
                                             <img
@@ -918,64 +1019,44 @@ export function BatchStudentsModal({
                                                 accept="image/jpeg,image/jpg,image/png,image/webp"
                                                 className="hidden"
                                                 disabled={isSavingThisPhoto}
-                                                onChange={async (e) => {
+                                                onChange={(e) => {
                                                   const file = e.target.files?.[0];
                                                   e.target.value = "";
                                                   if (!file) return;
-                                                  try {
-                                                    const compressed = await compressStudentAvatar(file);
-                                                    setPendingPhotoMap((prev) => ({
-                                                      ...prev,
-                                                      [st.student_id]: compressed,
-                                                    }));
-                                                  } catch {
-                                                    setError("Could not process selected image file.");
-                                                  }
+                                                  openPhotoAdjusterFromFile(
+                                                    st.student_id,
+                                                    st.student_name,
+                                                    file
+                                                  );
                                                 }}
                                               />
                                             </label>
 
-                                            {hasPendingPhoto && (
+                                            {Boolean(st.profile_photo) && (
                                               <>
                                                 <button
                                                   type="button"
                                                   disabled={isSavingThisPhoto}
                                                   onClick={() =>
-                                                    handleSaveStudentProfilePhoto(
+                                                    openPhotoAdjusterFromSource(
                                                       st.student_id,
-                                                      pendingPhotoMap[st.student_id]
+                                                      st.student_name,
+                                                      st.profile_photo || ""
                                                     )
                                                   }
-                                                  className="px-2 py-0.5 rounded-md bg-[#0D9488] hover:bg-[#0F766E] text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                                  className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 text-[10px] font-semibold cursor-pointer"
                                                 >
-                                                  {isSavingThisPhoto ? "Saving..." : "Save Photo"}
+                                                  Adjust
                                                 </button>
                                                 <button
                                                   type="button"
                                                   disabled={isSavingThisPhoto}
-                                                  onClick={() =>
-                                                    setPendingPhotoMap((prev) => {
-                                                      const next = { ...prev };
-                                                      delete next[st.student_id];
-                                                      return next;
-                                                    })
-                                                  }
-                                                  className="px-2 py-0.5 rounded-md bg-white border border-neutral-200 text-neutral-600 hover:bg-neutral-50 text-[10px] font-medium cursor-pointer"
+                                                  onClick={() => handleSaveStudentProfilePhoto(st.student_id, "")}
+                                                  className="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 text-[10px] font-semibold cursor-pointer"
                                                 >
-                                                  Cancel
+                                                  {isSavingThisPhoto ? "..." : "Remove"}
                                                 </button>
                                               </>
-                                            )}
-
-                                            {!hasPendingPhoto && Boolean(st.profile_photo) && (
-                                              <button
-                                                type="button"
-                                                disabled={isSavingThisPhoto}
-                                                onClick={() => handleSaveStudentProfilePhoto(st.student_id, "")}
-                                                className="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 text-[10px] font-semibold cursor-pointer"
-                                              >
-                                                {isSavingThisPhoto ? "..." : "Remove"}
-                                              </button>
                                             )}
                                           </div>
                                         )}
@@ -1364,6 +1445,240 @@ export function BatchStudentsModal({
           </button>
         </div>
       </div>
+
+      {/* Interactive Profile Photo Adjuster Popup */}
+      {photoAdjuster && (() => {
+        const { renderedW, renderedH, offsetX, offsetY } = clampCropMetrics(
+          photoAdjuster.naturalWidth,
+          photoAdjuster.naturalHeight,
+          photoAdjuster.zoom,
+          photoAdjuster.offsetX,
+          photoAdjuster.offsetY
+        );
+        const imgLeft = (CROP_VIEWPORT_SIZE - renderedW) / 2 + offsetX;
+        const imgTop = (CROP_VIEWPORT_SIZE - renderedH) / 2 + offsetY;
+        const isSavingThis = savingPhotoStudentId === photoAdjuster.studentId;
+
+        return (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-neutral-950/65 backdrop-blur-xs">
+            <div className="bg-white rounded-2xl w-full max-w-sm border border-neutral-200 shadow-2xl overflow-hidden">
+              <div className="px-5 py-3.5 bg-neutral-900 text-white flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold truncate">Adjust Profile Photo</h3>
+                  <p className="text-[11px] text-neutral-400 truncate">
+                    {photoAdjuster.studentName} • {photoAdjuster.studentId}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isSavingThis}
+                  onClick={() => setPhotoAdjuster(null)}
+                  className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-neutral-300 hover:text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4">
+                <p className="text-[11px] text-neutral-500 text-center font-medium">
+                  Drag image inside the circle and adjust zoom before saving
+                </p>
+
+                {/* Interactive Circular Crop Viewport */}
+                <div
+                  className="relative mx-auto rounded-2xl overflow-hidden bg-neutral-900 select-none touch-none cursor-grab active:cursor-grabbing border border-neutral-200"
+                  style={{ width: CROP_VIEWPORT_SIZE, height: CROP_VIEWPORT_SIZE }}
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    cropDragRef.current = {
+                      startX: e.clientX,
+                      startY: e.clientY,
+                      origOffsetX: offsetX,
+                      origOffsetY: offsetY,
+                    };
+                  }}
+                  onPointerMove={(e) => {
+                    const drag = cropDragRef.current;
+                    if (!drag) return;
+                    const dx = e.clientX - drag.startX;
+                    const dy = e.clientY - drag.startY;
+                    setPhotoAdjuster((prev) => {
+                      if (!prev) return null;
+                      const clamped = clampCropMetrics(
+                        prev.naturalWidth,
+                        prev.naturalHeight,
+                        prev.zoom,
+                        drag.origOffsetX + dx,
+                        drag.origOffsetY + dy
+                      );
+                      return {
+                        ...prev,
+                        offsetX: clamped.offsetX,
+                        offsetY: clamped.offsetY,
+                      };
+                    });
+                  }}
+                  onPointerUp={() => {
+                    cropDragRef.current = null;
+                  }}
+                  onPointerCancel={() => {
+                    cropDragRef.current = null;
+                  }}
+                >
+                  <img
+                    src={photoAdjuster.imageSrc}
+                    alt={photoAdjuster.studentName}
+                    draggable={false}
+                    className="pointer-events-none max-w-none max-h-none absolute"
+                    style={{
+                      width: `${renderedW}px`,
+                      height: `${renderedH}px`,
+                      left: `${imgLeft}px`,
+                      top: `${imgTop}px`,
+                    }}
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0 rounded-full border-2 border-white/95"
+                    style={{ boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.58)" }}
+                  />
+                </div>
+
+                {/* Zoom Slider */}
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={photoAdjuster.zoom <= 1}
+                    onClick={() =>
+                      setPhotoAdjuster((prev) => {
+                        if (!prev) return null;
+                        const nextZoom = Math.max(1, Number((prev.zoom - 0.15).toFixed(2)));
+                        const clamped = clampCropMetrics(
+                          prev.naturalWidth,
+                          prev.naturalHeight,
+                          nextZoom,
+                          prev.offsetX,
+                          prev.offsetY
+                        );
+                        return { ...prev, zoom: nextZoom, offsetX: clamped.offsetX, offsetY: clamped.offsetY };
+                      })
+                    }
+                    className="w-7 h-7 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 flex items-center justify-center text-neutral-700 cursor-pointer disabled:opacity-40"
+                    title="Zoom Out"
+                  >
+                    <Minus size={13} />
+                  </button>
+
+                  <input
+                    type="range"
+                    min={1}
+                    max={3}
+                    step={0.05}
+                    value={photoAdjuster.zoom}
+                    onChange={(e) => {
+                      const nextZoom = parseFloat(e.target.value) || 1;
+                      setPhotoAdjuster((prev) => {
+                        if (!prev) return null;
+                        const clamped = clampCropMetrics(
+                          prev.naturalWidth,
+                          prev.naturalHeight,
+                          nextZoom,
+                          prev.offsetX,
+                          prev.offsetY
+                        );
+                        return { ...prev, zoom: nextZoom, offsetX: clamped.offsetX, offsetY: clamped.offsetY };
+                      });
+                    }}
+                    className="w-full accent-[#0D9488] cursor-pointer"
+                  />
+
+                  <button
+                    type="button"
+                    disabled={photoAdjuster.zoom >= 3}
+                    onClick={() =>
+                      setPhotoAdjuster((prev) => {
+                        if (!prev) return null;
+                        const nextZoom = Math.min(3, Number((prev.zoom + 0.15).toFixed(2)));
+                        const clamped = clampCropMetrics(
+                          prev.naturalWidth,
+                          prev.naturalHeight,
+                          nextZoom,
+                          prev.offsetX,
+                          prev.offsetY
+                        );
+                        return { ...prev, zoom: nextZoom, offsetX: clamped.offsetX, offsetY: clamped.offsetY };
+                      })
+                    }
+                    className="w-7 h-7 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 flex items-center justify-center text-neutral-700 cursor-pointer disabled:opacity-40"
+                    title="Zoom In"
+                  >
+                    <Plus size={13} />
+                  </button>
+
+                  <span className="text-[11px] font-bold text-neutral-600 w-10 text-right tabular-nums">
+                    {Math.round(photoAdjuster.zoom * 100)}%
+                  </span>
+                </div>
+
+                {/* Reset & Replace */}
+                <div className="flex items-center justify-between pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPhotoAdjuster((prev) =>
+                        prev ? { ...prev, zoom: 1, offsetX: 0, offsetY: 0 } : null
+                      )
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200/80 text-neutral-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <ResetIcon size={12} />
+                    <span>Reset</span>
+                  </button>
+
+                  <label className="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200/80 text-neutral-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer">
+                    <CameraIcon size={11} className="text-[#0D9488]" />
+                    <span>Choose Another</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png,image/webp"
+                      className="hidden"
+                      disabled={isSavingThis}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file || !photoAdjuster) return;
+                        openPhotoAdjusterFromFile(
+                          photoAdjuster.studentId,
+                          photoAdjuster.studentName,
+                          file
+                        );
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="px-5 py-3 bg-neutral-50 border-t border-neutral-200 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={isSavingThis}
+                  onClick={() => setPhotoAdjuster(null)}
+                  className="px-4 py-1.5 rounded-xl bg-white border border-neutral-200 text-neutral-700 hover:bg-neutral-100 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingThis}
+                  onClick={handleSaveAdjustedPhoto}
+                  className="px-4 py-1.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingThis ? "Saving..." : "Save Photo"}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
