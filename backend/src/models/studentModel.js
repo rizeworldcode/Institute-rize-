@@ -171,6 +171,10 @@ const StudentSchema = new mongoose.Schema({
         type: String,
         default: ''
     },
+    profile_photo: {
+        type: String,
+        default: ''
+    },
     certificates: [CertificateSchema],
     course_start_date: {
         type: Date

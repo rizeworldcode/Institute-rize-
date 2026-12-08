@@ -138,6 +138,21 @@ exports.updateStudentModules = async (req, res) => {
   }
 };
 
+exports.updateStudentProfilePhoto = async (req, res) => {
+  try {
+    const student_id = req.params.student_id || req.body.student_id;
+    const { profile_photo = "" } = req.body;
+    const result = await batchService.updateStudentProfilePhoto(student_id, profile_photo);
+    if (result.success) {
+      return res.status(200).json(result);
+    }
+    return res.status(400).json(result);
+  } catch (error) {
+    console.error("Update Student Profile Photo Controller Error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
 exports.transferStudent = async (req, res) => {
   try {
     const fromBatchId = req.params.id || req.body.from_batch_id;

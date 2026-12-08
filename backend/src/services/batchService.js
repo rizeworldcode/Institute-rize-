@@ -222,6 +222,32 @@ exports.getAllBatches = async (query = {}) => {
         ? allBatches
         : await Batch.find(filter).sort({ created_at: -1 }).lean();
 
+    // Enrich enrolled batch students with latest Student profile_photo
+    const allStudentIds = Array.from(
+      new Set(
+        batches.flatMap((b) =>
+          Array.isArray(b.students) ? b.students.map((s) => s.student_id).filter(Boolean) : []
+        )
+      )
+    );
+    if (allStudentIds.length > 0) {
+      const studentPhotoDocs = await Student.find({ student_ID: { $in: allStudentIds } })
+        .select("student_ID profile_photo")
+        .lean();
+      const photoMap = new Map(
+        studentPhotoDocs.map((doc) => [doc.student_ID, doc.profile_photo || ""])
+      );
+      batches.forEach((b) => {
+        if (Array.isArray(b.students)) {
+          b.students.forEach((s) => {
+            if (!s.profile_photo && photoMap.get(s.student_id)) {
+              s.profile_photo = photoMap.get(s.student_id);
+            }
+          });
+        }
+      });
+    }
+
     // Compute stats across all batches
     let runningBatches = 0;
     let upcomingBatches = 0;
@@ -387,16 +413,19 @@ exports.assignStudents = async (id, newStudents = []) => {
       return { success: false, message: "No students provided to assign" };
     }
 
-    // Fetch latest completed_modules from Student documents so batch roster starts synced
+    // Fetch latest completed_modules and profile_photo from Student documents so batch roster starts synced
     const studentIdList = newStudents.map((s) => s.student_id).filter(Boolean);
     const studentDocs = await Student.find({ student_ID: { $in: studentIdList } })
-      .select("student_ID completed_modules")
+      .select("student_ID completed_modules profile_photo")
       .lean();
     const studentModsMap = new Map(
       studentDocs.map((doc) => [
         doc.student_ID,
         Array.isArray(doc.completed_modules) ? doc.completed_modules : [],
       ])
+    );
+    const studentPhotoMap = new Map(
+      studentDocs.map((doc) => [doc.student_ID, doc.profile_photo || ""])
     );
 
     // Filter out students already in batch by student_id
@@ -414,6 +443,7 @@ exports.assignStudents = async (id, newStudents = []) => {
           student_name: st.student_name || "Unknown",
           phone: st.phone || "",
           email: st.email || "",
+          profile_photo: st.profile_photo || studentPhotoMap.get(st.student_id) || "",
           course_enrolled: st.course_enrolled || batch.course_name,
           completed_modules: syncedModules,
           joining_date: joinDate,
@@ -653,7 +683,7 @@ exports.transferStudent = async (fromBatchId, toBatchId, studentData) => {
 
     if (!alreadyInTarget) {
       const studentDoc = await Student.findOne({ student_ID: studentData.student_id })
-        .select("completed_modules")
+        .select("completed_modules profile_photo")
         .lean();
 
       const completedMods =
@@ -668,6 +698,11 @@ exports.transferStudent = async (fromBatchId, toBatchId, studentData) => {
         student_name: existingStudentEntry?.student_name || studentData.student_name || "Unknown",
         phone: existingStudentEntry?.phone || studentData.phone || "",
         email: existingStudentEntry?.email || studentData.email || "",
+        profile_photo:
+          studentDoc?.profile_photo ||
+          existingStudentEntry?.profile_photo ||
+          studentData.profile_photo ||
+          "",
         course_enrolled:
           existingStudentEntry?.course_enrolled ||
           studentData.course_enrolled ||
@@ -690,5 +725,53 @@ exports.transferStudent = async (fromBatchId, toBatchId, studentData) => {
   } catch (error) {
     console.error("Transfer Student Error:", error);
     return { success: false, message: error.message || "Failed to transfer student" };
+  }
+};
+
+function sanitizeStudentPhoto(val) {
+  const str = String(val || "").trim();
+  if (!str) return "";
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(str)) {
+    return str;
+  }
+  if (/^https?:\/\/\S+$/i.test(str)) {
+    return str;
+  }
+  return null;
+}
+
+exports.updateStudentProfilePhoto = async (student_id, profile_photo = "") => {
+  try {
+    if (!student_id) {
+      return { success: false, message: "Student ID is required" };
+    }
+
+    const cleanPhoto = sanitizeStudentPhoto(profile_photo);
+    if (cleanPhoto === null) {
+      return { success: false, message: "Invalid profile photo format" };
+    }
+
+    await Student.findOneAndUpdate(
+      { student_ID: student_id },
+      { $set: { profile_photo: cleanPhoto, updatedAt: new Date() } }
+    );
+
+    await Batch.updateMany(
+      { "students.student_id": student_id },
+      { $set: { "students.$[elem].profile_photo": cleanPhoto, updated_at: new Date() } },
+      { arrayFilters: [{ "elem.student_id": student_id }] }
+    );
+
+    memoryCache.del("all_students");
+    memoryCache.del("admin_dashboard");
+
+    return {
+      success: true,
+      message: cleanPhoto ? "Student profile photo updated" : "Student profile photo removed",
+      data: { student_id, profile_photo: cleanPhoto },
+    };
+  } catch (error) {
+    console.error("Update Student Profile Photo Error:", error);
+    return { success: false, message: error.message || "Failed to update profile photo" };
   }
 };

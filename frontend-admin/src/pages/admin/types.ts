@@ -55,6 +55,7 @@ export type Student = {
   }[];
   admissions: Admission[];
   completed_modules?: string[];
+  profile_photo?: string;
 };
 
 export type Certificate = {
@@ -157,6 +158,7 @@ export type BatchStudent = {
   student_name: string;
   phone?: string;
   email?: string;
+  profile_photo?: string;
   course_enrolled?: string;
   completed_modules?: string[];
   joining_date?: string | null;

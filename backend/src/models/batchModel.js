@@ -22,6 +22,10 @@ const BatchStudentSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    profile_photo: {
+      type: String,
+      default: "",
+    },
     course_enrolled: {
       type: String,
       default: "",

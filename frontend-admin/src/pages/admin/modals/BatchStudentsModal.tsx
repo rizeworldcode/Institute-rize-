@@ -740,8 +740,16 @@ export function BatchStudentsModal({
                               {/* Student Info */}
                               <td className="py-3.5 px-4 whitespace-nowrap">
                                 <div className="flex items-center gap-3">
-                                  <div className={`w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border ${avatarStyle}`}>
-                                    {st.student_name.charAt(0).toUpperCase()}
+                                  <div className={`w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border overflow-hidden ${avatarStyle}`}>
+                                    {st.profile_photo ? (
+                                      <img
+                                        src={st.profile_photo}
+                                        alt={st.student_name}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : (
+                                      st.student_name.charAt(0).toUpperCase()
+                                    )}
                                   </div>
                                   <div>
                                     <div className="font-semibold text-neutral-900 text-[13px] leading-snug">

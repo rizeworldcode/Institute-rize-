@@ -12,6 +12,7 @@ const {
   updateBatchStatus,
   updateSingleModuleStatus,
   updateStudentModules,
+  updateStudentProfilePhoto,
   transferStudent,
 } = require("../controllers/batchController");
 
@@ -38,6 +39,10 @@ router.post("/batches/:id/transfer-student", user_auth, transferStudent);
 // Student Module Progress Tracking (Completed vs Pending Modules)
 router.put("/student-modules/:student_id", user_auth, updateStudentModules);
 router.post("/student-modules/:student_id", user_auth, updateStudentModules);
+
+// Student Profile Photo Update
+router.put("/student-profile-photo/:student_id", user_auth, updateStudentProfilePhoto);
+router.post("/student-profile-photo/:student_id", user_auth, updateStudentProfilePhoto);
 
 // Fast Status Update
 router.put("/batches/:id/status", user_auth, updateBatchStatus);
