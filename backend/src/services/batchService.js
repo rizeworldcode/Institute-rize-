@@ -751,24 +751,41 @@ exports.updateStudentProfilePhoto = async (student_id, profile_photo = "") => {
       return { success: false, message: "Invalid profile photo format" };
     }
 
-    await Student.findOneAndUpdate(
+    const updatedStudent = await Student.findOneAndUpdate(
       { student_ID: student_id },
-      { $set: { profile_photo: cleanPhoto, updatedAt: new Date() } }
-    );
+      { $set: { profile_photo: cleanPhoto, updatedAt: new Date() } },
+      { new: true }
+    )
+      .select("student_ID profile_photo")
+      .lean();
 
-    await Batch.updateMany(
+    const batchUpdate = await Batch.updateMany(
       { "students.student_id": student_id },
       { $set: { "students.$[elem].profile_photo": cleanPhoto, updated_at: new Date() } },
       { arrayFilters: [{ "elem.student_id": student_id }] }
     );
+
+    if (!updatedStudent && (batchUpdate?.matchedCount || 0) === 0) {
+      return { success: false, message: "Student not found in database" };
+    }
+
+    const persistedPhoto = updatedStudent
+      ? updatedStudent.profile_photo ?? ""
+      : cleanPhoto;
 
     memoryCache.del("all_students");
     memoryCache.del("admin_dashboard");
 
     return {
       success: true,
-      message: cleanPhoto ? "Student profile photo updated" : "Student profile photo removed",
-      data: { student_id, profile_photo: cleanPhoto },
+      message: persistedPhoto
+        ? "Student profile photo saved to database"
+        : "Student profile photo removed from database",
+      data: {
+        student_id,
+        profile_photo: persistedPhoto,
+        saved_in_student: Boolean(updatedStudent),
+      },
     };
   } catch (error) {
     console.error("Update Student Profile Photo Error:", error);

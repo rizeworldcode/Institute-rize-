@@ -219,6 +219,7 @@ exports.admin_dashboardGet = async (req, res) => {
                 certificates: student.certificates,
                 admissions: processedAdmissions,
                 completed_modules: Array.isArray(student.completed_modules) ? student.completed_modules : [],
+                profile_photo: student.profile_photo || "",
                 referredByName: student.referredByName || "",
                 referredByPhone: student.referredByPhone || "",
                 referredByEmail: student.referredByEmail || "",
