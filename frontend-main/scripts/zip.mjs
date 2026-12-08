@@ -56,6 +56,10 @@ Promise.all([
     if (fs.existsSync(locationDir)) {
       archive.directory(locationDir, 'location');
     }
+    const logoDir = path.join(distDir, 'logo');
+    if (fs.existsSync(logoDir)) {
+      archive.directory(logoDir, 'logo');
+    }
     archive.glob('*.{html,php,xml,txt,ico,png,webmanifest}', { cwd: distDir, dot: true, nodir: true });
     if (fs.existsSync(path.join(distDir, '.htaccess'))) {
       archive.file(path.join(distDir, '.htaccess'), { name: '.htaccess' });

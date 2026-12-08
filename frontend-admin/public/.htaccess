@@ -41,8 +41,16 @@
   ExpiresByType image/png "access 1 year"
   ExpiresByType image/webp "access 1 year"
   ExpiresByType image/svg+xml "access 1 year"
+  ExpiresByType image/x-icon "access 1 day"
   ExpiresByType text/css "access 1 month"
   ExpiresByType application/javascript "access 1 month"
   ExpiresByType application/x-javascript "access 1 month"
-  ExpiresByType text/html "access 1 day"
+  ExpiresByType text/html "access 1 hour"
+</IfModule>
+
+# Ensure favicons revalidate quickly on live site updates
+<IfModule mod_headers.c>
+  <FilesMatch "^favicon\.(ico|png)$">
+    Header set Cache-Control "public, max-age=3600, must-revalidate"
+  </FilesMatch>
 </IfModule>
