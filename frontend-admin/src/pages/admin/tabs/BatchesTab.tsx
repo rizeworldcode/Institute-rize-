@@ -450,7 +450,7 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
           {filteredBatches.map((batch) => {
             const studentCount = batch.students?.length || 0;
             const max = batch.max_students || 20;
@@ -478,7 +478,7 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
             return (
               <div
                 key={batch._id || batch.batch_id}
-                className={`rounded-[28px] border p-3 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg group ${frameTheme.wrapper}`}
+                className={`h-full flex flex-col rounded-[28px] border p-3 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg group ${frameTheme.wrapper}`}
               >
                 {/* Reference Pastel Top Strip */}
                 <div className="flex items-center justify-between gap-2 px-2 pb-2.5 pt-0.5">
@@ -520,7 +520,7 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                 </div>
 
                 {/* Inner Pure White Reference Card */}
-                <div className="bg-white rounded-[22px] p-5 shadow-xs border border-white/80 space-y-4">
+                <div className="bg-white rounded-[22px] p-5 shadow-xs border border-white/80 flex-1 flex flex-col gap-4">
                   {/* Soft Pastel Course Tag + Title */}
                   <div className="space-y-2">
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F5F7D8] text-[#5B6418] text-[11px] font-bold">
@@ -1190,59 +1190,60 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                     })()}
                   </div>
 
-                  {/* Reference Teal Progress Bar (Enrolled Students) */}
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#6B7280] font-medium">
-                        Enrolled Students ({studentCount} / {max})
-                      </span>
-                      <span className="text-[#18181B] font-bold text-xs">
-                        {percent}%
-                      </span>
+                  {/* Reference Teal Progress Bar + Action Strip (pinned to bottom for equal card heights) */}
+                  <div className="mt-auto space-y-3 pt-1">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-[#6B7280] font-medium">
+                          Enrolled Students ({studentCount} / {max})
+                        </span>
+                        <span className="text-[#18181B] font-bold text-xs">
+                          {percent}%
+                        </span>
+                      </div>
+
+                      <div className="w-full bg-[#E5F2F0] h-1.5 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            percent >= 100
+                              ? "bg-rose-500"
+                              : percent >= 75
+                              ? "bg-amber-500"
+                              : "bg-[#0D9488]"
+                          }`}
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
                     </div>
 
-                    <div className="w-full bg-[#E5F2F0] h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          percent >= 100
-                            ? "bg-rose-500"
-                            : percent >= 75
-                            ? "bg-amber-500"
-                            : "bg-[#0D9488]"
-                        }`}
-                        style={{ width: `${percent}%` }}
-                      />
+                    <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-between gap-2">
+                      <button
+                        onClick={() => setSelectedBatchForStudents(batch)}
+                        className="grow px-3.5 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Users size={14} />
+                        <span>Manage Students ({studentCount})</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setEditingBatch(batch);
+                          setIsCreateModalOpen(true);
+                        }}
+                        title="Edit Batch Details"
+                        className="px-2.5 py-2 rounded-xl bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] hover:text-[#18181B] transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
+                      >
+                        <Edit2 size={14} />
+                      </button>
+
+                      <button
+                        onClick={() => handleDeleteBatch(batch._id || batch.batch_id, batch.batch_name)}
+                        title="Delete Batch"
+                        className="px-2.5 py-2 rounded-xl bg-white border border-[#E5E7EB] hover:bg-rose-50 hover:border-rose-200 text-[#6B7280] hover:text-rose-600 transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
-                  </div>
-
-                  {/* Reference Bottom Action Strip (Clean Outlined Chips) */}
-                  <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-between gap-2">
-                    <button
-                      onClick={() => setSelectedBatchForStudents(batch)}
-                      className="grow px-3.5 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Users size={14} />
-                      <span>Manage Students ({studentCount})</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setEditingBatch(batch);
-                        setIsCreateModalOpen(true);
-                      }}
-                      title="Edit Batch Details"
-                      className="px-2.5 py-2 rounded-xl bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] hover:text-[#18181B] transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
-                    >
-                      <Edit2 size={14} />
-                    </button>
-
-                    <button
-                      onClick={() => handleDeleteBatch(batch._id || batch.batch_id, batch.batch_name)}
-                      title="Delete Batch"
-                      className="px-2.5 py-2 rounded-xl bg-white border border-[#E5E7EB] hover:bg-rose-50 hover:border-rose-200 text-[#6B7280] hover:text-rose-600 transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
-                    >
-                      <Trash2 size={14} />
-                    </button>
                   </div>
                 </div>
               </div>
