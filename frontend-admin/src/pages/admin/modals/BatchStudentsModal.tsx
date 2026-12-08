@@ -64,8 +64,10 @@ function getClampedCropOffset(
   const baseScale = Math.max(circleDiameter / effW, circleDiameter / effH);
   const drawnW = effW * baseScale * zoom;
   const drawnH = effH * baseScale * zoom;
-  const maxX = Math.max(0, (drawnW - circleDiameter) / 2);
-  const maxY = Math.max(0, (drawnH - circleDiameter) / 2);
+  // Allow generous horizontal & vertical panning at any aspect ratio/zoom (including landscape 1x)
+  const minSlack = Math.round(circleDiameter * 0.45);
+  const maxX = Math.max(minSlack, Math.abs(drawnW - circleDiameter) / 2 + 24);
+  const maxY = Math.max(minSlack, Math.abs(drawnH - circleDiameter) / 2 + 24);
 
   return {
     x: Math.min(maxX, Math.max(-maxX, x)),
@@ -218,7 +220,7 @@ function InlineStudentPhotoCanvas({
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
       const step = e.deltaY < 0 ? 0.14 : -0.14;
-      const nextZoom = Math.min(3.5, Math.max(1, Number((zoom + step).toFixed(2))));
+      const nextZoom = Math.min(3.5, Math.max(0.7, Number((zoom + step).toFixed(2))));
       const clamped = getClampedCropOffset(offset.x, offset.y, nextZoom, rotation, imgRef.current);
       onZoomChange(nextZoom, clamped);
     };
@@ -1333,7 +1335,7 @@ export function BatchStudentsModal({
                                         {isEditingThisPhoto && (
                                           <div className="space-y-1.5 pt-1 max-w-[260px] whitespace-normal">
                                             <p className="text-[10px] font-medium text-neutral-500">
-                                              Drag inside circle to move · Scroll wheel to zoom
+                                              Drag Up/Down/Left/Right inside circle · Wheel to zoom
                                             </p>
 
                                             <div className="flex flex-wrap items-center gap-1.5">
@@ -1357,10 +1359,10 @@ export function BatchStudentsModal({
                                               <div className="inline-flex items-center rounded-lg border border-neutral-200 bg-white overflow-hidden">
                                                 <button
                                                   type="button"
-                                                  disabled={cropZoom <= 1}
+                                                  disabled={cropZoom <= 0.7}
                                                   onClick={() => {
                                                     const nextZoom = Math.max(
-                                                      1,
+                                                      0.7,
                                                       Number((cropZoom - 0.15).toFixed(2))
                                                     );
                                                     setCropZoom(nextZoom);
