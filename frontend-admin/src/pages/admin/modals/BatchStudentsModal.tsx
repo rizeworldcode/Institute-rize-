@@ -15,6 +15,7 @@ import {
   HiClock as Clock,
   HiCalendarDays as Calendar
 } from "react-icons/hi2";
+import { FaCamera as CameraIcon } from "react-icons/fa6";
 import { Batch, BatchStudent, Student } from "../types";
 import { getApiUrl } from "../../../utils/api";
 import { MASTER_COURSE_MODULES } from "./BatchModal";
@@ -46,6 +47,8 @@ export function BatchStudentsModal({
   const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [savingStudentId, setSavingStudentId] = useState<string | null>(null);
+  const [savingPhotoStudentId, setSavingPhotoStudentId] = useState<string | null>(null);
+  const [pendingPhotoMap, setPendingPhotoMap] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
@@ -93,7 +96,80 @@ export function BatchStudentsModal({
     // If this batch has a current_module, offer convenient default when user enters Assign tab
     setTransferTargetStudent(null);
     setSelectedTargetBatchId("");
+    setPendingPhotoMap({});
   }, [batch, allRegisteredStudents, isOpen]);
+
+  const compressStudentAvatar = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 320;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            resolve(String(reader.result || ""));
+            return;
+          }
+          const minSide = Math.min(img.naturalWidth, img.naturalHeight);
+          const sx = Math.round((img.naturalWidth - minSide) / 2);
+          const sy = Math.round((img.naturalHeight - minSide) / 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, size, size);
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          resolve(canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = () => reject(new Error("Invalid image file"));
+        img.src = String(reader.result || "");
+      };
+      reader.onerror = () => reject(new Error("Failed to read file"));
+      reader.readAsDataURL(file);
+    });
+
+  const handleSaveStudentProfilePhoto = async (studentId: string, photoDataUrl: string) => {
+    setSavingPhotoStudentId(studentId);
+    setError("");
+    try {
+      const token = localStorage.getItem("adminAuthToken");
+      const res = await fetch(getApiUrl(`/student-profile-photo/${encodeURIComponent(studentId)}`), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ profile_photo: photoDataUrl }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        const savedUrl = data.data?.profile_photo ?? photoDataUrl;
+        setPendingPhotoMap((prev) => {
+          const next = { ...prev };
+          delete next[studentId];
+          return next;
+        });
+        const updatedBatch: Batch = {
+          ...batch,
+          students: (batch.students || []).map((bs) =>
+            bs.student_id === studentId ? { ...bs, profile_photo: savedUrl } : bs
+          ),
+        };
+        onBatchUpdated(updatedBatch, true);
+        onStudentModulesChanged?.(studentId, []);
+        setSuccessMsg(savedUrl ? "Student profile photo saved" : "Student profile photo removed");
+        setTimeout(() => setSuccessMsg(""), 2500);
+      } else {
+        setError(data?.message || "Failed to save student profile photo");
+      }
+    } catch (err) {
+      console.error("Save student photo error:", err);
+      setError("Network error saving student profile photo");
+    } finally {
+      setSavingPhotoStudentId(null);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -739,43 +815,174 @@ export function BatchStudentsModal({
                             <tr key={st.student_id} className="hover:bg-orange-50/20 transition-colors align-middle">
                               {/* Student Info */}
                               <td className="py-3.5 px-4 whitespace-nowrap">
-                                <div className="flex items-center gap-3">
-                                  <div className={`w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border overflow-hidden ${avatarStyle}`}>
-                                    {st.profile_photo ? (
-                                      <img
-                                        src={st.profile_photo}
-                                        alt={st.student_name}
-                                        className="w-full h-full object-cover"
-                                      />
-                                    ) : (
-                                      st.student_name.charAt(0).toUpperCase()
-                                    )}
-                                  </div>
-                                  <div>
-                                    <div className="font-semibold text-neutral-900 text-[13px] leading-snug">
-                                      {st.student_name}
-                                    </div>
-                                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px]">
-                                      <span className="font-mono font-medium text-neutral-500">{st.student_id}</span>
-                                      {(st.joining_date || st.enrolled_at) && (
-                                        <>
-                                          <span className="text-neutral-300">•</span>
-                                          <span className="text-indigo-600 font-medium inline-flex items-center gap-1">
-                                            <Calendar size={10} className="text-indigo-500 shrink-0" />
-                                            Joined{" "}
-                                            {new Date(
-                                              (st.joining_date || st.enrolled_at) as string
-                                            ).toLocaleDateString("en-US", {
-                                              month: "short",
-                                              day: "numeric",
-                                              year: "numeric",
-                                            })}
+                                {(() => {
+                                  const hasPendingPhoto = Object.prototype.hasOwnProperty.call(
+                                    pendingPhotoMap,
+                                    st.student_id
+                                  );
+                                  const displayPhoto = hasPendingPhoto
+                                    ? pendingPhotoMap[st.student_id]
+                                    : st.profile_photo || "";
+                                  const isOnlineBatch = batch.mode === "Online";
+                                  const isSavingThisPhoto = savingPhotoStudentId === st.student_id;
+
+                                  return (
+                                    <div className="flex items-start gap-3">
+                                      {isOnlineBatch ? (
+                                        <label
+                                          title={`Click to ${displayPhoto ? "change" : "upload"} profile photo for ${st.student_name}`}
+                                          className={`relative w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border overflow-hidden cursor-pointer group ${avatarStyle}`}
+                                        >
+                                          {displayPhoto ? (
+                                            <img
+                                              src={displayPhoto}
+                                              alt={st.student_name}
+                                              className="w-full h-full object-cover"
+                                            />
+                                          ) : (
+                                            <span>{st.student_name.charAt(0).toUpperCase()}</span>
+                                          )}
+                                          <span className="absolute inset-0 bg-black/45 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <CameraIcon size={12} />
                                           </span>
-                                        </>
+                                          <input
+                                            type="file"
+                                            accept="image/jpeg,image/jpg,image/png,image/webp"
+                                            className="hidden"
+                                            disabled={isSavingThisPhoto}
+                                            onChange={async (e) => {
+                                              const file = e.target.files?.[0];
+                                              e.target.value = "";
+                                              if (!file) return;
+                                              try {
+                                                const compressed = await compressStudentAvatar(file);
+                                                setPendingPhotoMap((prev) => ({
+                                                  ...prev,
+                                                  [st.student_id]: compressed,
+                                                }));
+                                              } catch {
+                                                setError("Could not process selected image file.");
+                                              }
+                                            }}
+                                          />
+                                        </label>
+                                      ) : (
+                                        <div
+                                          className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border overflow-hidden ${avatarStyle}`}
+                                        >
+                                          {displayPhoto ? (
+                                            <img
+                                              src={displayPhoto}
+                                              alt={st.student_name}
+                                              className="w-full h-full object-cover"
+                                            />
+                                          ) : (
+                                            st.student_name.charAt(0).toUpperCase()
+                                          )}
+                                        </div>
                                       )}
+
+                                      <div className="space-y-1">
+                                        <div className="font-semibold text-neutral-900 text-[13px] leading-snug">
+                                          {st.student_name}
+                                        </div>
+                                        <div className="flex items-center gap-1.5 text-[11px]">
+                                          <span className="font-mono font-medium text-neutral-500">
+                                            {st.student_id}
+                                          </span>
+                                          {(st.joining_date || st.enrolled_at) && (
+                                            <>
+                                              <span className="text-neutral-300">•</span>
+                                              <span className="text-indigo-600 font-medium inline-flex items-center gap-1">
+                                                <Calendar size={10} className="text-indigo-500 shrink-0" />
+                                                Joined{" "}
+                                                {new Date(
+                                                  (st.joining_date || st.enrolled_at) as string
+                                                ).toLocaleDateString("en-US", {
+                                                  month: "short",
+                                                  day: "numeric",
+                                                  year: "numeric",
+                                                })}
+                                              </span>
+                                            </>
+                                          )}
+                                        </div>
+
+                                        {isOnlineBatch && (
+                                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                            <label className="px-2 py-0.5 rounded-md bg-neutral-100 hover:bg-neutral-200/80 text-neutral-700 border border-neutral-200 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors">
+                                              <CameraIcon size={9} className="text-[#0D9488]" />
+                                              <span>{displayPhoto ? "Change Photo" : "Add Profile Photo"}</span>
+                                              <input
+                                                type="file"
+                                                accept="image/jpeg,image/jpg,image/png,image/webp"
+                                                className="hidden"
+                                                disabled={isSavingThisPhoto}
+                                                onChange={async (e) => {
+                                                  const file = e.target.files?.[0];
+                                                  e.target.value = "";
+                                                  if (!file) return;
+                                                  try {
+                                                    const compressed = await compressStudentAvatar(file);
+                                                    setPendingPhotoMap((prev) => ({
+                                                      ...prev,
+                                                      [st.student_id]: compressed,
+                                                    }));
+                                                  } catch {
+                                                    setError("Could not process selected image file.");
+                                                  }
+                                                }}
+                                              />
+                                            </label>
+
+                                            {hasPendingPhoto && (
+                                              <>
+                                                <button
+                                                  type="button"
+                                                  disabled={isSavingThisPhoto}
+                                                  onClick={() =>
+                                                    handleSaveStudentProfilePhoto(
+                                                      st.student_id,
+                                                      pendingPhotoMap[st.student_id]
+                                                    )
+                                                  }
+                                                  className="px-2 py-0.5 rounded-md bg-[#0D9488] hover:bg-[#0F766E] text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                                >
+                                                  {isSavingThisPhoto ? "Saving..." : "Save Photo"}
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  disabled={isSavingThisPhoto}
+                                                  onClick={() =>
+                                                    setPendingPhotoMap((prev) => {
+                                                      const next = { ...prev };
+                                                      delete next[st.student_id];
+                                                      return next;
+                                                    })
+                                                  }
+                                                  className="px-2 py-0.5 rounded-md bg-white border border-neutral-200 text-neutral-600 hover:bg-neutral-50 text-[10px] font-medium cursor-pointer"
+                                                >
+                                                  Cancel
+                                                </button>
+                                              </>
+                                            )}
+
+                                            {!hasPendingPhoto && Boolean(st.profile_photo) && (
+                                              <button
+                                                type="button"
+                                                disabled={isSavingThisPhoto}
+                                                onClick={() => handleSaveStudentProfilePhoto(st.student_id, "")}
+                                                className="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 text-[10px] font-semibold cursor-pointer"
+                                              >
+                                                {isSavingThisPhoto ? "..." : "Remove"}
+                                              </button>
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
                                     </div>
-                                  </div>
-                                </div>
+                                  );
+                                })()}
                               </td>
 
                               {/* Contact & Course */}
