@@ -12,8 +12,17 @@ import {
   HiTrash as Trash2,
   HiBookOpen as BookOpen,
   HiCheckCircle as CheckCircle2,
-  HiArrowRight as ArrowRight
+  HiArrowRight as ArrowRight,
+  HiChevronDown as ChevronDown,
+  HiXMark as CloseIcon,
 } from "react-icons/hi2";
+import {
+  FaUserTie as TrainerIcon,
+  FaHourglassHalf as HourglassIcon,
+  FaFire as FireIcon,
+  FaCircleExclamation as AlertIcon,
+  FaCalendarCheck as CalendarCheckIcon,
+} from "react-icons/fa6";
 import { RiEdit2Fill as Edit2, RiRestartFill as RotateCcw } from "react-icons/ri";
 import { Batch, BatchModuleStatus, BatchStatus, BatchStats, Student } from "../types";
 import { getApiUrl } from "../../../utils/api";
@@ -450,127 +459,147 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
             return (
               <div
                 key={batch._id || batch.batch_id}
-                className="bg-white rounded-3xl border border-neutral-200/90 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden group"
+                className="bg-white rounded-[24px] border border-[#EAE2D3] shadow-2xs hover:shadow-lg hover:border-[#EC864A]/50 transition-all duration-300 flex flex-col justify-between overflow-hidden group"
               >
-                {/* Top Card Info */}
-                <div className="p-5 sm:p-6 space-y-4">
-                  {/* Badges Bar */}
+                {/* Top Card Body */}
+                <div className="p-5 space-y-4">
+                  {/* Top Row: ID + Mode + Batch Status */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600 border border-neutral-200">
+                      <span className="font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#FAF8F4] text-[#57534E] border border-[#EAE2D3]">
                         {batch.batch_id}
                       </span>
                       <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 border ${
                           batch.mode === "Online"
-                            ? "bg-blue-50 text-blue-700 border border-blue-200"
-                            : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            ? "bg-sky-50 text-sky-700 border-sky-200"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
                         }`}
                       >
-                        {batch.mode === "Online" ? <Video size={11} /> : <MapPin size={11} />}
-                        {batch.mode}
+                        {batch.mode === "Online" ? <Video size={12} /> : <MapPin size={12} />}
+                        <span>{batch.mode}</span>
                       </span>
                     </div>
 
-                    {/* Status Badge */}
-                    <div className="relative">
+                    {/* Batch Status Selector */}
+                    <div className="relative inline-flex items-center">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full absolute left-2.5 pointer-events-none ${
+                          batch.status === "Running"
+                            ? "bg-emerald-500"
+                            : batch.status === "Upcoming"
+                            ? "bg-sky-500"
+                            : "bg-neutral-400"
+                        }`}
+                      />
                       <select
                         value={batch.status}
                         onChange={(e) =>
                           handleQuickStatusChange(batch._id || batch.batch_id, e.target.value as BatchStatus)
                         }
-                        className={`text-[11px] font-black px-2.5 py-1 rounded-full border transition-all cursor-pointer appearance-none pr-5 ${
+                        className={`text-[11px] font-bold pl-5 pr-6 py-1 rounded-full border transition-colors cursor-pointer appearance-none outline-none ${
                           batch.status === "Running"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                             : batch.status === "Upcoming"
-                            ? "bg-blue-50 text-blue-700 border-blue-300"
-                            : "bg-neutral-100 text-neutral-600 border-neutral-300"
+                            ? "bg-sky-50 text-sky-800 border-sky-200"
+                            : "bg-neutral-100 text-neutral-700 border-neutral-200"
                         }`}
                       >
                         <option value="Upcoming">Upcoming</option>
                         <option value="Running">Running</option>
                         <option value="Completed">Completed</option>
                       </select>
-                      <div className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[8px] font-bold opacity-60">
-                        ▼
-                      </div>
+                      <ChevronDown
+                        size={11}
+                        className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-current opacity-70"
+                      />
                     </div>
                   </div>
 
                   {/* Batch Title & Course */}
-                  <div>
-                    <h3 className="text-base sm:text-lg font-black text-neutral-900 group-hover:text-[#ee591e] transition-colors leading-tight">
+                  <div className="space-y-1.5">
+                    <h3 className="text-[17px] font-extrabold text-[#18181B] group-hover:text-[#EC864A] transition-colors leading-snug tracking-tight">
                       {batch.batch_name}
                     </h3>
-                    <div className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-lg bg-orange-50 text-[#c2410c] text-xs font-bold border border-orange-200/60">
-                      <BookOpen size={12} className="text-[#ee591e]" />
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FCE4B4]/55 text-[#18181B] text-[11px] font-bold border border-[#EC864A]/20">
+                      <BookOpen size={12} className="text-[#EC864A] shrink-0" />
                       <span>{batch.course_name}</span>
                     </div>
                   </div>
 
-                  {/* Schedule Details */}
-                  <div className="space-y-1.5 text-xs text-neutral-600 bg-neutral-50/80 p-3 rounded-2xl border border-neutral-100">
-                    {batch.timing && (
-                      <div className="flex items-center gap-2">
-                        <Clock size={13} className="text-neutral-400 shrink-0" />
-                        <span className="font-semibold text-neutral-800">{batch.timing}</span>
-                        {batch.days && <span className="text-neutral-400">• {batch.days}</span>}
-                      </div>
-                    )}
-                    {(batch.start_date || batch.end_date) && (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Calendar size={13} className="text-neutral-400 shrink-0" />
-                        {batch.start_date && (
-                          <span>
-                            Starts:{" "}
-                            <strong className="text-neutral-800">
-                              {new Date(batch.start_date).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              })}
-                            </strong>
-                          </span>
+                  {/* Schedule & Trainer Meta Surface */}
+                  <div className="bg-[#FAF8F4] rounded-2xl border border-[#EAE2D3]/90 p-3.5 space-y-2.5 text-xs text-[#44403C]">
+                    <div className="space-y-1.5">
+                      {batch.timing && (
+                        <div className="flex items-center gap-2">
+                          <Clock size={13} className="text-[#EC864A] shrink-0" />
+                          <span className="font-bold text-[#18181B]">{batch.timing}</span>
+                          {batch.days && (
+                            <span className="text-[11px] font-medium text-[#78716C] px-1.5 py-0.5 rounded bg-white border border-[#EAE2D3]">
+                              {batch.days}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {(batch.start_date || batch.end_date) && (
+                        <div className="flex items-center gap-2 flex-wrap text-[11px]">
+                          <Calendar size={13} className="text-[#78716C] shrink-0" />
+                          {batch.start_date && (
+                            <span>
+                              Starts{" "}
+                              <strong className="text-[#18181B]">
+                                {new Date(batch.start_date).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                })}
+                              </strong>
+                            </span>
+                          )}
+                          {batch.start_date && batch.end_date && (
+                            <ArrowRight size={10} className="text-[#9A9287] shrink-0" />
+                          )}
+                          {batch.end_date ? (
+                            <span>
+                              Ends{" "}
+                              <strong className="text-[#18181B]">
+                                {new Date(batch.end_date).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                })}
+                              </strong>
+                            </span>
+                          ) : (
+                            <span className="text-[#9A9287] italic">End date not set</span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-3 flex-wrap pt-0.5">
+                        {batch.trainer_name && (
+                          <div className="flex items-center gap-1.5 text-[11px]">
+                            <TrainerIcon size={12} className="text-[#78716C] shrink-0" />
+                            <span className="text-[#78716C]">Faculty:</span>
+                            <strong className="text-[#18181B]">{batch.trainer_name}</strong>
+                          </div>
                         )}
-                        {batch.start_date && batch.end_date && (
-                          <span className="text-neutral-300">•</span>
-                        )}
-                        {batch.end_date ? (
-                          <span>
-                            Ends:{" "}
-                            <strong className="text-neutral-800">
-                              {new Date(batch.end_date).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              })}
-                            </strong>
-                          </span>
-                        ) : (
-                          <span className="text-neutral-400 italic">• Ends: Not set</span>
+                        {batch.location_or_link && (
+                          <div className="flex items-center gap-1.5 text-[11px] truncate max-w-[160px]">
+                            {batch.mode === "Online" ? (
+                              <Video size={12} className="text-sky-600 shrink-0" />
+                            ) : (
+                              <MapPin size={12} className="text-emerald-600 shrink-0" />
+                            )}
+                            <span className="truncate font-semibold text-[#18181B]">
+                              {batch.location_or_link}
+                            </span>
+                          </div>
                         )}
                       </div>
-                    )}
-                    {batch.trainer_name && (
-                      <div className="flex items-center gap-2">
-                        <Users size={13} className="text-neutral-400 shrink-0" />
-                        <span>
-                          Faculty: <strong className="text-neutral-800">{batch.trainer_name}</strong>
-                        </span>
-                      </div>
-                    )}
-                    {batch.location_or_link && (
-                      <div className="flex items-center gap-2 truncate">
-                        {batch.mode === "Online" ? (
-                          <Video size={13} className="text-blue-500 shrink-0" />
-                        ) : (
-                          <MapPin size={13} className="text-emerald-500 shrink-0" />
-                        )}
-                        <span className="truncate font-medium text-neutral-600">
-                          {batch.location_or_link}
-                        </span>
-                      </div>
-                    )}
+                    </div>
+
                     {/* Current / Upcoming Module, Next Scheduled Module, Completed & Pending Sections */}
                     {(() => {
                       const batchKey = batch._id || batch.batch_id;
@@ -608,13 +637,19 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                       today.setHours(0, 0, 0, 0);
                       const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
-                      // Compute days left (or days until start if Upcoming)
-                      let daysBadge: { label: string; className: string } | null = null;
+                      // Compute days left (or days until start if Upcoming) with crisp react-icons
+                      let daysBadge: {
+                        label: string;
+                        className: string;
+                        icon: "check" | "clock" | "hourglass" | "fire" | "alert";
+                      } | null = null;
+
                       if (modName) {
                         if (modStatus === "Completed") {
                           daysBadge = {
-                            label: "Completed ✓",
+                            label: "Completed",
                             className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                            icon: "check",
                           };
                         } else if (
                           modStatus === "Upcoming" &&
@@ -629,17 +664,20 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                           if (diffStart > 1) {
                             daysBadge = {
                               label: `Starts in ${diffStart}d`,
-                              className: "bg-blue-50 text-blue-700 border-blue-200",
+                              className: "bg-sky-50 text-sky-700 border-sky-200",
+                              icon: "clock",
                             };
                           } else if (diffStart === 1) {
                             daysBadge = {
                               label: "Starts Tomorrow",
-                              className: "bg-blue-50 text-blue-700 border-blue-200",
+                              className: "bg-sky-50 text-sky-700 border-sky-200",
+                              icon: "clock",
                             };
                           } else if (diffStart === 0) {
                             daysBadge = {
                               label: "Starts Today",
                               className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                              icon: "check",
                             };
                           }
                         } else if (modEnd && !isNaN(modEnd.getTime())) {
@@ -650,26 +688,30 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                           );
                           if (diffDays > 1) {
                             daysBadge = {
-                              label: `⏳ ${diffDays} days left`,
+                              label: `${diffDays}d left`,
                               className:
                                 diffDays <= 5
-                                  ? "bg-amber-50 text-amber-700 border-amber-300"
-                                  : "bg-orange-50 text-[#c2410c] border-orange-200",
+                                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                                  : "bg-[#FCE4B4]/70 text-[#9A3412] border-[#EC864A]/25",
+                              icon: "hourglass",
                             };
                           } else if (diffDays === 1) {
                             daysBadge = {
-                              label: "⏳ 1 day left",
-                              className: "bg-amber-50 text-amber-700 border-amber-300",
+                              label: "1d left",
+                              className: "bg-amber-50 text-amber-800 border-amber-200",
+                              icon: "hourglass",
                             };
                           } else if (diffDays === 0) {
                             daysBadge = {
-                              label: "🔥 Ends Today",
+                              label: "Ends Today",
                               className: "bg-rose-50 text-rose-700 border-rose-200",
+                              icon: "fire",
                             };
                           } else {
                             daysBadge = {
-                              label: `⚠️ Overdue by ${Math.abs(diffDays)}d`,
+                              label: `Overdue ${Math.abs(diffDays)}d`,
                               className: "bg-rose-50 text-rose-700 border-rose-200",
+                              icon: "alert",
                             };
                           }
                         }
@@ -708,193 +750,236 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                         const dDiff = Math.round(
                           (nsMid.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
                         );
-                        if (dDiff > 1) nextStartsLabel = `in ${dDiff} days`;
+                        if (dDiff > 1) nextStartsLabel = `in ${dDiff}d`;
                         else if (dDiff === 1) nextStartsLabel = "Tomorrow";
                         else if (dDiff === 0) nextStartsLabel = "Today";
                         else nextStartsLabel = `${Math.abs(dDiff)}d ago`;
                       }
 
+                      const renderDaysIcon = (iconType: NonNullable<typeof daysBadge>["icon"]) => {
+                        if (iconType === "check") return <CheckCircle2 size={10} />;
+                        if (iconType === "clock") return <Clock size={10} />;
+                        if (iconType === "fire") return <FireIcon size={10} />;
+                        if (iconType === "alert") return <AlertIcon size={10} />;
+                        return <HourglassIcon size={9} />;
+                      };
+
                       return (
-                        <div className="mt-1 pt-2 border-t border-neutral-200/70 space-y-2">
+                        <div className="pt-2.5 border-t border-[#EAE2D3] space-y-2.5">
+                          {/* Active Module Card */}
                           {modName && (
-                            <>
-                              <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                                <span className="text-[11px] font-bold text-neutral-700 flex items-center gap-1.5">
-                                  <Layers size={12} className="text-[#ee591e] shrink-0" />
-                                  <span>
-                                    Module: <strong className="text-neutral-900">{modName}</strong>
+                            <div className="bg-white rounded-xl border border-[#EAE2D3] p-3 space-y-2 shadow-2xs">
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span className="w-5 h-5 rounded-md bg-[#FCE4B4]/70 text-[#EC864A] flex items-center justify-center shrink-0">
+                                    <Layers size={11} />
                                   </span>
-                                </span>
-                                <div className="flex items-center gap-1 flex-wrap">
+                                  <span className="text-xs font-extrabold text-[#18181B] truncate">
+                                    {modName}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   {daysBadge && (
                                     <span
-                                      className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${daysBadge.className}`}
+                                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border inline-flex items-center gap-1 ${daysBadge.className}`}
                                     >
-                                      {daysBadge.label}
+                                      {renderDaysIcon(daysBadge.icon)}
+                                      <span>{daysBadge.label}</span>
                                     </span>
                                   )}
-                                  {/* Interactive Status Selector (Manual + Auto by Date) */}
+
                                   {activeMod ? (
-                                    <select
-                                      value={modStatus}
-                                      onChange={(e) =>
-                                        handleModuleStatusChange(
-                                          batchKey,
-                                          modName,
-                                          e.target.value as BatchModuleStatus | "auto"
-                                        )
-                                      }
-                                      title={
-                                        activeMod.manual_status_override
-                                          ? "Manual status (select Auto to follow dates)"
-                                          : "Auto-updated by dates (change anytime manually)"
-                                      }
-                                      className={`text-[10px] font-black px-2 py-0.5 rounded-full border cursor-pointer outline-none ${
-                                        modStatus === "Running"
-                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                          : modStatus === "Upcoming"
-                                          ? "bg-blue-50 text-blue-700 border-blue-200"
-                                          : "bg-neutral-100 text-neutral-600 border-neutral-200"
-                                      }`}
-                                    >
-                                      <option value="Running">🟢 Running</option>
-                                      <option value="Upcoming">🔵 Starting Soon</option>
-                                      <option value="Completed">✓ Completed</option>
-                                      <option value="Pending">⏳ Pending</option>
-                                      {(activeMod.start_date || activeMod.end_date) && (
-                                        <option value="auto">↺ Auto (by Date)</option>
-                                      )}
-                                    </select>
+                                    <div className="relative inline-flex items-center">
+                                      <span
+                                        className={`w-1.5 h-1.5 rounded-full absolute left-2 pointer-events-none ${
+                                          modStatus === "Running"
+                                            ? "bg-emerald-500"
+                                            : modStatus === "Upcoming"
+                                            ? "bg-sky-500"
+                                            : "bg-neutral-400"
+                                        }`}
+                                      />
+                                      <select
+                                        value={modStatus}
+                                        onChange={(e) =>
+                                          handleModuleStatusChange(
+                                            batchKey,
+                                            modName,
+                                            e.target.value as BatchModuleStatus | "auto"
+                                          )
+                                        }
+                                        title={
+                                          activeMod.manual_status_override
+                                            ? "Manual status (select Auto to follow dates)"
+                                            : "Auto-updated by dates (change anytime manually)"
+                                        }
+                                        className={`text-[10px] font-bold pl-4.5 pr-5 py-0.5 rounded-full border cursor-pointer outline-none appearance-none ${
+                                          modStatus === "Running"
+                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                            : modStatus === "Upcoming"
+                                            ? "bg-sky-50 text-sky-700 border-sky-200"
+                                            : "bg-neutral-100 text-neutral-700 border-neutral-200"
+                                        }`}
+                                      >
+                                        <option value="Running">Running</option>
+                                        <option value="Upcoming">Starting Soon</option>
+                                        <option value="Completed">Completed</option>
+                                        <option value="Pending">Pending</option>
+                                        {(activeMod.start_date || activeMod.end_date) && (
+                                          <option value="auto">Auto (by Date)</option>
+                                        )}
+                                      </select>
+                                      <ChevronDown
+                                        size={10}
+                                        className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 opacity-70"
+                                      />
+                                    </div>
                                   ) : (
                                     <span
-                                      className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border inline-flex items-center gap-1 ${
                                         modStatus === "Running"
                                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                           : modStatus === "Upcoming"
-                                          ? "bg-blue-50 text-blue-700 border-blue-200"
-                                          : "bg-neutral-100 text-neutral-600 border-neutral-200"
+                                          ? "bg-sky-50 text-sky-700 border-sky-200"
+                                          : "bg-neutral-100 text-neutral-700 border-neutral-200"
                                       }`}
                                     >
-                                      {modStatus === "Running"
-                                        ? "🟢 Running"
-                                        : modStatus === "Upcoming"
-                                        ? "🔵 Starting Soon"
-                                        : "✓ Completed"}
+                                      {modStatus === "Upcoming" ? "Starting Soon" : modStatus}
                                     </span>
                                   )}
                                 </div>
                               </div>
 
-                              {(modStart || modEnd) && (
-                                <div className="text-[11px] text-neutral-600 flex items-center justify-between gap-1.5 flex-wrap">
-                                  <span className="flex items-center gap-1.5">
-                                    <Calendar size={12} className="text-neutral-400 shrink-0" />
-                                    <span>
-                                      {modStart && !isNaN(modStart.getTime())
-                                        ? modStart.toLocaleDateString("en-US", {
-                                            month: "short",
-                                            day: "numeric",
-                                            year: "numeric",
-                                          })
-                                        : "Start TBA"}{" "}
-                                      →{" "}
-                                      <strong className="text-neutral-800">
+                              {(modStart || modEnd || modTrainer) && (
+                                <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] text-[#78716C] pt-1 border-t border-[#F2ECE0]">
+                                  {(modStart || modEnd) && (
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <Calendar size={11} className="text-[#9A9287] shrink-0" />
+                                      <span>
+                                        {modStart && !isNaN(modStart.getTime())
+                                          ? modStart.toLocaleDateString("en-US", {
+                                              month: "short",
+                                              day: "numeric",
+                                            })
+                                          : "TBA"}
+                                      </span>
+                                      <ArrowRight size={9} className="text-[#9A9287]" />
+                                      <strong className="text-[#18181B]">
                                         {modEnd && !isNaN(modEnd.getTime())
                                           ? modEnd.toLocaleDateString("en-US", {
                                               month: "short",
                                               day: "numeric",
                                               year: "numeric",
                                             })
-                                          : "End TBA"}
+                                          : "TBA"}
                                       </strong>
                                     </span>
-                                  </span>
-                                  {activeMod && (activeMod.start_date || activeMod.end_date) && (
-                                    <span
-                                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
-                                        activeMod.manual_status_override
-                                          ? "bg-amber-50 text-amber-700 border-amber-200"
-                                          : "bg-emerald-50/70 text-emerald-700 border-emerald-200"
-                                      }`}
-                                    >
-                                      {activeMod.manual_status_override ? "Manual" : "Auto (Date)"}
-                                    </span>
                                   )}
-                                </div>
-                              )}
 
-                              {modTrainer && (
-                                <div className="text-[11px] text-neutral-600 flex items-center gap-1.5">
-                                  <Users size={12} className="text-neutral-400 shrink-0" />
-                                  <span>
-                                    Module Trainer: <strong className="text-neutral-800">{modTrainer}</strong>
-                                  </span>
+                                  <div className="flex items-center gap-2 ml-auto">
+                                    {modTrainer && (
+                                      <span className="inline-flex items-center gap-1 text-[11px]">
+                                        <TrainerIcon size={10} className="text-[#9A9287]" />
+                                        <span className="font-semibold text-[#18181B]">
+                                          {modTrainer}
+                                        </span>
+                                      </span>
+                                    )}
+                                    {activeMod && (activeMod.start_date || activeMod.end_date) && (
+                                      <span
+                                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded border inline-flex items-center gap-0.5 ${
+                                          activeMod.manual_status_override
+                                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        }`}
+                                      >
+                                        <RotateCcw size={8} />
+                                        <span>{activeMod.manual_status_override ? "Manual" : "Auto"}</span>
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               )}
-                            </>
+                            </div>
                           )}
 
-                          {/* Next Module Starting According to Dates */}
+                          {/* Next Scheduled Module Row */}
                           {nextModule && (
-                            <div className="rounded-xl bg-blue-50/70 border border-blue-200/80 px-2.5 py-2 space-y-1">
+                            <div className="rounded-xl bg-sky-50/70 border border-sky-200/80 p-2.5 space-y-1">
                               <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                                <span className="text-[11px] font-bold text-blue-900 flex items-center gap-1">
-                                  <ArrowRight size={12} className="text-blue-600 shrink-0" />
+                                <span className="text-[11px] font-bold text-sky-950 inline-flex items-center gap-1.5">
+                                  <CalendarCheckIcon size={11} className="text-sky-600 shrink-0" />
                                   <span>
-                                    Next Module: <strong>{nextModule.module_name}</strong>
+                                    Next: <strong>{nextModule.module_name}</strong>
                                   </span>
                                 </span>
+
                                 <div className="flex items-center gap-1">
                                   {nextStartsLabel && (
-                                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-white text-blue-700 border border-blue-200">
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-sky-700 border border-sky-200">
                                       Starts {nextStartsLabel}
                                     </span>
                                   )}
-                                  <select
-                                    value={nextModule.status}
-                                    onChange={(e) =>
-                                      handleModuleStatusChange(
-                                        batchKey,
-                                        nextModule.module_name,
-                                        e.target.value as BatchModuleStatus | "auto"
-                                      )
-                                    }
-                                    title="Change Next Module status manually or use Auto (Date)"
-                                    className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100/80 text-blue-800 border border-blue-200 cursor-pointer outline-none"
-                                  >
-                                    <option value="Upcoming">🔵 Starting Soon</option>
-                                    <option value="Running">🟢 Start Now</option>
-                                    <option value="Pending">⏳ Pending</option>
-                                    <option value="Completed">✓ Completed</option>
-                                    {(nextModule.start_date || nextModule.end_date) && (
-                                      <option value="auto">↺ Auto (Date)</option>
-                                    )}
-                                  </select>
+                                  <div className="relative inline-flex items-center">
+                                    <select
+                                      value={nextModule.status}
+                                      onChange={(e) =>
+                                        handleModuleStatusChange(
+                                          batchKey,
+                                          nextModule.module_name,
+                                          e.target.value as BatchModuleStatus | "auto"
+                                        )
+                                      }
+                                      title="Change Next Module status manually or use Auto (Date)"
+                                      className="text-[10px] font-bold pl-2 pr-5 py-0.5 rounded-full bg-white text-sky-800 border border-sky-200 cursor-pointer outline-none appearance-none"
+                                    >
+                                      <option value="Upcoming">Starting Soon</option>
+                                      <option value="Running">Start Now</option>
+                                      <option value="Pending">Pending</option>
+                                      <option value="Completed">Completed</option>
+                                      {(nextModule.start_date || nextModule.end_date) && (
+                                        <option value="auto">Auto (Date)</option>
+                                      )}
+                                    </select>
+                                    <ChevronDown
+                                      size={9}
+                                      className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-sky-700"
+                                    />
+                                  </div>
                                 </div>
                               </div>
+
                               {(nextModStart || nextModEnd || nextModule.trainer_name) && (
-                                <div className="flex items-center gap-2 flex-wrap text-[10px] text-blue-800/90 pl-4">
+                                <div className="flex items-center gap-2 flex-wrap text-[10px] text-sky-900/80 pl-4">
                                   {(nextModStart || nextModEnd) && (
-                                    <span>
-                                      {nextModStart && !isNaN(nextModStart.getTime())
-                                        ? nextModStart.toLocaleDateString("en-US", {
-                                            month: "short",
-                                            day: "numeric",
-                                            year: "numeric",
-                                          })
-                                        : "TBA"}
-                                      {nextModEnd && !isNaN(nextModEnd.getTime())
-                                        ? ` → ${nextModEnd.toLocaleDateString("en-US", {
-                                            month: "short",
-                                            day: "numeric",
-                                            year: "numeric",
-                                          })}`
-                                        : ""}
+                                    <span className="inline-flex items-center gap-1">
+                                      <span>
+                                        {nextModStart && !isNaN(nextModStart.getTime())
+                                          ? nextModStart.toLocaleDateString("en-US", {
+                                              month: "short",
+                                              day: "numeric",
+                                            })
+                                          : "TBA"}
+                                      </span>
+                                      {nextModEnd && !isNaN(nextModEnd.getTime()) && (
+                                        <>
+                                          <ArrowRight size={9} />
+                                          <span>
+                                            {nextModEnd.toLocaleDateString("en-US", {
+                                              month: "short",
+                                              day: "numeric",
+                                              year: "numeric",
+                                            })}
+                                          </span>
+                                        </>
+                                      )}
                                     </span>
                                   )}
                                   {nextModule.trainer_name && (
-                                    <span>
-                                      • Trainer: <strong>{nextModule.trainer_name}</strong>
+                                    <span className="inline-flex items-center gap-1">
+                                      <TrainerIcon size={9} className="text-sky-700" />
+                                      <strong>{nextModule.trainer_name}</strong>
                                     </span>
                                   )}
                                 </div>
@@ -922,7 +1007,7 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                 : "";
                               const dateRange = mStart || mEnd ? ` [${mStart || "?"} - ${mEnd || "?"}]` : "";
                               const modeTag = m.manual_status_override ? " [Manual]" : mStart || mEnd ? " [Auto]" : "";
-                              return `${m.module_name} — ${m.status}${m.trainer_name ? ` (${m.trainer_name})` : ""}${dateRange}${modeTag} • Click to change status`;
+                              return `${m.module_name} - ${m.status}${m.trainer_name ? ` (${m.trainer_name})` : ""}${dateRange}${modeTag} - Click to change status`;
                             };
 
                             const isEditorInThisBatch = activeModuleEditor?.batchId === batchKey;
@@ -931,18 +1016,18 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                               : null;
 
                             return (
-                              <div className="pt-2 mt-1 border-t border-neutral-200/60 space-y-2">
-                                {/* Completed Modules Separate Section */}
-                                <div className="space-y-1">
+                              <div className="pt-2 border-t border-[#EAE2D3] space-y-2">
+                                {/* Completed Modules */}
+                                <div className="space-y-1.5">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 inline-flex items-center gap-1">
                                       <CheckCircle2 size={11} className="text-emerald-600 shrink-0" />
-                                      Completed Modules ({completedMods.length})
+                                      <span>Completed ({completedMods.length})</span>
                                     </span>
-                                    <span className="text-[9px] text-neutral-400">Click module to change status</span>
+                                    <span className="text-[9px] text-[#9A9287]">Tap pill to update</span>
                                   </div>
                                   {completedMods.length > 0 ? (
-                                    <div className="flex flex-wrap gap-1">
+                                    <div className="flex flex-wrap gap-1.5">
                                       {completedMods.map((m) => (
                                         <button
                                           key={m.module_name}
@@ -956,7 +1041,7 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                             )
                                           }
                                           title={renderTooltip(m)}
-                                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border inline-flex items-center gap-1 cursor-pointer transition-all hover:bg-emerald-100 ${
+                                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border inline-flex items-center gap-1 cursor-pointer transition-colors hover:bg-emerald-100 ${
                                             isEditorInThisBatch &&
                                             activeModuleEditor?.moduleName === m.module_name
                                               ? "border-emerald-500 ring-1 ring-emerald-400"
@@ -964,25 +1049,25 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                           }`}
                                         >
                                           <CheckCircle2 size={10} className="text-emerald-600 shrink-0" />
-                                          {m.module_name}
+                                          <span>{m.module_name}</span>
                                         </button>
                                       ))}
                                     </div>
                                   ) : (
-                                    <p className="text-[10px] text-neutral-400 italic">No modules completed yet</p>
+                                    <p className="text-[10px] text-[#9A9287]">No completed modules yet</p>
                                   )}
                                 </div>
 
-                                {/* Pending / Upcoming Modules Separate Section */}
-                                <div className="space-y-1 pt-1.5 border-t border-dashed border-neutral-200">
+                                {/* Pending / Upcoming Modules */}
+                                <div className="space-y-1.5 pt-1.5 border-t border-dashed border-[#E5DDD0]">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 flex items-center gap-1">
-                                      <Clock size={11} className="text-amber-600 shrink-0" />
-                                      Pending Modules ({pendingMods.length})
+                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#9A3412] inline-flex items-center gap-1">
+                                      <Clock size={11} className="text-[#EC864A] shrink-0" />
+                                      <span>Upcoming / Pending ({pendingMods.length})</span>
                                     </span>
                                   </div>
                                   {pendingMods.length > 0 ? (
-                                    <div className="flex flex-wrap gap-1">
+                                    <div className="flex flex-wrap gap-1.5">
                                       {pendingMods.map((m) => {
                                         const mStartLabel = m.start_date
                                           ? new Date(m.start_date).toLocaleDateString("en-US", {
@@ -1004,20 +1089,22 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                               )
                                             }
                                             title={renderTooltip(m)}
-                                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border cursor-pointer transition-all inline-flex items-center gap-1 ${
+                                            className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                                               isEditorInThisBatch &&
                                               activeModuleEditor?.moduleName === m.module_name
-                                                ? "border-orange-500 ring-1 ring-orange-400 bg-orange-50 text-[#c2410c]"
+                                                ? "border-[#EC864A] ring-1 ring-[#EC864A]/40 bg-[#FCE4B4]/70 text-[#18181B]"
                                                 : isNext || m.status === "Upcoming"
-                                                ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
-                                                : "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300"
+                                                ? "bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100"
+                                                : "bg-white text-[#57534E] border-[#E5DDD0] hover:border-[#EC864A]/50"
                                             }`}
                                           >
-                                            <span>{m.status === "Upcoming" || isNext ? "🔵" : ""}</span>
+                                            {(m.status === "Upcoming" || isNext) && (
+                                              <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+                                            )}
                                             <span>{m.module_name}</span>
                                             {mStartLabel && (
-                                              <span className="text-[9px] opacity-75 font-semibold">
-                                                • {mStartLabel}
+                                              <span className="text-[9px] opacity-70 font-medium">
+                                                {mStartLabel}
                                               </span>
                                             )}
                                           </button>
@@ -1025,13 +1112,16 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                       })}
                                     </div>
                                   ) : (
-                                    <p className="text-[10px] text-emerald-600 font-semibold">All remaining modules covered!</p>
+                                    <p className="text-[10px] text-emerald-600 font-semibold inline-flex items-center gap-1">
+                                      <CheckCircle2 size={10} />
+                                      <span>All remaining modules covered</span>
+                                    </p>
                                   )}
                                 </div>
 
-                                {/* Inline Quick Module Status Editor (Auto / Manual) */}
+                                {/* Inline Quick Module Status Editor */}
                                 {editingTargetMod && (
-                                  <div className="p-2.5 rounded-xl bg-neutral-900 text-white space-y-2 animate-in fade-in duration-150">
+                                  <div className="p-3 rounded-xl bg-[#18181B] text-white space-y-2 animate-in fade-in duration-150">
                                     <div className="flex items-center justify-between gap-2">
                                       <span className="text-[11px] font-bold truncate">
                                         {editingTargetMod.module_name}{" "}
@@ -1042,9 +1132,10 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                       <button
                                         type="button"
                                         onClick={() => setActiveModuleEditor(null)}
-                                        className="text-[10px] text-neutral-400 hover:text-white cursor-pointer"
+                                        className="p-0.5 rounded-full text-neutral-400 hover:text-white cursor-pointer"
+                                        title="Close"
                                       >
-                                        Close
+                                        <CloseIcon size={13} />
                                       </button>
                                     </div>
                                     <div className="flex flex-wrap gap-1">
@@ -1066,9 +1157,9 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                               opt.val
                                             )
                                           }
-                                          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
                                             editingTargetMod.status === opt.val
-                                              ? "bg-[#ee591e] text-white"
+                                              ? "bg-[#EC864A] text-white"
                                               : "bg-white/10 text-neutral-200 hover:bg-white/20"
                                           }`}
                                         >
@@ -1085,7 +1176,7 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                                               "auto"
                                             )
                                           }
-                                          className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 ${
                                             !editingTargetMod.manual_status_override
                                               ? "bg-emerald-600 text-white"
                                               : "bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
@@ -1106,25 +1197,25 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                   </div>
 
                   {/* Capacity & Enrolled Students */}
-                  <div className="space-y-1.5 pt-1">
+                  <div className="space-y-1.5 pt-0.5">
                     <div className="flex items-center justify-between text-xs font-bold">
-                      <span className="text-neutral-600 flex items-center gap-1">
-                        <Users size={13} className="text-[#ee591e]" />
+                      <span className="text-[#57534E] inline-flex items-center gap-1.5">
+                        <Users size={13} className="text-[#EC864A]" />
                         <span>Enrolled Students</span>
                       </span>
-                      <span className="text-neutral-900 font-mono">
+                      <span className="text-[#18181B] font-mono text-xs">
                         {studentCount} / {max}
                       </span>
                     </div>
 
-                    <div className="w-full bg-neutral-100 h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-[#F2ECE0] h-2 rounded-full overflow-hidden">
                       <div
-                        className={`h-full transition-all duration-500 ${
+                        className={`h-full rounded-full transition-all duration-500 ${
                           percent >= 100
                             ? "bg-rose-500"
                             : percent >= 75
                             ? "bg-amber-500"
-                            : "bg-[#2a7c37]"
+                            : "bg-emerald-600"
                         }`}
                         style={{ width: `${percent}%` }}
                       />
@@ -1133,33 +1224,30 @@ export function BatchesTab({ allStudents = [], onRefreshStudents }: BatchesTabPr
                 </div>
 
                 {/* Bottom Card Actions */}
-                <div className="p-4 bg-neutral-50/90 border-t border-neutral-100 flex items-center justify-between gap-2">
-                  {/* Manage Students Primary Action */}
+                <div className="px-5 py-3.5 bg-[#FAF8F4] border-t border-[#EAE2D3] flex items-center justify-between gap-2">
                   <button
                     onClick={() => setSelectedBatchForStudents(batch)}
-                    className="grow px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#ee591e] to-[#ea580c] hover:from-[#ea580c] hover:to-[#c2410c] text-white text-xs font-bold shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="grow px-4 py-2.5 rounded-full bg-[#EC864A] hover:bg-[#DF7438] text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Users size={14} />
                     <span>Manage Students ({studentCount})</span>
                   </button>
 
-                  {/* Edit */}
                   <button
                     onClick={() => {
                       setEditingBatch(batch);
                       setIsCreateModalOpen(true);
                     }}
                     title="Edit Batch Details"
-                    className="p-2 rounded-xl bg-white border border-neutral-200 hover:bg-neutral-100 text-neutral-700 transition-colors cursor-pointer shrink-0"
+                    className="p-2.5 rounded-full bg-white border border-[#E5DDD0] hover:border-[#18181B]/40 text-[#44403C] hover:text-[#18181B] transition-colors cursor-pointer shrink-0"
                   >
                     <Edit2 size={15} />
                   </button>
 
-                  {/* Delete */}
                   <button
                     onClick={() => handleDeleteBatch(batch._id || batch.batch_id, batch.batch_name)}
                     title="Delete Batch"
-                    className="p-2 rounded-xl bg-white border border-neutral-200 hover:bg-rose-50 hover:border-rose-200 text-rose-600 transition-colors cursor-pointer shrink-0"
+                    className="p-2.5 rounded-full bg-white border border-[#E5DDD0] hover:bg-rose-50 hover:border-rose-200 text-rose-600 transition-colors cursor-pointer shrink-0"
                   >
                     <Trash2 size={15} />
                   </button>
