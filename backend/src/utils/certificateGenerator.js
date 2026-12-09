@@ -225,13 +225,162 @@ function isStudentFeeClear(student, courseObj) {
   return false;
 }
 
+// Resolve first existing file path from candidate list
+function resolveFirstExisting(candidates) {
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+// Normalize text for resilient course-name matching (ignores spaces, +, -, &, parentheses)
+function normalizeCourseKey(val) {
+  return String(val || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function doesCourseMatchRequest(courseObj, courseTitleOrSlug) {
+  if (!courseTitleOrSlug) return true;
+  const targets = String(courseTitleOrSlug)
+    .split(',')
+    .map(t => t.trim())
+    .filter(Boolean);
+
+  const rawTitle = (courseObj.title || '').toLowerCase();
+  const rawSlug = (courseObj.slug || '').toLowerCase();
+  const normTitle = normalizeCourseKey(courseObj.title);
+  const normSlug = normalizeCourseKey(courseObj.slug);
+
+  for (const target of targets) {
+    const tLower = target.toLowerCase();
+    const normTarget = normalizeCourseKey(target);
+    if (
+      rawTitle.includes(tLower) ||
+      tLower.includes(rawTitle) ||
+      rawSlug.includes(tLower) ||
+      (normTarget &&
+        (normTitle === normTarget ||
+          normTitle.includes(normTarget) ||
+          normTarget.includes(normTitle) ||
+          (normSlug && (normTarget.includes(normSlug) || normSlug.includes(normTarget)))))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Pure-Node fallback renderer when headless Chrome is unavailable (e.g. Render Linux container)
+async function renderCertificateWithJimp({
+  baseCertPath,
+  signPath,
+  studentId,
+  studentName,
+  courseObj,
+  date,
+  pronoun,
+  targetUrl
+}) {
+  const { Jimp, loadFont, HorizontalAlign, measureText } = require('jimp');
+  const { SANS_64_BLACK, SANS_32_BLACK, SANS_14_BLACK, SANS_12_BLACK } = require('jimp/fonts');
+  const certImage = await Jimp.read(baseCertPath);
+
+  // Paint white masks over static template areas
+  const nameMask = new Jimp({ width: 1600, height: 100, color: 0xffffffff });
+  const descMask = new Jimp({ width: 1600, height: 145, color: 0xffffffff });
+  const signMask = new Jimp({ width: 440, height: 160, color: 0xffffffff });
+  certImage.composite(nameMask, 200, 660);
+  certImage.composite(descMask, 200, 780);
+  certImage.composite(signMask, 1300, 960);
+
+  const font64 = await loadFont(SANS_64_BLACK);
+  const font32 = await loadFont(SANS_32_BLACK);
+  const font14 = await loadFont(SANS_14_BLACK);
+  const font12 = await loadFont(SANS_12_BLACK);
+
+  // Print centered student name
+  certImage.print({
+    font: font64,
+    x: 200,
+    y: 672,
+    maxWidth: 1600,
+    text: { text: studentName, alignmentX: HorizontalAlign.CENTER }
+  });
+
+  // Print centered course description
+  const descText = `has successfully completed the ${courseObj.title} program at RizeWorld Institute of AI & Digital Marketing, a ${courseObj.duration} course, joined on ${date}. ${pronoun} dedication and commitment to the learning process are truly commendable.`;
+  certImage.print({
+    font: font32,
+    x: 240,
+    y: 792,
+    maxWidth: 1520,
+    text: { text: descText, alignmentX: HorizontalAlign.CENTER }
+  });
+
+  // Build gold-bordered QR verification card
+  const qrSize = 224;
+  const qrBuffer = await QRCode.toBuffer(targetUrl, {
+    errorCorrectionLevel: 'M',
+    type: 'png',
+    width: qrSize,
+    margin: 2,
+    color: { dark: '#000000', light: '#ffffff' }
+  });
+  const qrImage = await Jimp.read(qrBuffer);
+
+  const cardWidth = 264;
+  const cardHeight = 280;
+  const card = new Jimp({ width: cardWidth, height: cardHeight, color: 0xffffffff });
+  const goldColor = 0xc5a059ff;
+
+  for (let x = 0; x < cardWidth; x++) {
+    card.setPixelColor(goldColor, x, 0);
+    card.setPixelColor(goldColor, x, 1);
+    card.setPixelColor(goldColor, x, cardHeight - 1);
+    card.setPixelColor(goldColor, x, cardHeight - 2);
+  }
+  for (let y = 0; y < cardHeight; y++) {
+    card.setPixelColor(goldColor, 0, y);
+    card.setPixelColor(goldColor, 1, y);
+    card.setPixelColor(goldColor, cardWidth - 1, y);
+    card.setPixelColor(goldColor, cardWidth - 2, y);
+  }
+  card.composite(qrImage, 20, 18);
+
+  const idText = `STUDENT ID: ${studentId}`;
+  const chosenFont = measureText(font14, idText) > cardWidth - 16 ? font12 : font14;
+  const idX = Math.max(8, Math.round((cardWidth - measureText(chosenFont, idText)) / 2));
+  card.print({ font: chosenFont, x: idX, y: 252, text: idText });
+  certImage.composite(card, 275, 915);
+
+  // Composite founder signature
+  if (signPath && fs.existsSync(signPath)) {
+    const signImage = await Jimp.read(signPath);
+    signImage.resize({ w: 350 });
+    certImage.composite(signImage, 1315, 970);
+  }
+
+  return await certImage.getBuffer('image/png');
+}
+
 // Render a single certificate image and save to destination folders
 async function renderCertificate(student, courseObj) {
   const chromePath = getChromePath();
-  const baseCertPath = path.join(__dirname, '../../../frontend-admin/public/hero/COURSE CERTIFICATE.original.png');
-  const signCroppedPath = path.join(__dirname, '../../../frontend-admin/public/hero/sign_with_line.png');
+  const baseCertPath = resolveFirstExisting([
+    path.join(__dirname, '../../public/templates/COURSE_CERTIFICATE.png'),
+    path.join(__dirname, '../../../frontend-admin/public/hero/COURSE CERTIFICATE.original.png'),
+    path.join(__dirname, '../../../frontend-admin/public/hero/COURSE CERTIFICATE.png'),
+    path.join(__dirname, '../../../frontend-main/public/hero/COURSE CERTIFICATE.png')
+  ]);
+  const signCroppedPath = resolveFirstExisting([
+    path.join(__dirname, '../../public/templates/bhavik_signature.png'),
+    path.join(__dirname, '../../../frontend-admin/public/bhavik_signature.png'),
+    path.join(__dirname, '../../../frontend-admin/public/hero/sign_with_line.png'),
+    path.join(__dirname, '../../../frontend-main/public/bhavik_signature.png')
+  ]);
 
-  if (!fs.existsSync(baseCertPath) || !fs.existsSync(signCroppedPath)) {
+  if (!baseCertPath || !signCroppedPath) {
     throw new Error('Base certificate or signature asset not found');
   }
 
@@ -240,9 +389,17 @@ async function renderCertificate(student, courseObj) {
 
   const dirAdmin = path.join(__dirname, '../../../frontend-admin/public/certificates');
   const dirMain = path.join(__dirname, '../../../frontend-main/public/certificates');
-  const dirBackend = path.join(__dirname, '../../public/uploads/certificates');
+  const dirBackendUpload = path.join(__dirname, '../../public/uploads/certificates');
+  const dirBackendPublic = path.join(__dirname, '../../public/certificates');
 
-  [dirAdmin, dirMain, dirBackend].forEach(d => {
+  const writableDirs = [dirBackendUpload, dirBackendPublic];
+  if (fs.existsSync(path.join(__dirname, '../../../frontend-admin/public'))) {
+    writableDirs.push(dirAdmin);
+  }
+  if (fs.existsSync(path.join(__dirname, '../../../frontend-main/public'))) {
+    writableDirs.push(dirMain);
+  }
+  writableDirs.forEach(d => {
     if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true });
   });
 
@@ -414,28 +571,43 @@ async function renderCertificate(student, courseObj) {
 </body>
 </html>`;
 
-  const tempHtmlPath = path.join(__dirname, `../../temp_${studentId}_${courseObj.slug}.html`);
-  const tempPngPath = path.join(__dirname, `../../temp_${studentId}_${courseObj.slug}.png`);
+  const cleanId = studentId.replace(/[^a-zA-Z0-9-_]/g, '_');
+  const safeName = studentName.replace(/[^a-zA-Z0-9-_]/g, '_');
+  const fileName = `Certificate_${cleanId}_${safeName}_${courseObj.slug}.png`;
+  const tempHtmlPath = path.join(__dirname, `../../temp_${cleanId}_${courseObj.slug}.html`);
+  const tempPngPath = path.join(__dirname, `../../temp_${cleanId}_${courseObj.slug}.png`);
+
+  let renderedBuffer = null;
 
   try {
-    fs.writeFileSync(tempHtmlPath, htmlContent);
+    if (chromePath && fs.existsSync(chromePath)) {
+      try {
+        fs.writeFileSync(tempHtmlPath, htmlContent);
+        const fileUrl = url.pathToFileURL(tempHtmlPath).href;
+        const cmd = `"${chromePath}" --headless=new --no-sandbox --disable-setuid-sandbox --disable-gpu --screenshot="${tempPngPath}" --window-size=2000,1414 --hide-scrollbars "${fileUrl}"`;
+        execSync(cmd, { stdio: 'pipe' });
+        renderedBuffer = fs.readFileSync(tempPngPath);
+      } catch (chromeErr) {
+        console.warn('[CertGen] Headless Chrome render failed, falling back to Jimp renderer:', chromeErr.message);
+      }
+    }
 
-    const fileUrl = url.pathToFileURL(tempHtmlPath).href;
-    const cmd = `"${chromePath}" --headless --disable-gpu --screenshot="${tempPngPath}" --window-size=2000,1414 --hide-scrollbars "${fileUrl}"`;
-    execSync(cmd, { stdio: 'pipe' });
+    if (!renderedBuffer) {
+      renderedBuffer = await renderCertificateWithJimp({
+        baseCertPath,
+        signPath: signCroppedPath,
+        studentId,
+        studentName,
+        courseObj,
+        date,
+        pronoun,
+        targetUrl
+      });
+    }
 
-    const cleanId = studentId.replace(/[^a-zA-Z0-9-_]/g, '_');
-    const safeName = studentName.replace(/[^a-zA-Z0-9-_]/g, '_');
-    const fileName = `Certificate_${cleanId}_${safeName}_${courseObj.slug}.png`;
-
-    const outPathAdmin = path.join(dirAdmin, fileName);
-    const outPathMain = path.join(dirMain, fileName);
-    const outPathBackend = path.join(dirBackend, fileName);
-
-    const renderedBuffer = fs.readFileSync(tempPngPath);
-    fs.writeFileSync(outPathAdmin, renderedBuffer);
-    fs.writeFileSync(outPathMain, renderedBuffer);
-    fs.writeFileSync(outPathBackend, renderedBuffer);
+    writableDirs.forEach(dir => {
+      fs.writeFileSync(path.join(dir, fileName), renderedBuffer);
+    });
 
     return {
       fileName,
@@ -584,7 +756,12 @@ async function checkAndGenerateEligibleCertificates() {
       const certPublicUrl = `/certificates/${expectedFileName}`;
 
       const adminPath = path.join(__dirname, '../../../frontend-admin/public/certificates', expectedFileName);
-      const fileExists = fs.existsSync(adminPath) && fs.statSync(adminPath).size > 1000;
+      const backendPath = path.join(__dirname, '../../public/uploads/certificates', expectedFileName);
+      const backendPublicPath = path.join(__dirname, '../../public/certificates', expectedFileName);
+      const fileExists =
+        (fs.existsSync(adminPath) && fs.statSync(adminPath).size > 1000) ||
+        (fs.existsSync(backendPath) && fs.statSync(backendPath).size > 1000) ||
+        (fs.existsSync(backendPublicPath) && fs.statSync(backendPublicPath).size > 1000);
       const dbHasCert = existingCerts.some(c => {
         const cn = (c.courseName || c.course_name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const tn = courseObj.title.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -637,24 +814,33 @@ async function checkAndGenerateEligibleCertificates() {
 
 // Generate on-demand for a single student if eligible
 async function generateSingleStudentCertificate(studentId, courseTitleOrSlug, force = false) {
+  const cleanId = String(studentId || '').trim();
+  if (!cleanId) return null;
+  const escapedId = cleanId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
   const student = await student_model.findOne({
     $or: [
-      { student_ID: studentId },
-      ...(studentId.match(/^[0-9a-fA-F]{24}$/) ? [{ _id: studentId }] : [])
+      { student_ID: cleanId },
+      { student_ID: { $regex: new RegExp(`^${escapedId}$`, 'i') } },
+      ...(cleanId.match(/^[0-9a-fA-F]{24}$/) ? [{ _id: cleanId }] : [])
     ]
   });
 
-  if (!student || student.is_deleted) return null;
+  if (!student || student.is_deleted) {
+    return { notFound: true, eligible: false, message: 'Student not found' };
+  }
 
   const courseList = getStudentCourseList(student);
   const now = new Date();
 
-  for (const courseObj of courseList) {
-    if (courseTitleOrSlug) {
-      const matchTitle = courseObj.title.toLowerCase().includes(courseTitleOrSlug.toLowerCase());
-      const matchSlug = courseObj.slug.toLowerCase().includes(courseTitleOrSlug.toLowerCase());
-      if (!matchTitle && !matchSlug) continue;
-    }
+  let matchedCourses = courseList.filter(courseObj =>
+    doesCourseMatchRequest(courseObj, courseTitleOrSlug)
+  );
+  if (matchedCourses.length === 0 && force && courseList.length > 0) {
+    matchedCourses = [courseList[0]];
+  }
+
+  for (const courseObj of matchedCourses) {
 
     const completionDate = getCourseCompletionDate(student, courseObj);
     const isCompleted = now >= completionDate;

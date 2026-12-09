@@ -1236,18 +1236,22 @@ export default function AdminDashboard() {
   const handleSyncAndGenerateAll = async () => {
     setIsCheckingCertificates(true);
     try {
+      const token = localStorage.getItem("adminAuthToken");
       const res = await fetch(getApiUrl("/api/certificate/generate-all"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" }
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         alert(data.message || "Certificates checked and generated successfully!");
         fetchIssuedCertificates();
         fetchUnissuedCertificates();
         fetchDashboardData();
       } else {
-        alert(data.message || "Failed to check certificates.");
+        alert(data?.message || `Failed to check certificates (HTTP ${res.status}).`);
       }
     } catch (e: any) {
       console.error(e);
@@ -1267,23 +1271,27 @@ export default function AdminDashboard() {
     setAutoGeneratingId(studentRow.id);
     const courseTitle = Array.isArray(studentRow.course) ? studentRow.course[0] : studentRow.course;
     try {
+      const token = localStorage.getItem("adminAuthToken");
       const res = await fetch(getApiUrl("/api/certificate/generate-student"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           studentId: studentRow.id,
           courseTitle: courseTitle,
           force: true
         })
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         alert(`✅ Certificate for ${studentRow.name} generated successfully!`);
         fetchIssuedCertificates();
         fetchUnissuedCertificates();
         fetchDashboardData();
       } else {
-        alert(data.message || "Failed to generate certificate.");
+        alert(data?.message || `Failed to generate certificate (HTTP ${res.status}).`);
       }
     } catch (e: any) {
       console.error(e);

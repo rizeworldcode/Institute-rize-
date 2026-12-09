@@ -557,10 +557,16 @@ router.post("/api/certificate/generate-student", async (req, res) => {
                 cert: result.cert
             });
         }
-        if (result && !result.eligible) {
-            return res.json({
+        if (result && result.notFound) {
+            return res.status(404).json({
                 success: false,
-                message: `Course is in progress until ${new Date(result.completionDate).toLocaleDateString('en-GB')}`
+                message: result.message || "Student not found"
+            });
+        }
+        if (result && !result.eligible) {
+            return res.status(400).json({
+                success: false,
+                message: result.message || (result.completionDate ? `Course is in progress until ${new Date(result.completionDate).toLocaleDateString('en-GB')}` : "Student is not eligible yet")
             });
         }
         return res.status(404).json({ success: false, message: "Student not found or not enrolled in course" });
