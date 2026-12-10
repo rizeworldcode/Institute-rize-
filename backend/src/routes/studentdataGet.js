@@ -3,7 +3,7 @@ const router = express.Router();
 
 const user_auth = require("../../middleware/user_auth");
 const {
-allStudents,certificateissuedStudentsData,certificateunissuedStudentsData,pandingfeeStudentsData,clearfeeStudentsData,particularStudentData, totalEarningsDetails, referredStudentsData, getAllReferrers, updateReferrerPayment, getReferrerStudents, deleteReferrer, getDeletedReferrers, restoreReferrer, getDeletedStudents, restoreStudent, getPaymentReminders
+allStudents,certificateissuedStudentsData,certificateunissuedStudentsData,pandingfeeStudentsData,clearfeeStudentsData,particularStudentData, totalEarningsDetails, referredStudentsData, getAllReferrers, updateReferrerPayment, getReferrerStudents, deleteReferrer, getDeletedReferrers, restoreReferrer, getDeletedStudents, restoreStudent, pauseStudent, resumeStudent, getPausedStudents, getPaymentReminders
 } = require("../controllers/studentdataGet");
 router.post("/allStudents",user_auth, allStudents);
 router.post("/certificateissuedStudentsData",user_auth, certificateissuedStudentsData);
@@ -19,6 +19,9 @@ router.post("/getDeletedReferrers",user_auth, getDeletedReferrers);
 router.post("/restoreReferrer",user_auth, restoreReferrer);
 router.post("/getDeletedStudents",user_auth, getDeletedStudents);
 router.post("/restoreStudent",user_auth, restoreStudent);
+router.post("/pauseStudent",user_auth, pauseStudent);
+router.post("/resumeStudent",user_auth, resumeStudent);
+router.post("/getPausedStudents",user_auth, getPausedStudents);
 router.post("/updateReferrerPayment",user_auth, updateReferrerPayment);
 router.post("/getReferrerStudents/:id",user_auth, getReferrerStudents);
 

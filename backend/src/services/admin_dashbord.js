@@ -62,10 +62,10 @@ exports.admin_dashboardGet = async (req, res) => {
             issuedCourses.add(fallbackCourse);
           }
           
-          // Both Fee Clear AND Course Certificate must be present
+          // Both Fee Clear AND Course Certificate must be present (exclude paused students)
           const { isStudentFeeClear } = require("../utils/certificateGenerator");
           const isFeeClear = isStudentFeeClear(student);
-          if (issuedCourses.size > 0 && isFeeClear) {
+          if (!student.is_paused && issuedCourses.size > 0 && isFeeClear) {
             studentsWithCertificates.push({
               studentId: student.student_ID,
               studentName: student.student_name,
@@ -74,8 +74,9 @@ exports.admin_dashboardGet = async (req, res) => {
           }
         });
         
+        const active_for_cert_count = students.filter(s => !s.is_paused).length;
         const total_issued_certificates = studentsWithCertificates.length;
-        const total_unissued_certificates = Math.max(0, total_students - total_issued_certificates);
+        const total_unissued_certificates = Math.max(0, active_for_cert_count - total_issued_certificates);
 
         // 3. Total Earnings & Fee Status Counts
         let total_earnings = 0;
@@ -192,10 +193,13 @@ exports.admin_dashboardGet = async (req, res) => {
 
             total_earnings += totalPaidFee;
 
-            if (allClear && anyPaid) {
-                clear_fee_students++;
-            } else {
-                unclear_fee_students++;
+            // Only count non-paused students toward active pending/clear fee counts
+            if (!student.is_paused) {
+                if (allClear && anyPaid) {
+                    clear_fee_students++;
+                } else {
+                    unclear_fee_students++;
+                }
             }
 
             return {
@@ -220,6 +224,9 @@ exports.admin_dashboardGet = async (req, res) => {
                 admissions: processedAdmissions,
                 completed_modules: Array.isArray(student.completed_modules) ? student.completed_modules : [],
                 profile_photo: student.profile_photo || "",
+                is_paused: Boolean(student.is_paused),
+                paused_at: student.paused_at || null,
+                pause_reason: student.pause_reason || "",
                 referredByName: student.referredByName || "",
                 referredByPhone: student.referredByPhone || "",
                 referredByEmail: student.referredByEmail || "",

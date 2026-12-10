@@ -206,6 +206,18 @@ const StudentSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
     },
+    is_paused: {
+        type: Boolean,
+        default: false
+    },
+    paused_at: {
+        type: Date,
+        default: null
+    },
+    pause_reason: {
+        type: String,
+        default: ''
+    },
     is_deleted: {
         type: Boolean,
         default: false

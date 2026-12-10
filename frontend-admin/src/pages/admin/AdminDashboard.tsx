@@ -32,7 +32,9 @@ import {
   HiSquare3Stack3D as Layers,
   HiAcademicCap as GraduationCap,
   HiBolt as Zap,
-  HiNewspaper as Newspaper
+  HiNewspaper as Newspaper,
+  HiPauseCircle as PauseCircle,
+  HiPlay as PlayCircle
 } from "react-icons/hi2";
 import {
   RiEdit2Fill as Edit2,
@@ -55,6 +57,7 @@ import { InquiryTab } from "./tabs/InquiryTab";
 import { ReferredByTab } from "./tabs/ReferredByTab";
 import { DeletedReferrersTab } from "./tabs/DeletedReferrersTab";
 import { DeletedStudentsTab } from "./tabs/DeletedStudentsTab";
+import { PausedStudentsTab } from "./tabs/PausedStudentsTab";
 import { StudentLeadCrmTab } from "./tabs/StudentLeadCrmTab";
 import { BatchesTab } from "./tabs/BatchesTab";
 import { TrainersTab } from "./tabs/TrainersTab";
@@ -132,11 +135,11 @@ export default function AdminDashboard() {
     try {
       const stored = localStorage.getItem("adminPermissions");
       return stored ? JSON.parse(stored) : [
-        "dashboard", "add-student", "student-crm", "inquiry", "referred-by", "deleted-referrers", "deleted-students"
+        "dashboard", "add-student", "student-crm", "inquiry", "referred-by", "deleted-referrers", "deleted-students", "paused-students"
       ];
     } catch {
       return [
-        "dashboard", "add-student", "student-crm", "inquiry", "referred-by", "deleted-referrers", "deleted-students"
+        "dashboard", "add-student", "student-crm", "inquiry", "referred-by", "deleted-referrers", "deleted-students", "paused-students"
       ];
     }
   });
@@ -153,7 +156,7 @@ export default function AdminDashboard() {
 
   const firstAllowedTab = useMemo(() => {
     if (isSuperAdmin) return "dashboard";
-    const order = ["dashboard", "student-crm", "batches", "trainers", "inquiry", "referred-by", "deleted-referrers", "deleted-students"];
+    const order = ["dashboard", "student-crm", "batches", "trainers", "inquiry", "referred-by", "deleted-referrers", "deleted-students", "paused-students"];
     for (const key of order) {
       if (adminPermissions.includes(key)) return key;
     }
@@ -168,27 +171,33 @@ export default function AdminDashboard() {
   }, [adminName]);
 
   const totalPendingDuesAcrossSystem = useMemo(() => {
-    if (pendingFeeStudentsData.length > 0) {
-      return pendingFeeStudentsData.reduce((acc, curr) => acc + Number(curr.pendingFees || 0), 0);
-    }
-    if (allStudentsData.length > 0) {
-      return allStudentsData.reduce((acc, curr) => acc + Number(curr.pendingFees || 0), 0);
-    }
-    return students.reduce((acc, curr) => acc + Number(curr.pendingFees || 0), 0);
+    const source = pendingFeeStudentsData.length > 0
+      ? pendingFeeStudentsData
+      : (allStudentsData.length > 0 ? allStudentsData : students);
+    return source
+      .filter((s) => !s.is_paused)
+      .reduce((acc, curr) => acc + Math.max(0, Number(curr.pendingFees || 0)), 0);
   }, [pendingFeeStudentsData, allStudentsData, students]);
 
   const totalStudentsSummary = useMemo(() => {
     const list = allStudentsData.length > 0 ? allStudentsData : students;
-    const totalBilled = list.reduce((acc, curr) => acc + (Number(curr.totalFees) || 0), 0);
+    const activeNonPaused = list.filter((s) => !s.is_paused);
+    const totalBilled = list.reduce(
+      (acc, curr) => acc + (Number(curr.is_paused ? curr.paidFees : curr.totalFees) || 0),
+      0
+    );
     const totalPaid = list.reduce((acc, curr) => acc + (Number(curr.paidFees) || 0), 0);
-    const totalPending = list.reduce((acc, curr) => acc + (Number(curr.pendingFees) || 0), 0);
+    const totalPending = activeNonPaused.reduce(
+      (acc, curr) => acc + Math.max(0, Number(curr.pendingFees) || 0),
+      0
+    );
     return {
       count: list.length,
       totalBilled,
       totalPaid,
       totalPending,
-      clearCount: list.filter(s => Number(s.pendingFees) <= 0).length,
-      pendingCount: list.filter(s => Number(s.pendingFees) > 0).length,
+      clearCount: activeNonPaused.filter(s => Number(s.pendingFees) <= 0).length,
+      pendingCount: activeNonPaused.filter(s => Number(s.pendingFees) > 0).length,
     };
   }, [allStudentsData, students]);
 
@@ -282,6 +291,118 @@ export default function AdminDashboard() {
   const [referrers, setReferrers] = useState<any[]>([]);
   const [deletedReferrers, setDeletedReferrers] = useState<any[]>([]);
   const [deletedStudents, setDeletedStudents] = useState<any[]>([]);
+  const [pausedStudents, setPausedStudents] = useState<any[]>([]);
+  const [pausingStudentTarget, setPausingStudentTarget] = useState<{ id: string; name: string; paidFees?: number; pendingFees?: number } | null>(null);
+  const [pauseReasonInput, setPauseReasonInput] = useState("");
+  const [isPausingSubmitting, setIsPausingSubmitting] = useState(false);
+  const [resumingStudentId, setResumingStudentId] = useState<string | null>(null);
+
+  const fetchPausedStudents = async () => {
+    try {
+      const token = localStorage.getItem("adminAuthToken");
+      const res = await fetch(getApiUrl("/getPausedStudents"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setPausedStudents(Array.isArray(data.data) ? data.data : []);
+      }
+    } catch (error) {
+      console.error("Failed to fetch paused students:", error);
+    }
+  };
+
+  const handleConfirmPauseStudent = async () => {
+    if (!pausingStudentTarget) return;
+    setIsPausingSubmitting(true);
+    try {
+      const token = localStorage.getItem("adminAuthToken");
+      const res = await fetch(getApiUrl("/pauseStudent"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({
+          student_ID: pausingStudentTarget.id,
+          pause_reason: pauseReasonInput.trim() || "Course discontinued mid-way",
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const pausedId = pausingStudentTarget.id;
+        const reason = pauseReasonInput.trim() || "Course discontinued mid-way";
+        const nowIso = new Date().toISOString();
+        setStudents((prev) =>
+          prev.map((s) =>
+            s.id === pausedId ? { ...s, is_paused: true, paused_at: nowIso, pause_reason: reason } : s
+          )
+        );
+        setAllStudentsData((prev) =>
+          prev.map((s) =>
+            s.id === pausedId ? { ...s, is_paused: true, paused_at: nowIso, pause_reason: reason } : s
+          )
+        );
+        setPausingStudentTarget(null);
+        setPauseReasonInput("");
+        fetchDashboardData();
+        fetchAllStudents();
+        fetchPendingFeeStudents();
+        fetchEarningsDetails();
+        fetchPausedStudents();
+        if (expandedStat === "certificate-unissued") fetchUnissuedCertificates();
+      } else {
+        alert(data?.message || "Failed to pause student");
+      }
+    } catch (error) {
+      console.error("Failed to pause student:", error);
+      alert("Error pausing student");
+    } finally {
+      setIsPausingSubmitting(false);
+    }
+  };
+
+  const handleResumeStudent = async (student: any) => {
+    const sId = student.student_ID || student.id;
+    const sName = student.student_name || student.name;
+    if (!sId) return;
+    if (!window.confirm(`Resume course for "${sName}" (${sId}) back to Active status? Their pending fee will be active again.`)) {
+      return;
+    }
+    setResumingStudentId(sId);
+    try {
+      const token = localStorage.getItem("adminAuthToken");
+      const res = await fetch(getApiUrl("/resumeStudent"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ student_ID: sId })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setStudents((prev) =>
+          prev.map((s) =>
+            s.id === sId ? { ...s, is_paused: false, paused_at: null, pause_reason: "" } : s
+          )
+        );
+        setAllStudentsData((prev) =>
+          prev.map((s) =>
+            s.id === sId ? { ...s, is_paused: false, paused_at: null, pause_reason: "" } : s
+          )
+        );
+        fetchDashboardData();
+        fetchAllStudents();
+        fetchPendingFeeStudents();
+        fetchEarningsDetails();
+        fetchPausedStudents();
+        if (expandedStat === "certificate-unissued") fetchUnissuedCertificates();
+      } else {
+        alert(data?.message || "Failed to resume student");
+      }
+    } catch (error) {
+      console.error("Failed to resume student:", error);
+      alert("Error resuming student");
+    } finally {
+      setResumingStudentId(null);
+    }
+  };
 
   const fetchDeletedStudents = async () => {
     try {
@@ -1137,6 +1258,9 @@ export default function AdminDashboard() {
             admissions,
             completed_modules: Array.isArray(item.completed_modules) ? item.completed_modules : [],
             profile_photo: item.profile_photo || "",
+            is_paused: Boolean(item.is_paused),
+            paused_at: item.paused_at || null,
+            pause_reason: item.pause_reason || "",
             referredByName: item.referredByName,
             referredByPhone: item.referredByPhone,
             referredByEmail: item.referredByEmail,
@@ -1365,6 +1489,7 @@ export default function AdminDashboard() {
           address: item.address,
           startDate: item.course_start_date,
           endDate: item.course_end_date,
+          is_paused: Boolean(item.is_paused),
           certificateUrl: ""
         }));
         setPendingFeeStudentsData(mapped);
@@ -1492,6 +1617,8 @@ export default function AdminDashboard() {
       fetchDeletedReferrers();
     } else if (activeTab === "deleted-students") {
       fetchDeletedStudents();
+    } else if (activeTab === "paused-students") {
+      fetchPausedStudents();
     }
   }, [activeTab]);
 
@@ -1767,6 +1894,9 @@ export default function AdminDashboard() {
             admissions,
             completed_modules: Array.isArray(item.completed_modules) ? item.completed_modules : [],
             profile_photo: item.profile_photo || "",
+            is_paused: Boolean(item.is_paused),
+            paused_at: item.paused_at || null,
+            pause_reason: item.pause_reason || "",
             referredByName: item.referredByName,
             referredByPhone: item.referredByPhone,
             referredByEmail: item.referredByEmail,
@@ -1884,7 +2014,8 @@ export default function AdminDashboard() {
       fetchAllStudents(),
       fetchPendingFeeStudents(),
       fetchClearFeeStudents(),
-      fetchEarningsDetails()
+      fetchEarningsDetails(),
+      fetchPausedStudents()
     ]).finally(() => {
       setIsInitialLoading(false);
     });
@@ -2105,6 +2236,23 @@ export default function AdminDashboard() {
                     }`}
                   >
                     <UserMinus size={18} /> Deleted Students
+                  </button>
+                )}
+                {hasAccess("paused-students") && (
+                  <button
+                    onClick={() => { navigate("/admin/dashboard/paused-students"); setIsSidebarOpen(false); }}
+                    className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                      activeTab === "paused-students" ? "bg-[#18181b] text-white shadow-xs" : "text-neutral-600 hover:bg-neutral-100"
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <PauseCircle size={18} /> Paused Students
+                    </span>
+                    {pausedStudents.length > 0 && (
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${activeTab === "paused-students" ? "bg-amber-400 text-neutral-900" : "bg-amber-100 text-amber-800"}`}>
+                        {pausedStudents.length}
+                      </span>
+                    )}
                   </button>
                 )}
 
@@ -3492,29 +3640,52 @@ export default function AdminDashboard() {
                     <tbody className="divide-y divide-neutral-100/70 text-xs font-medium">
                       {filteredStudents.length > 0 ? (
                         filteredStudents.map((s) => (
-                          <tr key={s.id} className="hover:bg-neutral-50/70 transition-colors group">
+                          <tr key={s.id} className={`${s.is_paused ? "bg-amber-50/40 hover:bg-amber-50/60" : "hover:bg-neutral-50/70"} transition-colors group`}>
                             <td className="py-4 px-4 font-mono text-neutral-500 font-semibold">{s.id}</td>
                             <td className="py-4 px-4 font-bold text-neutral-900">
                               <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-full bg-linear-to-tr from-blue-100 to-indigo-100 text-blue-700 flex items-center justify-center text-xs font-bold shadow-2xs border border-blue-200/50">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shadow-2xs border ${s.is_paused ? "bg-amber-100 text-amber-800 border-amber-300" : "bg-linear-to-tr from-blue-100 to-indigo-100 text-blue-700 border-blue-200/50"}`}>
                                   {s.name.charAt(0).toUpperCase()}
                                 </div>
-                                <span>{s.name}</span>
+                                <div>
+                                  <span>{s.name}</span>
+                                  {s.is_paused && (
+                                    <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                      <PauseCircle size={10} /> Course Paused
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             </td>
                             <td className="py-4 px-4 text-neutral-600">{Array.isArray(s.course) ? s.course.join(", ") : s.course || "N/A"}</td>
                             <td className="py-4 px-4 text-neutral-500">{s.duration || "N/A"}</td>
                             <td className="py-4 px-4 text-neutral-800 font-semibold">₹{s.totalFees || 0}</td>
-                            <td className="py-4 px-4 text-neutral-800 font-semibold">₹{s.pendingFees || 0}</td>
+                            <td className="py-4 px-4 font-semibold">
+                              {s.is_paused ? (
+                                <div className="flex flex-col">
+                                  <span className="text-neutral-400 line-through text-[11px]">₹{s.pendingFees || 0}</span>
+                                  <span className="text-[10px] text-amber-700 font-bold">Excluded (Paused)</span>
+                                </div>
+                              ) : (
+                                <span className="text-neutral-800">₹{s.pendingFees || 0}</span>
+                              )}
+                            </td>
                             <td className="py-4 px-4">
-                              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
-                                s.feesStatus === "Clear" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                                s.feesStatus === "Pending" ? "bg-rose-50 text-rose-700 border-rose-200" :
-                                "bg-amber-50 text-amber-700 border-amber-200"
-                              }`}>
-                                <span className={`w-1.5 h-1.5 rounded-full ${s.feesStatus === "Clear" ? "bg-emerald-500" : s.feesStatus === "Pending" ? "bg-rose-500" : "bg-amber-500"}`} />
-                                {s.feesStatus}
-                              </span>
+                              {s.is_paused ? (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border bg-amber-100 text-amber-800 border-amber-300">
+                                  <PauseCircle size={12} />
+                                  Paused
+                                </span>
+                              ) : (
+                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                                  s.feesStatus === "Clear" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                                  s.feesStatus === "Pending" ? "bg-rose-50 text-rose-700 border-rose-200" :
+                                  "bg-amber-50 text-amber-700 border-amber-200"
+                                }`}>
+                                  <span className={`w-1.5 h-1.5 rounded-full ${s.feesStatus === "Clear" ? "bg-emerald-500" : s.feesStatus === "Pending" ? "bg-rose-500" : "bg-amber-500"}`} />
+                                  {s.feesStatus}
+                                </span>
+                              )}
                             </td>
                             <td className="py-4 px-4">
                               <div className="flex items-center justify-end gap-1.5">
@@ -3532,6 +3703,33 @@ export default function AdminDashboard() {
                                 >
                                   <Edit2 size={15} />
                                 </button>
+                                {s.is_paused ? (
+                                  <button
+                                    onClick={() => handleResumeStudent(s)}
+                                    disabled={resumingStudentId === s.id}
+                                    className="inline-flex items-center gap-1 px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50"
+                                    title="Course Paused — Click to Resume"
+                                  >
+                                    <PlayCircle size={13} />
+                                    <span>{resumingStudentId === s.id ? "..." : "Paused"}</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => {
+                                      setPauseReasonInput("");
+                                      setPausingStudentTarget({
+                                        id: s.id,
+                                        name: s.name,
+                                        paidFees: Number(s.paidFees || 0),
+                                        pendingFees: Number(s.pendingFees || 0),
+                                      });
+                                    }}
+                                    className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition-all cursor-pointer"
+                                    title="Pause Student (Course Incomplete)"
+                                  >
+                                    <PauseCircle size={16} />
+                                  </button>
+                                )}
                                 <button 
                                   onClick={() => handleDeleteStudent(s.id, s.name)}
                                   className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition-all cursor-pointer"
@@ -4196,23 +4394,42 @@ export default function AdminDashboard() {
                                   </thead>
                                   <tbody className="divide-y divide-neutral-100">
                                      {filteredStudents.map((row, idx) => (
-                                        <tr key={idx} className="hover:bg-neutral-50/50 transition-colors">
+                                        <tr key={idx} className={`${row.is_paused ? "bg-amber-50/40 hover:bg-amber-50/60" : "hover:bg-neutral-50/50"} transition-colors`}>
                                            <td className="px-3 py-3 text-sm font-mono font-semibold text-blue-600">{row.id}</td>
                                            <td className="px-3 py-3 text-sm">
                                               <div className="flex items-center gap-3">
-                                                 <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs uppercase">{row.name.charAt(0)}</div>
-                                                 <div className="font-bold text-neutral-900 capitalize">{row.name}</div>
+                                                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs uppercase ${row.is_paused ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-700"}`}>{row.name.charAt(0)}</div>
+                                                 <div className="font-bold text-neutral-900 capitalize flex items-center gap-2 flex-wrap">
+                                                   <span>{row.name}</span>
+                                                   {row.is_paused && (
+                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                                       <PauseCircle size={10} /> Paused
+                                                     </span>
+                                                   )}
+                                                 </div>
                                               </div>
                                            </td>
                                            <td className="px-3 py-3 text-sm font-semibold text-neutral-700">{Array.isArray(row.course) ? row.course.join(", ") : row.course}</td>
                                            <td className="px-3 py-3 text-sm text-neutral-600">{row.duration}</td>
                                            <td className="px-3 py-3 text-sm font-bold text-neutral-900">₹{(row.totalFees || 0).toLocaleString('en-IN')}</td>
                                            <td className="px-3 py-3 text-sm font-bold text-emerald-600">₹{(row.paidFees || 0).toLocaleString('en-IN')}</td>
-                                           <td className="px-3 py-3 text-sm font-bold text-red-600">₹{(row.pendingFees || 0).toLocaleString('en-IN')}</td>
+                                           <td className="px-3 py-3 text-sm font-bold">
+                                             {row.is_paused ? (
+                                               <span className="text-neutral-400 line-through">₹{(row.pendingFees || 0).toLocaleString('en-IN')}</span>
+                                             ) : (
+                                               <span className="text-red-600">₹{(row.pendingFees || 0).toLocaleString('en-IN')}</span>
+                                             )}
+                                           </td>
                                            <td className="px-3 py-3 text-sm">
-                                              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${row.feesStatus === 'Clear' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`}>
-                                                 {row.feesStatus}
-                                              </span>
+                                              {row.is_paused ? (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                                  Paused
+                                                </span>
+                                              ) : (
+                                                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${row.feesStatus === 'Clear' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`}>
+                                                   {row.feesStatus}
+                                                </span>
+                                              )}
                                            </td>
                                            <td className="px-3 py-3 text-sm">
                                               <div className="flex items-center gap-2">
@@ -4222,6 +4439,32 @@ export default function AdminDashboard() {
                                                  >
                                                    Details
                                                  </button>
+                                                 {row.is_paused ? (
+                                                   <button
+                                                     onClick={() => handleResumeStudent(row)}
+                                                     disabled={resumingStudentId === row.id}
+                                                     className="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1"
+                                                     title="Resume Student"
+                                                   >
+                                                     <PlayCircle size={12} /> Paused
+                                                   </button>
+                                                 ) : (
+                                                   <button
+                                                     onClick={() => {
+                                                       setPauseReasonInput("");
+                                                       setPausingStudentTarget({
+                                                         id: row.id,
+                                                         name: row.name,
+                                                         paidFees: Number(row.paidFees || 0),
+                                                         pendingFees: Number(row.pendingFees || 0),
+                                                       });
+                                                     }}
+                                                     className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1"
+                                                     title="Pause Student (Course Incomplete)"
+                                                   >
+                                                     <PauseCircle size={12} /> Pause
+                                                   </button>
+                                                 )}
                                                  {row.certificates && row.certificates.length > 0 && (
                                                     <button
                                                        onClick={() => handleDownloadCertificateDirect(row.id, row.name, Array.isArray(row.course) ? row.course[0] : row.course, row.certificates[0]?.url)}
@@ -4411,7 +4654,9 @@ export default function AdminDashboard() {
 
                           if (expandedStat === "total-earnings") {
                              if (earningsFilter === "pending") {
-                                const filteredPending = pendingFeeStudentsData.filter(s => {
+                                const filteredPending = pendingFeeStudentsData
+                                   .filter(s => !s.is_paused)
+                                   .filter(s => {
                                    if (!detailSearch.trim()) return true;
                                    const q = detailSearch.toLowerCase().trim();
                                    const name = (s.name || '').toLowerCase();
@@ -4618,7 +4863,14 @@ export default function AdminDashboard() {
                                       {filteredEarnings.map((row, idx) => (
                                          <tr key={idx} className="hover:bg-neutral-50/50 transition-colors">
                                             <td className="px-3 py-3 text-sm font-mono font-semibold text-purple-600 truncate max-w-[150px]" title={row.txn_id}>{row.txn_id}</td>
-                                            <td className="px-3 py-3 text-sm font-bold text-neutral-900 capitalize">{row.student_name}</td>
+                                            <td className="px-3 py-3 text-sm font-bold text-neutral-900 capitalize">
+                                              <span>{row.student_name}</span>
+                                              {row.is_paused && (
+                                                <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 normal-case">
+                                                  Course Paused
+                                                </span>
+                                              )}
+                                            </td>
                                             <td className="px-3 py-3 text-sm font-bold text-emerald-600">₹{Number(row.amount).toLocaleString('en-IN')}</td>
                                             <td className="px-3 py-3 text-sm text-neutral-600">
                                                {new Date(row.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -4653,7 +4905,9 @@ export default function AdminDashboard() {
                              );
                           }
                          if (expandedStat === "total-pending-fees") {
-                            const filteredList = pendingFeeStudentsData.filter(s => {
+                            const filteredList = pendingFeeStudentsData
+                               .filter(s => !s.is_paused)
+                               .filter(s => {
                                if (!detailSearch.trim()) return true;
                                const q = detailSearch.toLowerCase().trim();
                                const name = (s.name || '').toLowerCase();
@@ -4842,6 +5096,15 @@ export default function AdminDashboard() {
              />
           )}
 
+          {/* PAUSED / INCOMPLETE COURSE STUDENTS PAGE */}
+          {activeTab === "paused-students" && hasAccess("paused-students") && (
+             <PausedStudentsTab
+                pausedStudents={pausedStudents}
+                handleResumeStudent={handleResumeStudent}
+                resumingStudentId={resumingStudentId}
+             />
+          )}
+
           {/* STUDENT LEADS CRM PAGE */}
           {(activeTab === "student-crm" || activeTab === "student-leads") && hasAccess("student-crm") && (
              <StudentLeadCrmTab />
@@ -4877,7 +5140,8 @@ export default function AdminDashboard() {
             (activeTab === "inquiry" && !hasAccess("inquiry")) ||
             (activeTab === "referred-by" && !hasAccess("referred-by")) ||
             (activeTab === "deleted-referrers" && !hasAccess("deleted-referrers")) ||
-            (activeTab === "deleted-students" && !hasAccess("deleted-students"))) && (
+            (activeTab === "deleted-students" && !hasAccess("deleted-students")) ||
+            (activeTab === "paused-students" && !hasAccess("paused-students"))) && (
             <div className="py-20 px-6 text-center bg-white border border-neutral-200/80 rounded-3xl p-8 max-w-md mx-auto shadow-sm my-12 animate-in fade-in">
               <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-4 border border-amber-200">
                 <Shield size={30} />
@@ -4948,6 +5212,97 @@ export default function AdminDashboard() {
           onClose={() => setIsStudentModalOpen(false)} 
           onSave={handleSaveStudent} 
         />
+      )}
+
+      {/* Pause Student (Course Incomplete) Confirmation Modal */}
+      {pausingStudentTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/55 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-neutral-200 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <PauseCircle size={22} />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-neutral-900">
+                    Pause Course — {pausingStudentTarget.name}
+                  </h3>
+                  <p className="text-xs text-neutral-500 font-mono">{pausingStudentTarget.id}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isPausingSubmitting}
+                onClick={() => setPausingStudentTarget(null)}
+                className="p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-full cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs space-y-1.5">
+              <p className="font-semibold text-amber-900">
+                Course beech me chhodne par yeh changes honge:
+              </p>
+              <ul className="space-y-1 text-amber-800 list-disc pl-4">
+                <li>
+                  Student <strong>All Students list</strong> me dikhta rahega (<strong>Paused</strong> badge ke saath) aur alag <strong>Paused Students</strong> page me bhi aa jayega.
+                </li>
+                <li>
+                  Ab tak ka paid amount <strong>₹{(pausingStudentTarget.paidFees || 0).toLocaleString("en-IN")} Total Earnings me ADD rahega</strong>.
+                </li>
+                <li>
+                  Bachi hui pending fee <strong>₹{(pausingStudentTarget.pendingFees || 0).toLocaleString("en-IN")} Pending Fees card me show nahi hogi</strong>.
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-neutral-700">
+                Reason / Note (Optional)
+              </label>
+              <input
+                type="text"
+                value={pauseReasonInput}
+                onChange={(e) => setPauseReasonInput(e.target.value)}
+                placeholder="e.g., Course discontinued mid-way / Left classes"
+                className="w-full px-3.5 py-2 rounded-xl border border-neutral-200 text-xs font-medium text-neutral-900 focus:outline-none focus:border-amber-500"
+              />
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {["Left mid-course", "Not attending classes", "Personal / Job reason"].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setPauseReasonInput(preset)}
+                    className="px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-[11px] font-semibold cursor-pointer"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isPausingSubmitting}
+                onClick={() => setPausingStudentTarget(null)}
+                className="px-4 py-2 rounded-xl bg-white border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isPausingSubmitting}
+                onClick={handleConfirmPauseStudent}
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <PauseCircle size={15} />
+                <span>{isPausingSubmitting ? "Pausing..." : "Confirm Pause"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Set Referred Amount Modal */}
@@ -5193,6 +5548,19 @@ export default function AdminDashboard() {
                 }`}
               >
                 Deleted Students
+              </button>
+            )}
+
+            {hasAccess("paused-students") && (
+              <button
+                onClick={() => navigate("/admin/dashboard/paused-students")}
+                className={`shrink-0 px-5 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm md:text-[15px] whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "paused-students"
+                    ? "neumorphism-dock-active font-black tracking-tight"
+                    : "neumorphism-dock-inactive font-semibold"
+                }`}
+              >
+                Paused Students
               </button>
             )}
           </div>

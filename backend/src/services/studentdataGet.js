@@ -136,6 +136,9 @@ exports.allStudents = async (req,res) => {
                 certificates: student.certificates || [],
                 completed_modules: Array.isArray(student.completed_modules) ? student.completed_modules : [],
                 profile_photo: student.profile_photo || "",
+                is_paused: Boolean(student.is_paused),
+                paused_at: student.paused_at || null,
+                pause_reason: student.pause_reason || "",
                 referredByName: student.referredByName || "",
                 referredByPhone: student.referredByPhone || "",
                 referredByEmail: student.referredByEmail || "",
@@ -170,7 +173,7 @@ exports.allStudents = async (req,res) => {
 
 exports.pandingfeeStudentsData = async (req,res) => {
     try {
-        const students = await student_model.find({ is_deleted: { $ne: true } });
+        const students = await student_model.find({ is_deleted: { $ne: true }, is_paused: { $ne: true } });
         
         const pendingStudents = students.filter(student => {
             const paid = parseFloat(student.total_paid_fee || 0);
@@ -278,6 +281,8 @@ exports.totalEarningsDetails = async (req, res) => {
                             studentTxns.push({
                                 txn_id: p.utrNumber || p.utr_Number || `TXN-${student.student_ID}-${admIndex}-${pIndex}`,
                                 student_name: student.student_name,
+                                student_ID: student.student_ID,
+                                is_paused: Boolean(student.is_paused),
                                 amount: parseFloat(p.amount || 0),
                                 date: p.date || student.created_at || new Date(),
                                 method: p.paymentMethod || p.payment_method || "cash"
@@ -293,6 +298,8 @@ exports.totalEarningsDetails = async (req, res) => {
                     studentTxns.push({
                         txn_id: f.utr_Number || `TXN-${student.student_ID}-${index}`,
                         student_name: student.student_name,
+                        student_ID: student.student_ID,
+                        is_paused: Boolean(student.is_paused),
                         amount: parseFloat(f.amount || 0),
                         date: f.date || student.created_at || new Date(),
                         method: f.payment_method || f.paymentMethod || "cash"
@@ -305,6 +312,8 @@ exports.totalEarningsDetails = async (req, res) => {
                 studentTxns.push({
                     txn_id: `TXN-${student.student_ID}-init`,
                     student_name: student.student_name,
+                    student_ID: student.student_ID,
+                    is_paused: Boolean(student.is_paused),
                     amount: parseFloat(student.total_paid_fee || 0),
                     date: student.created_at || student.createdAt || new Date(),
                     method: "cash"
@@ -432,9 +441,10 @@ exports.certificateunissuedStudentsData = async (req,res) => {
             console.error("AutoCert error in certificateunissuedStudentsData:", autoErr.message);
         }
 
-        // Get all active students
+        // Get all active (non-deleted, non-paused) students
         const allStudents = await student_model.find({ 
-            is_deleted: { $ne: true }
+            is_deleted: { $ne: true },
+            is_paused: { $ne: true }
         }).sort({ created_at: -1 });
 
         // A student is considered "Issued" only if they have certificates AND fee is 100% clear
@@ -856,9 +866,153 @@ exports.restoreStudent = async (req, res) => {
     }
 };
 
+exports.pauseStudent = async (req, res) => {
+    try {
+        const { student_ID, pause_reason = "" } = req.body;
+        if (!student_ID) {
+            return { success: false, message: "Student ID is required" };
+        }
+
+        let student = await student_model.findOne({ student_ID, is_deleted: { $ne: true } });
+        if (!student) {
+            const mongoose = require('mongoose');
+            if (mongoose.isValidObjectId(student_ID)) {
+                student = await student_model.findOne({ _id: student_ID, is_deleted: { $ne: true } });
+            }
+        }
+
+        if (!student) {
+            return { success: false, message: "Student not found" };
+        }
+
+        student.is_paused = true;
+        student.paused_at = new Date();
+        student.pause_reason = String(pause_reason || "").trim() || "Course discontinued mid-way";
+        student.updatedAt = new Date();
+        await student.save();
+        memoryCache.clear();
+
+        return {
+            success: true,
+            message: "Student marked as Paused (Course Incomplete). Paid fee remains in Total Earnings."
+        };
+    } catch (error) {
+        console.log("Error in pauseStudent:", error);
+        return {
+            success: false,
+            message: "Error in pausing student"
+        };
+    }
+};
+
+exports.resumeStudent = async (req, res) => {
+    try {
+        const { student_ID } = req.body;
+        if (!student_ID) {
+            return { success: false, message: "Student ID is required" };
+        }
+
+        let student = await student_model.findOne({ student_ID, is_deleted: { $ne: true } });
+        if (!student) {
+            const mongoose = require('mongoose');
+            if (mongoose.isValidObjectId(student_ID)) {
+                student = await student_model.findOne({ _id: student_ID, is_deleted: { $ne: true } });
+            }
+        }
+
+        if (!student) {
+            return { success: false, message: "Student not found" };
+        }
+
+        student.is_paused = false;
+        student.paused_at = null;
+        student.pause_reason = "";
+        student.updatedAt = new Date();
+        await student.save();
+        memoryCache.clear();
+
+        return {
+            success: true,
+            message: "Student resumed back to Active course status"
+        };
+    } catch (error) {
+        console.log("Error in resumeStudent:", error);
+        return {
+            success: false,
+            message: "Error in resuming student"
+        };
+    }
+};
+
+exports.getPausedStudents = async (req, res) => {
+    try {
+        const Studentdata = await student_model
+            .find({ is_deleted: { $ne: true }, is_paused: true })
+            .sort({ paused_at: -1, created_at: -1 })
+            .lean();
+
+        const mappedData = Studentdata.map(student => {
+            let totalFee = 0;
+            let totalPaid = 0;
+            const coursesSet = new Set();
+
+            if (Array.isArray(student.admissions) && student.admissions.length > 0) {
+                student.admissions.forEach(adm => {
+                    totalFee += parseFloat(adm.totalFee || adm.total_fee || 0);
+                    totalPaid += parseFloat(adm.totalPaidFee || adm.total_paid_fee || 0);
+                    if (Array.isArray(adm.courses)) {
+                        adm.courses.forEach(c => c && coursesSet.add(c));
+                    }
+                });
+            } else {
+                totalFee = parseFloat(student.total_fee || 0);
+                totalPaid = parseFloat(student.total_paid_fee || 0);
+            }
+
+            if (coursesSet.size === 0) {
+                const rawCourses = Array.isArray(student.selected_course_name)
+                    ? student.selected_course_name
+                    : (student.selected_course_name ? [student.selected_course_name] : ["N/A"]);
+                rawCourses.forEach(c => c && coursesSet.add(c));
+            }
+
+            const stoppedPending = Math.max(0, totalFee - totalPaid);
+
+            return {
+                student_name: student.student_name,
+                student_ID: student.student_ID,
+                selected_course_name: Array.from(coursesSet),
+                course_duration: student.course_duration || "N/A",
+                total_fee: totalFee,
+                total_paid_fee: totalPaid,
+                pending_fee: stoppedPending.toString(),
+                email: student.email || "N/A",
+                phone: student.phone || "N/A",
+                status: stoppedPending > 0 ? (totalPaid > 0 ? "Partial" : "Pending") : "Clear",
+                paused_at: student.paused_at || null,
+                pause_reason: student.pause_reason || "",
+                is_paused: true
+            };
+        });
+
+        return {
+            success: true,
+            message: "Paused students fetched successfully",
+            data: mappedData
+        };
+    } catch (error) {
+        console.log("Error in getPausedStudents:", error);
+        return {
+            success: false,
+            message: "Error in fetching paused students",
+            data: null
+        };
+    }
+};
+
 exports.getPaymentReminders = async (req, res) => {
     try {
-        const students = await student_model.find({ is_deleted: { $ne: true } }).lean();
+        const students = await student_model.find({ is_deleted: { $ne: true }, is_paused: { $ne: true } }).lean();
         const now = new Date();
         const reminders = [];
 

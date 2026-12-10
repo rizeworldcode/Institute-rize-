@@ -664,7 +664,7 @@ function syncCertificateToAdmissions(student, courseTitle, certPublicPath) {
 // Automatically check all students and generate certificates only if BOTH Fee is Clear AND Course is Complete
 async function checkAndGenerateEligibleCertificates() {
   console.log('[AutoCert] Checking active students for eligible courses (Fee Clear AND Course Complete)...');
-  const students = await student_model.find({ is_deleted: { $ne: true } });
+  const students = await student_model.find({ is_deleted: { $ne: true }, is_paused: { $ne: true } });
   const now = new Date();
   let generatedCount = 0;
 

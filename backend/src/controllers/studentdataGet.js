@@ -112,6 +112,45 @@ exports.restoreStudent = async (req, res) => {
     }
   };
 
+exports.pauseStudent = async (req, res) => {
+    try {
+      const data = await studentDataService.pauseStudent(req, res);
+      if (data.success) {
+        return res.status(200).json(data);
+      }
+      return res.status(400).json(data);
+    } catch (error) {
+      console.log("Error in pauseStudent controller:", error);
+      return res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  };
+
+exports.resumeStudent = async (req, res) => {
+    try {
+      const data = await studentDataService.resumeStudent(req, res);
+      if (data.success) {
+        return res.status(200).json(data);
+      }
+      return res.status(400).json(data);
+    } catch (error) {
+      console.log("Error in resumeStudent controller:", error);
+      return res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  };
+
+exports.getPausedStudents = async (req, res) => {
+    try {
+      const data = await studentDataService.getPausedStudents(req, res);
+      if (data.success) {
+        return res.status(200).json(data);
+      }
+      return res.status(400).json(data);
+    } catch (error) {
+      console.log("Error in getPausedStudents controller:", error);
+      return res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  };
+
 exports.referredStudentsData = async (req, res) => {
     try {
       const data = await studentDataService.referredStudentsData(req, res);

@@ -56,6 +56,9 @@ export type Student = {
   admissions: Admission[];
   completed_modules?: string[];
   profile_photo?: string;
+  is_paused?: boolean;
+  paused_at?: string | null;
+  pause_reason?: string;
 };
 
 export type Certificate = {

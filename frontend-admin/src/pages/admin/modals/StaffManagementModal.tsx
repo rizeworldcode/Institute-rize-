@@ -16,7 +16,8 @@ import {
   HiKey as Key,
   HiArrowPath as RefreshCw,
   HiSquare3Stack3D as Layers,
-  HiNewspaper as Newspaper
+  HiNewspaper as Newspaper,
+  HiPauseCircle as PauseCircle
 } from "react-icons/hi2";
 import {
   RiEdit2Fill as Edit2,
@@ -96,6 +97,12 @@ export const BOTTOM_BAR_FEATURES: StaffPermission[] = [
     label: "Deleted Students", 
     description: "View and restore soft-deleted student records", 
     icon: UserMinus 
+  },
+  { 
+    id: "paused-students", 
+    label: "Paused Students", 
+    description: "View and manage students whose courses stopped mid-way", 
+    icon: PauseCircle 
   },
 ];
 
