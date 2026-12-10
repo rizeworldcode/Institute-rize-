@@ -5246,9 +5246,6 @@ export default function AdminDashboard() {
               </p>
               <ul className="space-y-1 text-amber-800 list-disc pl-4">
                 <li>
-                  The student will remain visible in the <strong>All Students</strong> list (with a <strong>Paused</strong> badge) and will also appear in the <strong>Paused Students</strong> tab.
-                </li>
-                <li>
                   The collected fee of <strong>₹{(pausingStudentTarget.paidFees || 0).toLocaleString("en-IN")}</strong> will remain included in <strong>Total Earnings</strong>.
                 </li>
                 <li>
