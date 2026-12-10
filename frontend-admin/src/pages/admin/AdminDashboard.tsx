@@ -5242,17 +5242,17 @@ export default function AdminDashboard() {
 
             <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs space-y-1.5">
               <p className="font-semibold text-amber-900">
-                Course beech me chhodne par yeh changes honge:
+                Pausing this student mid-course will apply the following changes:
               </p>
               <ul className="space-y-1 text-amber-800 list-disc pl-4">
                 <li>
-                  Student <strong>All Students list</strong> me dikhta rahega (<strong>Paused</strong> badge ke saath) aur alag <strong>Paused Students</strong> page me bhi aa jayega.
+                  The student will remain visible in the <strong>All Students</strong> list (with a <strong>Paused</strong> badge) and will also appear in the <strong>Paused Students</strong> tab.
                 </li>
                 <li>
-                  Ab tak ka paid amount <strong>₹{(pausingStudentTarget.paidFees || 0).toLocaleString("en-IN")} Total Earnings me ADD rahega</strong>.
+                  The collected fee of <strong>₹{(pausingStudentTarget.paidFees || 0).toLocaleString("en-IN")}</strong> will remain included in <strong>Total Earnings</strong>.
                 </li>
                 <li>
-                  Bachi hui pending fee <strong>₹{(pausingStudentTarget.pendingFees || 0).toLocaleString("en-IN")} Pending Fees card me show nahi hogi</strong>.
+                  The remaining balance of <strong>₹{(pausingStudentTarget.pendingFees || 0).toLocaleString("en-IN")}</strong> will be excluded from the <strong>Pending Fees</strong> card.
                 </li>
               </ul>
             </div>
