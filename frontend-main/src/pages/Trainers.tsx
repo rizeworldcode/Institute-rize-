@@ -15,39 +15,41 @@ const STATIC_MENTORS: {
   imgClassName?: string;
   containerClassName?: string;
 }[] = [
-  {
-    name: "Mohit Srivastava",
-    role: "SENIOR GRAPHIC DESIGNER, RIZEWORLD",
-    specialty: "Graphic Design, Video Editing & Content Creation",
-    experience: "3+ Years Crafting Visual Identity & Motion Content",
-    bio: "Mohit is a graphic designer and video editor with a strong eye for visual storytelling — from brand design to cinematic content creation. He brings hands-on expertise across Adobe Photoshop, Premiere Pro, photography, and videography to every project at Rizeworld.",
-    img: "/images/T 1.jpeg",
-    tags: ["GRAPHIC DESIGN", "VIDEO EDITING", "BRANDING"],
-    objectPosition: "center 0%",
-  },
-  {
-    name: "Devesh Choudhary",
-    role: "DIGITAL MARKETING SPECIALIST",
-    specialty: "SEO, Meta Ads & Social Media Management",
-    experience: "3+ Years Executing Full-Stack Digital Marketing Nationally & Internationally",
-    bio: "Devesh is a tech-first digital marketer who codes his own SEO. He handles the complete digital stack — Technical & Local SEO, Meta Ads, Social Media Management, GMB optimization, and SEO-ready web development — delivering clean, data-driven growth for clients nationally and internationally.",
-    img: "/images/T 2.png",
-    tags: ["SEO", "META ADS", "SMM"],
-    objectPosition: "center bottom",
-    imgClassName: "object-contain object-bottom pt-4 origin-bottom",
-    containerClassName: "bg-radial from-neutral-800/50 via-neutral-900/80 to-neutral-950",
-  },
-  {
-    name: "Vikas Jangid",
-    role: "FULL STACK DEVELOPER",
-    specialty: "MERN Stack, Backend Development & REST APIs",
-    experience: "Building Modern, Scalable & Dynamic Web Applications",
-    bio: "A passionate developer specializing in MERN Stack development, backend engineering, and scalable web applications. From responsive frontend interfaces to robust backend architectures, he builds complete digital solutions using modern technologies.",
-    img: "/images/T 3.jpeg",
-    tags: ["MERN STACK", "BACKEND", "REST APIS"],
-    objectPosition: "center 10%",
-  },
-];
+    {
+      name: "Mohit Srivastava",
+      role: "SENIOR GRAPHIC DESIGNER, RIZEWORLD",
+      specialty: "Graphic Design, Video Editing & Content Creation",
+      experience: "3+ Years Crafting Visual Identity & Motion Content",
+      bio: "Mohit is a graphic designer and video editor with a strong eye for visual storytelling — from brand design to cinematic content creation. He brings hands-on expertise across Adobe Photoshop, Premiere Pro, photography, and videography to every project at Rizeworld.",
+      img: "/images/T 1.jpeg",
+      tags: ["GRAPHIC DESIGN", "VIDEO EDITING", "BRANDING"],
+      objectPosition: "center 0%",
+    },
+    {
+      name: "Devesh Choudhary",
+      role: "DIGITAL MARKETING SPECIALIST",
+      specialty: "SEO, Meta Ads & Social Media Management",
+      experience: "3+ Years Executing Full-Stack Digital Marketing Nationally & Internationally",
+      bio: "Devesh is a tech-first digital marketer who codes his own SEO. He handles the complete digital stack — Technical & Local SEO, Meta Ads, Social Media Management, GMB optimization, and SEO-ready web development — delivering clean, data-driven growth for clients nationally and internationally.",
+      img: "/images/T 2.png",
+      tags: ["SEO", "META ADS", "SMM"],
+      objectPosition: "center bottom",
+      imgClassName: "object-contain object-bottom pt-4 origin-bottom",
+      containerClassName: "bg-radial from-neutral-800/50 via-neutral-900/80 to-neutral-950",
+    },
+    {
+      name: "Vikas Jangid",
+      role: "FULL STACK DEVELOPER",
+      specialty: "MERN Stack, Backend Development & REST APIs",
+      experience: "Building Modern, Scalable & Dynamic Web Applications",
+      bio: "A passionate developer specializing in MERN Stack development, backend engineering, and scalable web applications. From responsive frontend interfaces to robust backend architectures, he builds complete digital solutions using modern technologies.",
+      img: "/images/T 3.webp",
+      tags: ["MERN STACK", "BACKEND", "REST APIS"],
+      objectPosition: "center bottom",
+      imgClassName: "object-contain object-bottom pt-5 origin-bottom",
+      containerClassName: "bg-radial from-neutral-800/50 via-neutral-900/80 to-neutral-950",
+    },
+  ];
 
 export default function Trainers() {
   const trainerSchemas = [
@@ -94,7 +96,7 @@ export default function Trainers() {
         {/* Glow circles */}
         <div className="absolute top-20 left-10 w-96 h-96 bg-blue-600/10 blur-[120px] rounded-full" />
         <div className="absolute bottom-10 right-10 w-96 h-96 bg-orange-600/10 blur-[120px] rounded-full" />
-        
+
         <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
           <Reveal>
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-orange-400 mb-6 tracking-wide uppercase">
@@ -128,15 +130,15 @@ export default function Trainers() {
               <Reveal key={index} delay={index * 0.15} className="h-full">
                 <div className="h-full bg-[#121215]/80 backdrop-blur-xl border border-white/5 rounded-3xl p-6 md:p-8 flex flex-col gap-6 hover:border-orange-500/30 transition-all duration-500 hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)] hover:-translate-y-1 group">
                   <div className={`w-full h-72 shrink-0 rounded-2xl overflow-hidden relative shadow-md ${mentor.containerClassName || ""}`}>
-                    <img 
-                      src={mentor.img} 
-                      alt={mentor.name} 
-                      className={`w-full h-full ${mentor.imgClassName || "object-cover origin-top"} group-hover:scale-105 transition-transform duration-500`} 
+                    <img
+                      src={mentor.img}
+                      alt={mentor.name}
+                      className={`w-full h-full ${mentor.imgClassName || "object-cover origin-top"} group-hover:scale-105 transition-transform duration-500`}
                       style={{ objectPosition: mentor.objectPosition || "center" }}
                     />
                     <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent opacity-60" />
                   </div>
-                  
+
                   <div className="flex-1 flex flex-col justify-between space-y-4">
                     <div className="flex flex-col flex-1">
                       <div className="min-h-[110px] flex flex-col justify-start">
