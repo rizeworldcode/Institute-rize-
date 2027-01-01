@@ -83,6 +83,13 @@ export const CANDIDATES: Candidate[] = [
     imageFit: "object-contain object-bottom",
     imageClassName: "pt-8 sm:pt-10 origin-bottom",
   },
+  {
+    id: "aditya",
+    name: "Aditya Purohit",
+    role: "Video Editing",
+    image: "/student/aditya.png",
+    imageFit: "object-contain object-bottom",
+  },
 ];
 
 export default function HireFromUs() {
