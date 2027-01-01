@@ -23,14 +23,18 @@ const links: LinkItem[] = [
 
 interface ExploreLinksProps {
   activePath: string;
+  heading?: string;
 }
 
-export default function ExploreLinks({ activePath }: ExploreLinksProps) {
+export default function ExploreLinks({
+  activePath,
+  heading = "Explore Additional Programs at RizeWorld Institute",
+}: ExploreLinksProps) {
   return (
     <section className="py-16 bg-neutral-950 text-white border-t border-neutral-900">
       <div className="max-w-7xl mx-auto px-6 text-center">
         <h4 className="font-display font-bold mb-8 text-neutral-400 text-xs tracking-widest uppercase">
-          Explore Additional Programs at RizeWorld Institute
+          {heading}
         </h4>
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-2.5 max-w-5xl mx-auto">
           {links.map((link, idx) => {
