@@ -11,13 +11,13 @@ import SEO from "../components/SEO";
 gsap.registerPlugin(ScrollTrigger);
 
 const courses = [
-  { icon: Search, title: "SEO", desc: "Rank #1 on Google with advanced on-page and off-page strategies.", color: "orange" },
-  { icon: TrendingUp, title: "SMO", desc: "Build brands on Instagram, Facebook, LinkedIn, and more.", color: "green" },
-  { icon: BarChart3, title: "Performance Marketing", desc: "Run profitable Meta, Google, and YouTube ad campaigns.", color: "orange" },
-  { icon: Code, title: "Website Development", desc: "Build fast, modern websites with no-code and code tools.", color: "green" },
-  { icon: Palette, title: "Graphic Design + Photoshop", desc: "Create stunning visuals with modern design principles and tools.", color: "orange" },
-  { icon: Video, title: "Video Editing", desc: "Cinematic editing for YouTube, Reels, and brand storytelling.", color: "green" },
-  { icon: Brain, title: "AI Tools + DM Basics", desc: "Master ChatGPT, Midjourney, and AI-powered marketing workflows.", color: "orange" },
+  { icon: Search, title: "Search Engine Optimization", to: "/seo", linkText: "Explore SEO Training", desc: "Learn how websites appear on Google and how to improve their search rankings. Understand keyword research, on-page SEO, off-page SEO, technical SEO and link building.", color: "orange" },
+  { icon: TrendingUp, title: "Social Media Marketing", to: "/social-media-marketing", linkText: "Explore Social Media Training", desc: "Learn how to manage social media pages, create engaging posts and build an online audience. Explore Instagram, Facebook, Pinterest and other popular platforms.", color: "green" },
+  { icon: BarChart3, title: "Google Ads and Paid Marketing", to: "/performance-marketing", linkText: "Explore PPC Training", desc: "Understand how paid advertising works and how businesses reach the right customers. Learn Google Ads, PPC campaigns, audience targeting and campaign performance.", color: "orange" },
+  { icon: Code, title: "Website Design and Development", to: "/website-development", linkText: "Explore Website Training", desc: "Learn how to create professional websites for businesses and personal brands. Understand website structure, design, WordPress and the basics of website management.", color: "green" },
+  { icon: Palette, title: "Creative Graphic Design", to: "/graphic-design", linkText: "Explore Graphic Design", desc: "Turn your ideas into attractive designs. Learn Canva, Photoshop, Figma, logo designing and other creative tools used for digital marketing and branding.", color: "orange" },
+  { icon: Video, title: "Video Editing and Content Creation", to: "/video-editing", linkText: "Explore Video Editing", desc: "Learn how to edit videos for social media, advertisements and online platforms. Understand video editing, visual storytelling and creative content production.", color: "green" },
+  { icon: Brain, title: "Artificial Intelligence and AI Tools", to: "/ai-digital-marketing", linkText: "Explore AI Training", desc: "Learn how to use ChatGPT, Gemini, Claude, Midjourney and other AI tools. Understand prompt writing, AI content creation, automation and ways to save time with AI.", color: "orange" },
 ];
 
 
@@ -51,10 +51,13 @@ const videoTestimonials: { videoUrl: string; desc: string; posterUrl?: string }[
 
 
 const faqs = [
-  { q: "What is the Best Digital Marketing Course in India?", a: "The Best Digital Marketing Course in India is a comprehensive 3-month program combining search engine optimization, paid advertising, and prompt engineering, offered by RizeWorld Institute. It provides practical learning and verified certifications." },
-  { q: "Why choose RizeWorld Institute for Digital Marketing Coaching India?", a: "RizeWorld Institute is the Best Digital Marketing Institute in India. We offer professional Digital Marketing Training India with small batch mentorship, industry trainers, live project training, and placement support." },
-  { q: "What are the benefits of enrolling in a Digital Marketing Training Institute?", a: "Enrolling in a premier Digital Marketing Academy like RizeWorld Institute gives you access to a modern curriculum, live campaigns, internship opportunities, and a recognized Digital Marketing Certification Course India credential." },
-  { q: "What career opportunities exist after Professional Digital Marketing Training?", a: "Graduates can enter pathways as Digital Marketers, Paid Ads Managers, SEO Executives, and Brand Promoters, backed by complete placement support and recruitment events." }
+  { q: "Can I join an AI course without any previous experience?", a: "Yes. Our AI training starts with basic concepts and gradually moves towards practical tools and applications. Beginners can learn how to use ChatGPT, Gemini and other AI platforms." },
+  { q: "Which digital marketing course is best for beginners?", a: "A good digital marketing course should cover SEO, social media marketing, Google Ads, content creation and website basics. Practical training also helps you understand how these skills work in real situations." },
+  { q: "Can I learn AI and digital marketing online?", a: "Yes. You can learn AI and digital marketing from home through online classes. With proper guidance and regular practice, you can develop useful skills without needing previous experience." },
+  { q: "Do I get a certificate after completing the course?", a: "Yes. Students completing the AI and Digital Marketing Master Course receive two certificates according to the course structure." },
+  { q: "Does the course include practical projects and internship opportunities?", a: "Yes. The course includes practical learning and a two-month free internship opportunity to help students understand how digital marketing skills are used in real work." },
+  { q: "Can working people join your AI and digital marketing course?", a: "Yes. Students, freshers and working people can explore our training programmes to develop new skills and improve their professional knowledge." },
+  { q: "Will I get placement support after completing the course?", a: "We provide career guidance, interview preparation and placement assistance to help students explore suitable job opportunities." }
 ];
 
 
@@ -377,11 +380,11 @@ export default function Home() {
             {/* Main Left-Aligned Typography */}
             <div className="flex-1 flex flex-col justify-center w-full pointer-events-none lg:max-w-2xl xl:max-w-3xl">
               <h1 className="hero-title font-display text-4xl md:text-5xl lg:text-[3.5rem] xl:text-[4.5rem] font-semibold text-white leading-[1.1] tracking-tight drop-shadow-[0_10px_30px_rgba(0,0,0,0.8)] mb-4 md:mb-6">
-                <span>Best <span className="text-[#ed5923]">Digital Marketing Course</span> in India</span><br />
-                <span className="text-white/90">RizeWorld Institute</span>
+                <span><span className="text-[#ed5923]">Online Marketing Course</span></span><br />
+                <span className="text-white/90">for Students</span>
               </h1>
               <p className="hero-sub text-white/90 text-sm md:text-base lg:text-base xl:text-lg leading-relaxed font-medium max-w-xl drop-shadow-md">
-                Welcome to the Best Digital Marketing Institute in India. We offer professional Digital Marketing Training India with Advanced Digital Marketing modules, Digital Marketing Classes India, and structured Digital Marketing Certification Course India tracks. Get ready to launch your career.
+                Want to learn digital marketing and build skills that companies need? Join RizeWorld Institute and learn AI tools, SEO, social media marketing, graphic design, Google Ads and more through practical training. Our online and classroom learning approach helps students, freshers and working people develop useful skills from the beginning.
               </p>
             </div>
 
@@ -413,12 +416,12 @@ export default function Home() {
         <div className="flex animate-marquee whitespace-nowrap">
           {[...Array(2)].map((_, idx) => (
             <div key={idx} className="flex items-center gap-12 pr-12">
-              {["AI TOOLS", "PHOTOSHOP", "VIDEO EDITING", "SMO", "SEO", "META ADS", "GOOGLE ADS", "WEB DEV", "CHATGPT", "MIDJOURNEY"].map((t, j) => {
+              {["AI TOOLS", "PHOTOSHOP", "VIDEO EDITING", "SMO", "SEO", "GOOGLE ADS", "GRAPHIC DESIGN", "CHATGPT", "WEBSITE DEVELOPMENT", "SOCIAL MEDIA MARKETING"].map((t, j) => {
                 const colors = ['text-blue-600', 'text-yellow-500', 'text-orange-500', 'text-green-600'];
                 return (
                   <div key={j} className="flex items-center gap-12">
                     <span className={`font-display text-3xl md:text-5xl font-extrabold transition-colors ${colors[j % colors.length]} hover:opacity-80`}>{t}</span>
-                    <Zap size={20} className="text-orange-500 opacity-60" />
+                    <span className="text-orange-500/70 text-2xl md:text-4xl font-bold select-none">✦</span>
                   </div>
                 );
               })}
@@ -438,15 +441,15 @@ export default function Home() {
               <div className="max-w-2xl">
                 <div className="premium-pill inline-flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-neutral-600 mb-6 uppercase">
                   <Layers size={13} className="text-blue-600" />
-                  Individual Modules
+                  WHAT YOU WILL LEARN
                 </div>
                 <h2 className="font-display text-5xl md:text-7xl font-black text-neutral-900 tracking-tighter leading-[0.95]">
-                  7 modules.<br />
-                  <span className="gradient-text">One elite career.</span>
+                  7 Modules.<br />
+                  <span className="gradient-text">One Complete Career.</span>
                 </h2>
               </div>
-              <p className="text-lg text-neutral-500 max-w-sm md:text-right font-medium">
-                Crafted by industry leaders to transform ambitious beginners into highly-paid digital professionals.
+              <p className="text-lg text-neutral-500 max-w-md md:text-right font-medium">
+                Learn the skills needed to work in digital marketing, create online content and promote businesses. Each module focuses on practical knowledge that you can use in real projects.
               </p>
             </div>
           </Reveal>
@@ -454,7 +457,7 @@ export default function Home() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {courses.map((c, i) => (
               <Reveal key={i} delay={i * 0.1}>
-                <Link to="/courses" className={`block group relative h-full glass-card p-10 hover:-translate-y-1 overflow-hidden transition-all duration-500 border-2 ${c.color === "orange" ? "border-orange-500/20 hover:border-orange-500/40" : "border-green-600/20 hover:border-green-600/40"
+                <Link to={c.to} className={`block group relative h-full glass-card p-10 hover:-translate-y-1 overflow-hidden transition-all duration-500 border-2 ${c.color === "orange" ? "border-orange-500/20 hover:border-orange-500/40" : "border-green-600/20 hover:border-green-600/40"
                   }`}>
                   {/* Hover gradient background reveal */}
                   <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${c.color === "orange" ? "bg-orange-500/10" : "bg-green-500/10"
@@ -476,8 +479,8 @@ export default function Home() {
 
                     <div className="mt-auto flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-neutral-800 group-hover:text-blue-600 transition-colors">
                       <span className="relative overflow-hidden">
-                        <span className="inline-block group-hover:-translate-y-full transition-transform duration-300">Learn more</span>
-                        <span className="absolute left-0 top-0 inline-block translate-y-full group-hover:translate-y-0 transition-transform duration-300">Learn more</span>
+                        <span className="inline-block group-hover:-translate-y-full transition-transform duration-300">{c.linkText}</span>
+                        <span className="absolute left-0 top-0 inline-block translate-y-full group-hover:translate-y-0 transition-transform duration-300">{c.linkText}</span>
                       </span>
                       <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform duration-300" />
                     </div>
@@ -505,6 +508,15 @@ export default function Home() {
                 </div>
               </div>
             </Reveal>
+          </div>
+
+          <div className="mt-14 flex justify-center">
+            <Link
+              to="/courses"
+              className="magnetic-btn inline-flex items-center gap-3 px-8 py-4 rounded-full bg-neutral-900 text-white font-bold text-base shadow-[0_20px_40px_-12px_rgba(0,0,0,0.25)] hover:bg-blue-600 transition-colors"
+            >
+              Explore All Courses <ArrowRight size={18} />
+            </Link>
           </div>
         </div>
       </section>
@@ -583,10 +595,13 @@ export default function Home() {
                 WHY RIZEWORLD
               </div>
               <h2 className="font-display text-4xl md:text-6xl font-extrabold text-neutral-900 leading-tight tracking-tight">
-                A learning experience <span className="gradient-text">reimagined.</span>
+                A Learning Experience That <span className="gradient-text">Prepares You for Real Work</span>
               </h2>
               <p className="mt-6 text-lg text-neutral-500 leading-relaxed">
-                We don't just teach theory. We build careers. RizeWorld blends cutting-edge AI tools, premium mentorship, and real-world projects in a luxury campus designed for focus and flow.
+                Learning digital marketing is more than watching lessons or remembering definitions. At RizeWorld Institute, students get the opportunity to understand tools, practise different skills and work on activities related to real business needs.
+              </p>
+              <p className="mt-4 text-lg text-neutral-500 leading-relaxed">
+                Whether you are looking for an AI course for new learners, an SEO institute for beginners or practical digital marketing training, our learning approach helps you move forward step by step.
               </p>
 
               <StackingCards />
@@ -609,13 +624,16 @@ export default function Home() {
                       <Award size={13} /> FLAGSHIP PROGRAM
                     </div>
                     <h2 className="font-display text-4xl md:text-6xl font-extrabold leading-tight text-white">
-                      AI & Digital Marketing <br /><span className="text-[#fcbf12]">Master Course</span>
+                      AI and Digital Marketing <br /><span className="text-[#fcbf12]">Master Course</span>
                     </h2>
                     <p className="mt-6 text-lg text-white/80">
-                      16 weeks (4 months) + 2 months free internship. Everything you need to launch a career in AI & digital marketing — in one transformative program.
+                      Build your digital skills with a course that brings artificial intelligence and digital marketing together. Learn popular AI tools, SEO, social media marketing, Google Ads, graphic design, website development and video editing.
+                    </p>
+                    <p className="mt-4 text-base text-white/75">
+                      Start with the basics, practise different skills and understand how to use them for real business projects.
                     </p>
                     <div className="mt-8 flex flex-wrap gap-3">
-                      {["16 Weeks (4 Months)", "2 Mos Free Internship", "2 Certificates", "Live Projects"].map((t, i) => (
+                      {["4 Months of Professional Training", "2 Months of Free Internship", "2 Course Certificates", "Practical Project Experience"].map((t, i) => (
                         <span key={i} className="px-4 py-2 rounded-full glass-dark bg-white/10 border border-white/20 text-sm font-medium text-white">{t}</span>
                       ))}
                     </div>
@@ -624,15 +642,15 @@ export default function Home() {
 
                     <div className="mt-6 space-y-3">
                       {[
-                        "Complete All-in-One Master Module",
-                        "2 Months Free Agency Internship Included",
-                        "2 Certificates (RizeWorld Institute & Digital Marketing)",
-                        "Lifetime community access",
-                        "Portfolio building sessions",
-                        "1-on-1 mentor calls",
+                        "4 Months of Professional Training",
+                        "2 Months of Free Internship",
+                        "2 Course Certificates",
+                        "Practical Project Experience",
+                        "AI Tools and Digital Marketing Skills",
+                        "Career and Placement Assistance",
                       ].map((f, i) => (
                         <div key={i} className="flex items-center gap-3">
-                          <CheckCircle2 size={16} className="text-green-600" />
+                          <CheckCircle2 size={16} className="text-green-600 shrink-0" />
                           <span className="text-sm">{f}</span>
                         </div>
                       ))}
@@ -641,8 +659,11 @@ export default function Home() {
                       to="/master-course"
                       className="w-full mt-8 inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-blue-600 text-white font-bold shadow-[0_20px_40px_-10px_rgba(65,104,178,0.4)] hover:scale-105 transition-transform duration-300"
                     >
-                      Enroll Now <ArrowRight size={16} />
+                      Explore Course Details <ArrowRight size={16} />
                     </Link>
+                    <p className="mt-3 text-center text-xs text-neutral-500 font-medium">
+                      No previous experience required. Start learning step by step.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -660,8 +681,11 @@ export default function Home() {
                 QUESTIONS ANSWERED
               </div>
               <h2 className="font-display text-4xl md:text-6xl font-extrabold text-neutral-900 tracking-tight">
-                Got <span className="gradient-text">questions?</span>
+                Got <span className="gradient-text">Questions?</span>
               </h2>
+              <p className="mt-4 text-base md:text-lg text-neutral-500 max-w-2xl mx-auto">
+                Choosing the right course is an important step. Here are some common questions to help you understand our courses, training process and learning opportunities.
+              </p>
             </div>
           </Reveal>
 
@@ -687,24 +711,24 @@ export default function Home() {
               <div className="absolute inset-0 bg-grid opacity-20" />
               <Rocket size={42} className="text-blue-400 mx-auto mb-6 relative z-10" />
               <h2 className="font-display text-5xl md:text-8xl font-extrabold text-white leading-none tracking-tight relative z-10">
-                Ready to <span className="gradient-text">Rize?</span>
+                Ready to <span className="gradient-text">Rise?</span>
               </h2>
               <p className="mt-8 text-xl text-white/70 max-w-2xl mx-auto relative z-10">
-                Join the next batch. Limited seats. Unlimited potential.
+                Your next opportunity could start with one new skill. Learn digital marketing, explore AI tools and take a step towards building a career you feel confident about.
               </p>
               <div className="mt-10 flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-4 relative z-10">
                 <Link
-                  to="/contact"
+                  to="/courses"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 py-3.5 md:px-10 md:py-5 rounded-full bg-blue-600 text-white font-bold text-sm md:text-lg shadow-[0_20px_40px_-10px_rgba(65,104,178,0.4)] hover:scale-105 transition-transform"
                 >
-                  Book Free Counseling
+                  Start Your Learning Journey
                   <ArrowRight size={20} />
                 </Link>
                 <Link
-                  to="/master-course"
+                  to="/contact"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 py-3.5 md:px-10 md:py-5 rounded-full premium-pill text-neutral-900 font-semibold text-sm md:text-lg hover:scale-105 transition-transform"
                 >
-                  See Curriculum
+                  Get Free Consultation
                 </Link>
               </div>
             </div>
@@ -720,11 +744,11 @@ function StackingCards() {
   const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
 
   const items = [
-    { t: "Expert-led mentorship", d: "Learn directly from industry veterans with years of hands-on experience.", icon: Award, color: "bg-blue-600" },
-    { t: "Live project-based learning", d: "Work on real client briefs, build a portfolio that actually gets you hired.", icon: Zap, color: "bg-orange-500" },
-    { t: "Small batch sizes", d: "Max 20 students per batch for personalized attention and support.", icon: Users, color: "bg-green-600" },
-    { t: "Smart Learning for the Digital Era", d: "An inspiring space created for students to explore AI, digital marketing, and creative technologies.", icon: Brain, color: "bg-yellow-500" },
-    { t: "100% Job Assistance & Internship Support", d: "Get access to our partner agency network, resume building workshops, and mock interviews to land your dream job.", icon: Briefcase, color: "bg-rose-500" },
+    { t: "Expert Mentorship", d: "Learn with guidance from experienced trainers who explain concepts in simple language and help you understand how different marketing tools work.", icon: Award, color: "bg-blue-600" },
+    { t: "Practical Learning", d: "Get the chance to practise what you learn through activities, assignments and projects instead of depending only on theory.", icon: Zap, color: "bg-orange-500" },
+    { t: "Small Batch Sizes", d: "Learn in a comfortable environment where you can ask questions, interact with trainers and get better attention during your training.", icon: Users, color: "bg-green-600" },
+    { t: "Smart Learning with AI", d: "Discover how AI tools can help you create content, research ideas, design graphics and complete everyday marketing tasks.", icon: Brain, color: "bg-yellow-500" },
+    { t: "Career and Placement Support", d: "Get guidance on building your portfolio, preparing for interviews and understanding career opportunities in digital marketing.", icon: Briefcase, color: "bg-rose-500" },
   ];
 
   useEffect(() => {
@@ -863,8 +887,11 @@ function VideoTestimonialsSection() {
           <Quote size={12} className="text-white" /> STUDENT STORIES
         </div>
         <h2 className="font-display text-4xl md:text-6xl font-extrabold text-white tracking-tight">
-          Voices from <span className="text-blue-400">the community.</span>
+          Voices From Our <span className="text-blue-400">Learning Community</span>
         </h2>
+        <p className="mt-4 text-sm md:text-base text-white/75 max-w-2xl mx-auto leading-relaxed">
+          Every student&apos;s journey is different, and we love seeing their progress. Read what our students say about their learning experience, practical training and time at RizeWorld Institute.
+        </p>
       </div>
 
       {/* Interactive Grid */}
@@ -1106,7 +1133,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
           <span className={`text-lg font-bold ${open ? "text-white" : "text-neutral-300"}`}>+</span>
         </div>
       </div>
-      <div className={`overflow-hidden transition-all duration-500 ${open ? "max-h-40" : "max-h-0"}`}>
+      <div className={`overflow-hidden transition-all duration-500 ${open ? "max-h-64" : "max-h-0"}`}>
         <p className="px-6 pb-6 text-neutral-500 leading-relaxed">{a}</p>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Instagram, Linkedin, Mail, Phone, MapPin, Rocket } from "lucide-react";
+import { Instagram, Linkedin, Mail, Phone, MapPin, Rocket, ArrowRight } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -21,13 +21,20 @@ export default function Footer() {
               <Rocket size={14} className="text-[#ffb088]" />
               Ready To Rise?
             </div>
-            <h3 className="font-display text-5xl md:text-6xl lg:text-7xl font-black leading-[1.1] text-white mb-6 tracking-tight">
-              Your AI career <br className="hidden md:block" />
-              <span className="text-transparent bg-clip-text bg-linear-to-r from-[#fcbf12] to-[#ffb088]">starts today.</span>
-            </h3>
-            <p className="text-white/70 md:text-xl max-w-2xl mx-auto font-medium leading-relaxed">
-              Join the next batch of future-ready digital leaders at RizeWorld. Transform your potential into expertise.
+            <h2 className="font-display text-5xl md:text-6xl lg:text-7xl font-black leading-[1.1] text-white mb-6 tracking-tight">
+              Your AI Career <br className="hidden md:block" />
+              <span className="text-transparent bg-clip-text bg-linear-to-r from-[#fcbf12] to-[#ffb088]">Starts Today.</span>
+            </h2>
+            <p className="text-white/75 md:text-lg max-w-2xl mx-auto font-medium leading-relaxed">
+              Learn the skills that are shaping modern businesses. From AI tools and SEO to social media, graphic design and paid advertising, start building your knowledge with practical training at RizeWorld Institute.
             </p>
+            <Link
+              to="/courses"
+              className="mt-8 inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-white text-neutral-900 font-bold text-sm md:text-base shadow-lg hover:scale-105 transition-transform"
+            >
+              Explore Our Courses
+              <ArrowRight size={18} />
+            </Link>
           </div>
         </div>
 
