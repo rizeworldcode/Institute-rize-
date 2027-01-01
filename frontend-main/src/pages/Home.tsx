@@ -46,6 +46,11 @@ const videoTestimonials: { videoUrl: string; desc: string; posterUrl?: string }[
     videoUrl: "/video/video 5.mp4",
     posterUrl: "/images/reels/reel-5.jpg",
     desc: "\"Practical real-world mentorship that accelerated my growth.\""
+  },
+  {
+    videoUrl: "/video/video 6.mp4",
+    posterUrl: "/images/reels/reel-6.jpg",
+    desc: "\"Practical learning and real guidance that built my confidence in digital marketing.\""
   }
 ];
 
@@ -847,9 +852,9 @@ function VideoTestimonialsSection() {
   const unhoveredHeight = 336;
   const hoveredHeight = 480;
 
-  const baseSeat = 200;
+  const baseSeat = 180;
   const openWidth = 285;
-  const shrunk = 170;
+  const shrunk = 165;
 
   const lastPointerType = useRef<string>("mouse");
 
